@@ -1365,6 +1365,7 @@ class SiteKitTests(TestCase):
         self.assertContains(res, "float-end ms-3")
         self.assertContains(res, "float-md-start me-md-4")
         self.assertContains(res, "max-width:140px;")
+        self.assertContains(res, "border-top mt-auto")
 
 
 if __name__ == "__main__":

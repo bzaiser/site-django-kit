@@ -129,31 +129,10 @@
         {% endif %}
             {% for n in item.news_items %}
             <div class="{% if item.news_layout == 'carousel' %}site-card-carousel-item{% else %}col-12 col-md-4{% endif %}">
-                <div class="card shadow-sm h-100 overflow-hidden position-relative">
-                    {% if item.show_news_images %}
-                    {% with first_img=n.images.first %}
-                    {% if first_img %}
-                    <img src="{{ first_img.image.url }}" alt="{{ n.title }}" class="card-img-top {% if item.news_image_fit == 'cover' %}object-fit-cover{% else %}object-fit-contain bg-body-tertiary{% endif %}" style="{% if item.news_image_fit == 'cover' %}height: 180px;{% else %}max-height: 220px;{% endif %} width: 100%;">
-                    {% elif n.image_url %}
-                    <img src="{{ n.image_url }}" alt="{{ n.title }}" class="card-img-top {% if item.news_image_fit == 'cover' %}object-fit-cover{% else %}object-fit-contain bg-body-tertiary{% endif %}" style="{% if item.news_image_fit == 'cover' %}height: 180px;{% else %}max-height: 220px;{% endif %} width: 100%;">
-                    {% endif %}
-                    {% endwith %}
-                    {% endif %}
-                    <div class="card-body p-3 d-flex flex-column justify-content-between gap-2">
-                        <div>
-                            <div class="fw-bold mb-1"><a href="{% url 'site_kit:news_detail' n.slug %}" class="text-decoration-none text-reset {% if item.news_density != 'compact' %}stretched-link{% endif %}">{{ n.title }}</a></div>
-                            {% if item.news_density == 'compact' %}
-                            {% if n.short_text %}<p class="small text-muted mb-0">{{ n.short_text|truncatechars:100 }}</p>{% endif %}
-                            {% else %}
-                            <div class="small text-muted mb-0 site-rich-preview">{{ n.preview_html|truncatechars_html:120|safe }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center gap-2 small text-muted border-top pt-2">
-                            <span>{{ n.publish_at|default:n.created_at|date:"d.m.Y" }}</span>
-                            <a href="{% url 'site_kit:news_detail' n.slug %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 position-relative z-1">Details ansehen &rarr;</a>
-                        </div>
-                    </div>
-                </div>
+                {% url 'site_kit:news_detail' n.slug as entry_detail_url %}
+                {% with entry_date=n.publish_at|default:n.created_at|date:"d.m.Y" %}
+                {% include "site_kit/partials/_feed_entry_card.html" with n=n item=item detail_url=entry_detail_url entry_date=entry_date %}
+                {% endwith %}
             </div>
             {% empty %}
             <div class="col-12"><div class="text-muted small py-2">Aktuell keine News veröffentlicht.</div></div>
@@ -196,64 +175,10 @@
         {% endif %}
             {% for n in item.list_items %}
             <div class="{% if item.news_layout == 'carousel' %}site-card-carousel-item{% else %}col-12 col-md-4{% endif %}">
-                <div class="card shadow-sm h-100 overflow-hidden position-relative">
-                    {% with pos=item.block.image_position|default:'top-center' %}
-                    {% if item.image_wrap and 'left' in pos or item.image_wrap and 'right' in pos %}
-                    <div class="card-body p-3 d-flex flex-column justify-content-between gap-2 h-100">
-                        <div class="clearfix">
-                            {% if item.show_news_images %}
-                            {% with first_img=n.images.first %}
-                            {% if n.cover_image or first_img or n.image_url %}
-                            <img src="{% if n.cover_image %}{{ n.cover_image.url }}{% elif first_img %}{{ first_img.image.url }}{% else %}{{ n.image_url }}{% endif %}" alt="{{ n.title }}"
-                                 class="{% if 'left' in pos %}float-start me-3{% else %}float-end ms-3{% endif %} mb-2 {% if item.news_image_fit == 'cover' %}object-fit-cover{% else %}object-fit-contain bg-body-tertiary{% endif %} {% if item.block.image_shape == 'circle' %}rounded-circle{% elif item.block.image_shape == 'square' %}rounded-0{% else %}rounded-3{% endif %}"
-                                 style="width: {% if item.image_size == 'sm' %}76px{% elif item.image_size == 'lg' %}150px{% elif item.image_size == 'xl' %}195px{% elif item.image_size == 'full' %}100%{% else %}112px{% endif %}; max-width: 100%;{% if item.block.image_aspect == 'landscape' %}aspect-ratio:16/9;{% elif item.block.image_aspect == 'portrait' %}aspect-ratio:3/4;{% elif item.block.image_aspect == 'square' or item.block.image_shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
-                            {% endif %}
-                            {% endwith %}
-                            {% endif %}
-                            <div class="fw-bold mb-1"><a href="{% url 'site_kit:collection_entry_detail' n.id %}" class="text-decoration-none text-reset {% if item.news_density != 'compact' %}stretched-link{% endif %}">{{ n.title }}</a></div>
-                            {% if item.news_density == 'compact' %}
-                            {% if n.short_text %}<p class="small text-muted mb-0">{{ n.short_text|truncatechars:100 }}</p>{% endif %}
-                            {% else %}
-                            <div class="small text-muted mb-0 site-rich-preview">{{ n.preview_html|truncatechars_html:120|safe }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center gap-2 small text-muted border-top pt-2">
-                            <span>{{ n.created_at|date:"d.m.Y" }}</span>
-                            <a href="{% url 'site_kit:collection_entry_detail' n.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 position-relative z-1">Details ansehen &rarr;</a>
-                        </div>
-                    </div>
-                    {% else %}
-                    <div class="d-flex h-100 {% if pos == 'middle-left' or pos == 'left' %}flex-row align-items-stretch{% elif pos == 'middle-right' or pos == 'right' %}flex-row-reverse align-items-stretch{% elif 'bottom' in pos %}flex-column-reverse{% else %}flex-column{% endif %}">
-                    {% if item.show_news_images %}
-                    {% with first_img=n.images.first %}
-                    {% if n.cover_image or first_img or n.image_url %}
-                    <div class="flex-shrink-0 {% if pos == 'middle-left' or pos == 'left' or pos == 'middle-right' or pos == 'right' %}p-2 d-flex align-items-center{% else %}{% if item.image_size != 'full' %}px-3 {% if 'bottom' in pos %}pb-3 pt-1{% else %}pt-3 pb-1{% endif %}{% endif %} {% if 'left' in pos %}text-start{% elif 'right' in pos %}text-end{% else %}text-center{% endif %}{% endif %}"
-                         {% if pos == 'middle-left' or pos == 'left' or pos == 'middle-right' or pos == 'right' %}style="width: {% if item.image_size == 'sm' %}84px{% elif item.image_size == 'lg' %}170px{% elif item.image_size == 'xl' %}220px{% elif item.image_size == 'full' %}50%{% else %}128px{% endif %};"{% endif %}>
-                        <img src="{% if n.cover_image %}{{ n.cover_image.url }}{% elif first_img %}{{ first_img.image.url }}{% else %}{{ n.image_url }}{% endif %}" alt="{{ n.title }}"
-                             class="{% if pos == 'middle-left' or pos == 'left' or pos == 'middle-right' or pos == 'right' or item.image_size == 'full' %}w-100{% endif %} {% if item.news_image_fit == 'cover' %}object-fit-cover{% else %}object-fit-contain bg-body-tertiary{% endif %} {% if item.block.image_shape == 'circle' %}rounded-circle{% elif item.block.image_shape == 'square' %}rounded-0{% else %}rounded-3{% endif %}"
-                             style="max-width: 100%;{% if pos != 'middle-left' and pos != 'left' and pos != 'middle-right' and pos != 'right' %}{% if item.image_size == 'full' %}height: 220px;{% elif item.news_image_fit == 'cover' %}height: {% if item.image_size == 'sm' %}96px{% elif item.image_size == 'lg' %}210px{% elif item.image_size == 'xl' %}280px{% else %}150px{% endif %}; width: auto;{% else %}max-height: {% if item.image_size == 'sm' %}96px{% elif item.image_size == 'lg' %}210px{% elif item.image_size == 'xl' %}280px{% else %}150px{% endif %}; width: auto;{% endif %}{% else %}max-height: {% if item.image_size == 'sm' %}84px{% elif item.image_size == 'lg' %}170px{% elif item.image_size == 'xl' %}220px{% else %}128px{% endif %};{% endif %}{% if item.block.image_aspect == 'landscape' %}aspect-ratio:16/9;{% elif item.block.image_aspect == 'portrait' %}aspect-ratio:3/4;{% elif item.block.image_aspect == 'square' or item.block.image_shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
-                    </div>
-                    {% endif %}
-                    {% endwith %}
-                    {% endif %}
-                    <div class="card-body p-3 d-flex flex-column justify-content-between gap-2 flex-grow-1 min-w-0">
-                        <div>
-                            <div class="fw-bold mb-1"><a href="{% url 'site_kit:collection_entry_detail' n.id %}" class="text-decoration-none text-reset {% if item.news_density != 'compact' %}stretched-link{% endif %}">{{ n.title }}</a></div>
-                            {% if item.news_density == 'compact' %}
-                            {% if n.short_text %}<p class="small text-muted mb-0">{{ n.short_text|truncatechars:100 }}</p>{% endif %}
-                            {% else %}
-                            <div class="small text-muted mb-0 site-rich-preview">{{ n.preview_html|truncatechars_html:120|safe }}</div>
-                            {% endif %}
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center gap-2 small text-muted border-top pt-2">
-                            <span>{{ n.created_at|date:"d.m.Y" }}</span>
-                            <a href="{% url 'site_kit:collection_entry_detail' n.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 position-relative z-1">Details ansehen &rarr;</a>
-                        </div>
-                    </div>
-                    </div>
-                    {% endif %}
-                    {% endwith %}
-                </div>
+                {% url 'site_kit:collection_entry_detail' n.id as entry_detail_url %}
+                {% with entry_date=n.created_at|date:"d.m.Y" %}
+                {% include "site_kit/partials/_feed_entry_card.html" with n=n item=item detail_url=entry_detail_url entry_date=entry_date %}
+                {% endwith %}
             </div>
             {% empty %}
             <div class="col-12"><div class="text-muted small py-2">Aktuell keine Einträge vorhanden.</div></div>
