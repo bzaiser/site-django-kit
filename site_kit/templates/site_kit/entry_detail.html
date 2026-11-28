@@ -9,61 +9,93 @@
             <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm rounded-pill px-3"><i class="bi bi-arrow-left me-1"></i>Zurück</a>
         </div>
         <article class="card border-0 shadow-sm rounded-4 overflow-hidden">
-            {% if entry.cover_image %}
-            <img src="{{ entry.cover_image.url }}" alt="{{ entry.title }}" class="card-img-top object-fit-contain bg-body-tertiary" style="max-height: 420px; width: 100%;">
-            {% elif entry.image_url %}
-            <img src="{{ entry.image_url }}" alt="{{ entry.title }}" class="card-img-top object-fit-contain bg-body-tertiary" style="max-height: 420px; width: 100%;">
-            {% else %}
-            {% with first_img=entry.images.first %}
-            {% if first_img %}
-            <img src="{{ first_img.image.url }}" alt="{{ entry.title }}" class="card-img-top object-fit-contain bg-body-tertiary" style="max-height: 420px; width: 100%;">
-            {% endif %}
-            {% endwith %}
-            {% endif %}
             <div class="card-body p-4">
-                <div class="small text-muted mb-1">
-                    {{ entry.collection.title }} · {{ entry.created_at|date:"d.m.Y" }}
-                    {% if public_person %} · <a href="{% url 'site_kit:person_detail' public_person.id %}" class="text-decoration-none"><i class="bi bi-person me-1"></i>{{ public_person.full_name }}</a>{% endif %}
-                </div>
-                <h1 class="h3 fw-bold mb-3">{{ entry.title }}</h1>
-
-                {% if custom_display %}
-                <div class="row g-2 mb-3">
-                    {% for cf in custom_display %}
-                    {% if cf.value %}
-                    <div class="col-12 col-sm-6">
-                        <div class="border rounded-3 px-3 py-2 bg-body-tertiary small h-100">
-                            <div class="text-muted">{{ cf.label }}</div>
-                            <div class="fw-semibold">{{ cf.value }}</div>
+                {% with pos=cover_cfg.position|default:"top-center" %}
+                {% if main_image_url and cover_cfg.wrap and pos == 'middle-left' or main_image_url and cover_cfg.wrap and pos == 'middle-right' %}
+                <div class="clearfix">
+                    <img src="{{ main_image_url }}" alt="{{ entry.title }}"
+                         class="object-fit-cover shadow-sm mb-3 {% if pos == 'middle-right' %}float-md-end ms-md-4{% else %}float-md-start me-md-4{% endif %} {% if cover_cfg.shape == 'circle' %}rounded-circle{% elif cover_cfg.shape == 'square' %}rounded-0{% else %}rounded-3{% endif %}"
+                         style="width:{% if cover_cfg.size == 'xs' %}72px{% elif cover_cfg.size == 'sm' %}120px{% elif cover_cfg.size == 'lg' %}260px{% elif cover_cfg.size == 'xl' %}340px{% elif cover_cfg.size == 'full' %}100%{% else %}180px{% endif %};{% if cover_cfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif cover_cfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif cover_cfg.aspect == 'square' or cover_cfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
+                    <div>
+                {% elif main_image_url %}
+                <div class="d-flex gap-4 {% if pos == 'middle-right' %}flex-column flex-md-row-reverse align-items-md-start{% elif pos == 'middle-left' %}flex-column flex-md-row align-items-md-start{% elif pos == 'bottom-left' or pos == 'bottom-center' or pos == 'bottom-right' %}flex-column-reverse{% else %}flex-column{% endif %}">
+                    <div class="flex-shrink-0 {% if pos == 'top-left' or pos == 'bottom-left' %}text-start{% elif pos == 'top-right' or pos == 'bottom-right' %}text-end{% elif pos == 'top-center' or pos == 'bottom-center' or pos == 'middle-center' %}text-center{% endif %}">
+                        <img src="{{ main_image_url }}" alt="{{ entry.title }}"
+                             class="{% if cover_cfg.size == 'full' and pos != 'middle-left' and pos != 'middle-right' %}w-100 object-fit-contain bg-body-tertiary{% else %}object-fit-cover{% endif %} shadow-sm {% if cover_cfg.shape == 'circle' %}rounded-circle{% elif cover_cfg.shape == 'square' %}rounded-0{% else %}rounded-3{% endif %}"
+                             style="{% if pos == 'middle-left' or pos == 'middle-right' %}width:{% if cover_cfg.size == 'xs' %}72px{% elif cover_cfg.size == 'sm' %}120px{% elif cover_cfg.size == 'lg' %}260px{% elif cover_cfg.size == 'xl' %}340px{% elif cover_cfg.size == 'full' %}50%{% else %}180px{% endif %};{% else %}{% if cover_cfg.size == 'full' %}max-height:420px;{% else %}max-width:100%;max-height:{% if cover_cfg.size == 'xs' %}110px{% elif cover_cfg.size == 'sm' %}160px{% elif cover_cfg.size == 'lg' %}320px{% elif cover_cfg.size == 'xl' %}400px{% else %}240px{% endif %};{% endif %}{% endif %}{% if cover_cfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif cover_cfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif cover_cfg.aspect == 'square' or cover_cfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
+                    </div>
+                    <div class="flex-grow-1 min-w-0">
+                {% endif %}
+                        <div class="small text-muted mb-1">
+                            {{ entry.collection.title }} · {{ entry.created_at|date:"d.m.Y" }}
+                            {% if public_person and not cover_cfg.full_footer %} · <a href="{% url 'site_kit:person_detail' public_person.id %}" class="text-decoration-none"><i class="bi bi-person me-1"></i>{{ public_person.full_name }}</a>{% endif %}
                         </div>
+                        <h1 class="h3 fw-bold mb-3">{{ entry.title }}</h1>
+
+                        {% if custom_display %}
+                        <div class="row g-2 mb-3">
+                            {% for cf in custom_display %}
+                            {% if cf.value %}
+                            <div class="col-12 col-sm-6">
+                                <div class="border rounded-3 px-3 py-2 bg-body-tertiary small h-100">
+                                    <div class="text-muted">{{ cf.label }}</div>
+                                    <div class="fw-semibold">{{ cf.value }}</div>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% if rendered_body %}
+                        <div class="mb-3">{{ rendered_body|safe }}</div>
+                        {% endif %}
+
+                        {% if entry.images.all %}
+                        <div class="row g-2 mt-2 mb-3">
+                            {% for img in entry.images.all %}
+                            <div class="col-6 col-md-4">
+                                <img src="{{ img.image.url }}" alt="{{ img.caption|default:entry.title }}" class="img-fluid rounded-3 object-fit-cover w-100" style="height: 150px;">
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        {% if entry.url and not cover_cfg.full_footer %}
+                        <div class="mt-3">
+                            <a href="{{ entry.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm rounded-pill px-4">
+                                {{ entry.url_label|default:"Mehr erfahren" }} <i class="bi bi-box-arrow-up-right ms-1"></i>
+                            </a>
+                        </div>
+                        {% endif %}
+                {% if main_image_url %}
                     </div>
+                </div>
+                {% endif %}
+                {% endwith %}
+            </div>
+            {% if cover_cfg.full_footer %}
+            {% if entry.url or public_person or public_documents or linked_document %}
+            <div class="card-footer bg-transparent border-top px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-3 small text-muted">
+                    {% if public_person %}
+                    <a href="{% url 'site_kit:person_detail' public_person.id %}" class="text-decoration-none"><i class="bi bi-person me-1"></i>{{ public_person.full_name }}</a>
                     {% endif %}
+                    {% if linked_document %}
+                    <a href="{{ linked_document.file.url }}" target="_blank" rel="noopener" class="text-decoration-none"><i class="bi bi-file-earmark-text me-1"></i>{{ linked_document.title }}</a>
+                    {% endif %}
+                    {% for doc in public_documents %}
+                    <a href="{{ doc.file.url }}" target="_blank" rel="noopener" class="text-decoration-none"><i class="bi bi-paperclip me-1"></i>{{ doc.title|default:"Dokument" }}</a>
                     {% endfor %}
                 </div>
-                {% endif %}
-
-                {% if rendered_body %}
-                <div class="mb-3">{{ rendered_body|safe }}</div>
-                {% endif %}
-
-                {% if entry.images.all %}
-                <div class="row g-2 mt-2 mb-3">
-                    {% for img in entry.images.all %}
-                    <div class="col-6 col-md-4">
-                        <img src="{{ img.image.url }}" alt="{{ img.caption|default:entry.title }}" class="img-fluid rounded-3 object-fit-cover w-100" style="height: 150px;">
-                    </div>
-                    {% endfor %}
-                </div>
-                {% endif %}
-
                 {% if entry.url %}
-                <div class="mt-3">
-                    <a href="{{ entry.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm rounded-pill px-4">
-                        {{ entry.url_label|default:"Mehr erfahren" }} <i class="bi bi-box-arrow-up-right ms-1"></i>
-                    </a>
-                </div>
+                <a href="{{ entry.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm rounded-pill px-4 ms-auto">
+                    {{ entry.url_label|default:"Mehr erfahren" }} <i class="bi bi-box-arrow-up-right ms-1"></i>
+                </a>
                 {% endif %}
             </div>
+            {% endif %}
+            {% endif %}
         </article>
     </div>
 </div>

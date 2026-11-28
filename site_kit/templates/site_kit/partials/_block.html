@@ -238,56 +238,80 @@
         <div class="row g-3">
         {% endif %}
         {% for p in item.people %}
-        {% with pip=item.person_image_position|default:'top-center' %}
+        {% with pip=item.person_image_position|default:'top-center' isz=item.image_size|default:'md' %}
         <div class="{% if item.people_layout == 'carousel' %}site-card-carousel-item{% elif item.person_col_span == 12 %}col-12{% elif item.person_col_span == 6 %}col-12 col-md-6{% elif item.person_col_span == 3 %}col-12 col-sm-6 col-lg-3{% else %}col-12 col-sm-6 col-md-4{% endif %}">
-            <div class="{% if item.person_card_style == 'flat' %}border-bottom pb-2 h-100{% else %}card shadow-sm h-100{% endif %}">
-                <div class="{% if item.person_card_style == 'flat' %}py-2{% else %}card-body {% if item.block.is_compact %}p-2{% else %}p-3{% endif %}{% endif %} d-flex {% if item.person_card_style == 'horizontal' or item.block.is_compact %}{% if pip == 'top-right' or pip == 'middle-right' or pip == 'bottom-right' %}flex-row-reverse{% else %}flex-row{% endif %} {% if pip == 'top-left' or pip == 'top-right' %}align-items-start{% elif pip == 'bottom-left' or pip == 'bottom-right' %}align-items-end{% else %}align-items-center{% endif %} gap-3{% else %}{% if pip == 'bottom-left' or pip == 'bottom-center' or pip == 'bottom-right' %}flex-column-reverse{% elif pip == 'middle-left' %}flex-row align-items-center{% elif pip == 'middle-right' %}flex-row-reverse align-items-center{% else %}flex-column{% endif %} gap-2{% endif %} position-relative">
-                    {% if item.show_photos %}
-                    <div class="flex-shrink-0 {% if item.person_card_style != 'horizontal' and not item.block.is_compact and pip != 'middle-left' and pip != 'middle-right' %}{% if pip == 'top-left' or pip == 'bottom-left' %}text-start{% elif pip == 'top-right' or pip == 'bottom-right' %}text-end{% else %}text-center{% endif %}{% endif %}">
-                        {% if p.photo %}
-                        <img src="{% url 'domain_kit:person_photo' p.id %}" alt="{{ p.display_name|default:p.first_name }}" class="object-fit-cover {{ item.block.image_shape_class }}" style="width: {% if item.block.is_compact %}48px{% elif item.person_card_style == 'horizontal' or pip == 'middle-left' or pip == 'middle-right' %}64px{% else %}84px{% endif %}; height: {% if item.block.is_compact %}48px{% elif item.person_card_style == 'horizontal' or pip == 'middle-left' or pip == 'middle-right' %}64px{% else %}84px{% endif %};">
-                        {% else %}
-                        <span class="bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center {{ item.block.image_shape_class }}" style="width: {% if item.block.is_compact %}48px{% elif item.person_card_style == 'horizontal' or pip == 'middle-left' or pip == 'middle-right' %}64px{% else %}84px{% endif %}; height: {% if item.block.is_compact %}48px{% elif item.person_card_style == 'horizontal' or pip == 'middle-left' or pip == 'middle-right' %}64px{% else %}84px{% endif %};">
-                            <i class="bi bi-person-fill {% if item.block.is_compact %}fs-4{% elif item.person_card_style == 'horizontal' or pip == 'middle-left' or pip == 'middle-right' %}fs-3{% else %}fs-1{% endif %}"></i>
-                        </span>
+            <div class="{% if item.person_card_style == 'flat' %}border-bottom pb-2 h-100 d-flex flex-column{% else %}card shadow-sm h-100 d-flex flex-column{% endif %}">
+                <div class="{% if item.person_card_style == 'flat' %}py-2{% else %}card-body {% if item.block.is_compact %}p-2{% else %}p-3{% endif %}{% endif %} flex-grow-1 position-relative">
+                    {% if item.show_photos and item.image_wrap and 'left' in pip or item.show_photos and item.image_wrap and 'right' in pip %}
+                    <div class="clearfix">
+                        <div class="{% if 'right' in pip %}float-md-end ms-md-3{% else %}float-md-start me-md-3{% endif %} mb-2">
+                            {% if p.photo %}
+                            <img src="{% url 'domain_kit:person_photo' p.id %}" alt="{{ p.display_name|default:p.first_name }}" class="object-fit-cover {{ item.block.image_shape_class }}"
+                                 style="width:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% elif isz == 'full' %}100%{% else %}84px{% endif %};{% if item.block.image_aspect_style %}{{ item.block.image_aspect_style }}{% else %}height:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% elif isz == 'full' %}180px{% else %}84px{% endif %};{% endif %}">
+                            {% else %}
+                            <span class="bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center {{ item.block.image_shape_class }}" style="width:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};height:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};">
+                                <i class="bi bi-person-fill {% if item.block.is_compact %}fs-4{% else %}fs-2{% endif %}"></i>
+                            </span>
+                            {% endif %}
+                        </div>
+                        <div>
+                    {% else %}
+                    <div class="d-flex {% if pip == 'bottom-left' or pip == 'bottom-center' or pip == 'bottom-right' %}flex-column-reverse{% elif pip == 'middle-left' %}flex-row align-items-start{% elif pip == 'middle-right' %}flex-row-reverse align-items-start{% else %}flex-column{% endif %} {% if item.block.is_compact %}gap-2{% else %}gap-3{% endif %}">
+                        {% if item.show_photos %}
+                        <div class="flex-shrink-0 {% if pip == 'top-left' or pip == 'bottom-left' %}text-start{% elif pip == 'top-right' or pip == 'bottom-right' %}text-end{% elif pip == 'top-center' or pip == 'bottom-center' or pip == 'middle-center' %}text-center{% endif %}">
+                            {% if p.photo %}
+                            <img src="{% url 'domain_kit:person_photo' p.id %}" alt="{{ p.display_name|default:p.first_name }}" class="object-fit-cover {{ item.block.image_shape_class }}"
+                                 style="{% if isz == 'full' and pip != 'middle-left' and pip != 'middle-right' %}width:100%;max-height:220px;{% else %}width:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% elif isz == 'full' %}50%{% else %}84px{% endif %};{% endif %}{% if item.block.image_aspect_style %}{{ item.block.image_aspect_style }}{% elif isz != 'full' %}height:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};{% endif %}">
+                            {% else %}
+                            <span class="bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center {{ item.block.image_shape_class }}" style="width:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};height:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};">
+                                <i class="bi bi-person-fill {% if item.block.is_compact %}fs-4{% elif isz == 'sm' %}fs-3{% else %}fs-1{% endif %}"></i>
+                            </span>
+                            {% endif %}
+                        </div>
                         {% endif %}
-                    </div>
+                        <div class="flex-grow-1 min-w-0">
                     {% endif %}
-                    <div class="flex-grow-1 min-w-0">
-                        <a href="{% url 'site_kit:person_detail' p.id %}" class="fw-bold text-decoration-none text-reset stretched-link">{{ p.display_name|default:p.first_name }} {{ p.last_name }}</a>
-                        {% if p.job_title %}<div class="small text-primary">{{ p.job_title }}</div>{% endif %}
-                        {% if p.email %}<div class="small text-muted {% if not item.block.is_compact %}mt-1{% endif %}"><i class="bi bi-envelope me-1"></i>{{ p.email }}</div>{% endif %}
-                        {% if not item.block.is_compact and p.website %}<div class="small mt-1"><a href="{{ p.website }}" target="_blank" rel="noopener" class="text-decoration-none position-relative" style="z-index:2;"><i class="bi bi-globe2 me-1"></i>Webseite</a></div>{% endif %}
-                    {% if not item.block.is_compact %}
-                    {% if p.bio_parts.intro or p.bio_parts.bullets %}
-                    <div class="small border-top pt-2 mt-2">
-                        {% for line in p.bio_parts.intro %}<p class="mb-1">{{ line }}</p>{% endfor %}
-                        {% if p.bio_parts.bullets %}
-                        <ul class="mb-0 ps-3">
-                            {% for b in p.bio_parts.bullets %}<li>{{ b }}</li>{% endfor %}
-                        </ul>
+                            <a href="{% url 'site_kit:person_detail' p.id %}" class="fw-bold text-decoration-none text-reset stretched-link">{{ p.display_name|default:p.first_name }} {{ p.last_name }}</a>
+                            {% if p.job_title %}<div class="small text-primary">{{ p.job_title }}</div>{% endif %}
+                            {% if p.email %}<div class="small text-muted {% if not item.block.is_compact %}mt-1{% endif %}"><i class="bi bi-envelope me-1"></i>{{ p.email }}</div>{% endif %}
+                            {% if not item.block.is_compact and not item.full_footer and p.website %}<div class="small mt-1"><a href="{{ p.website }}" target="_blank" rel="noopener" class="text-decoration-none position-relative" style="z-index:2;"><i class="bi bi-globe2 me-1"></i>Webseite</a></div>{% endif %}
+                        {% if not item.block.is_compact %}
+                        {% if p.bio_parts.intro or p.bio_parts.bullets %}
+                        <div class="small border-top pt-2 mt-2">
+                            {% for line in p.bio_parts.intro %}<p class="mb-1">{{ line }}</p>{% endfor %}
+                            {% if p.bio_parts.bullets %}
+                            <ul class="mb-0 ps-3">
+                                {% for b in p.bio_parts.bullets %}<li>{{ b }}</li>{% endfor %}
+                            </ul>
+                            {% endif %}
+                        </div>
                         {% endif %}
-                    </div>
-                    {% endif %}
-                    {% if p.upcoming_courses %}
-                    <div class="small border-top pt-2 mt-2">
-                        <div class="fw-semibold text-primary mb-1">Aktuelle Kurse:</div>
-                        <ul class="mb-0 ps-3">
-                            {% for c in p.upcoming_courses %}<li>{{ c.title }} ({{ c.start_at|date:"d.m.Y" }})</li>{% endfor %}
-                        </ul>
-                    </div>
-                    {% endif %}
-                    {% if p.past_courses %}
-                    <div class="small text-muted border-top pt-2 mt-2">
-                        <div class="fw-semibold mb-1">Bereits geleitet:</div>
-                        <ul class="mb-0 ps-3">
-                            {% for c in p.past_courses %}<li>{{ c.title }} ({{ c.start_at|date:"m/Y" }})</li>{% endfor %}
-                        </ul>
-                    </div>
-                    {% endif %}
-                    {% endif %}
+                        {% if p.upcoming_courses %}
+                        <div class="small border-top pt-2 mt-2">
+                            <div class="fw-semibold text-primary mb-1">Aktuelle Kurse:</div>
+                            <ul class="mb-0 ps-3">
+                                {% for c in p.upcoming_courses %}<li>{{ c.title }} ({{ c.start_at|date:"d.m.Y" }})</li>{% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+                        {% if p.past_courses %}
+                        <div class="small text-muted border-top pt-2 mt-2">
+                            <div class="fw-semibold mb-1">Bereits geleitet:</div>
+                            <ul class="mb-0 ps-3">
+                                {% for c in p.past_courses %}<li>{{ c.title }} ({{ c.start_at|date:"m/Y" }})</li>{% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+                        {% endif %}
+                        </div>
                     </div>
                 </div>
+                {% if item.full_footer %}
+                <div class="{% if item.person_card_style == 'flat' %}pt-2{% else %}card-footer bg-transparent px-3 py-2{% endif %} border-top mt-auto d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+                    <span>{% if p.website %}<a href="{{ p.website }}" target="_blank" rel="noopener" class="text-decoration-none position-relative" style="z-index:2;"><i class="bi bi-globe2 me-1"></i>Webseite</a>{% endif %}</span>
+                    <a href="{% url 'site_kit:person_detail' p.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 position-relative z-1">Profil &rarr;</a>
+                </div>
+                {% endif %}
             </div>
         </div>
         {% endwith %}

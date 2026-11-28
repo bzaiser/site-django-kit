@@ -639,6 +639,9 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             else:
                 raw_pos = {"left": "middle-left", "right": "top-center", "top": "top-center", "bottom": "bottom-center"}.get(raw_pos, "top-center")
         data["person_image_position"] = raw_pos
+        data["image_size"] = isz
+        data["image_wrap"] = bool(cfg.get("image_wrap"))
+        data["full_footer"] = bool(cfg.get("full_footer"))
 
     elif block.block_type == "downloads" and apps.is_installed("domain_kit"):
         try:
@@ -928,6 +931,35 @@ def collection_entry_detail_view(request, pk):
     ctx["linked_document"] = get_linked_domain_document(entry.linked_document_id, require_public=True) if entry.linked_document_id else None
     _attach_public_entry_persons([entry])
     ctx["public_person"] = getattr(entry, "public_person", None)
+
+    ui = entry.collection.template.get_ui_style() if entry.collection and entry.collection.template else {}
+    raw_cov = ui.get("cover_image") if isinstance(ui.get("cover_image"), dict) else {}
+    _pos_legacy = {
+        "left": "middle-left",
+        "right": "middle-right",
+        "top": "top-center",
+        "bottom": "bottom-center",
+    }
+    raw_pos = (raw_cov.get("position") or "top-center").strip()
+    norm_pos = _pos_legacy.get(raw_pos, raw_pos)
+    ctx["ui"] = ui
+    ctx["cover_cfg"] = {
+        "position": norm_pos,
+        "shape": raw_cov.get("shape") or "rounded",
+        "aspect": raw_cov.get("aspect") or "auto",
+        "size": raw_cov.get("size") or ("full" if not raw_cov else "md"),
+        "wrap": bool(raw_cov.get("wrap")),
+        "full_footer": bool(raw_cov.get("full_footer")),
+    }
+    first_img = entry.images.first()
+    if entry.cover_image:
+        ctx["main_image_url"] = entry.cover_image.url
+    elif entry.image_url:
+        ctx["main_image_url"] = entry.image_url
+    elif first_img:
+        ctx["main_image_url"] = first_img.image.url
+    else:
+        ctx["main_image_url"] = ""
     return render(request, "site_kit/entry_detail.html", ctx)
 
 
@@ -2131,8 +2163,9 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if "image_size" in request.POST:
         isz = (request.POST.get("image_size") or "md").strip()
         cfg["image_size"] = isz if isz in ("sm", "md", "lg", "xl", "full") else "md"
-    if "image_options_present" in request.POST or "news_options_present" in request.POST:
+    if "image_options_present" in request.POST or "news_options_present" in request.POST or "people_layout_present" in request.POST:
         cfg["image_wrap"] = request.POST.get("image_wrap") == "on"
+        cfg["full_footer"] = request.POST.get("full_footer") == "on"
     if "calendar_category" in request.POST:
         cfg["calendar_category"] = (request.POST.get("calendar_category") or "").strip()[:20]
     if "limit" in request.POST:

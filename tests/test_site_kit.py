@@ -822,7 +822,38 @@ class SiteKitTests(TestCase):
         self.assertContains(pub, "Anna Vor")
         self.assertContains(pub, "Ben Bei")
         self.assertNotContains(pub, "Carl Mit")
-        self.assertContains(pub, "align-items-end")
+        self.assertContains(pub, "flex-column-reverse")
+
+        # Edit form exposes domain_person_categories and edit_block saves wrap/full_footer/limit/size
+        edit_get = self.client.get(reverse("site_kit:page_edit", args=[p.id]))
+        self.assertContains(edit_get, 'name="category_filters" value="Kunst"')
+        self.assertContains(edit_get, 'name="category_filters" value="Musik"')
+        blk = p.blocks.first()
+        self.client.post(
+            reverse("site_kit:page_edit", args=[p.id]),
+            {
+                "action": "edit_block",
+                "block_id": blk.id,
+                "layout_fields_present": "1",
+                "image_options_present": "1",
+                "people_layout_present": "1",
+                "role_filters": ["Vorstand", "Beirat"],
+                "category_filters": ["Kunst", "Musik"],
+                "image_position": "middle-right",
+                "image_size": "lg",
+                "image_wrap": "on",
+                "full_footer": "on",
+                "show_photos": "on",
+                "limit": "1",
+                "title": "Team",
+            },
+        )
+        pub2 = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertContains(pub2, "float-md-end")
+        self.assertContains(pub2, "card-footer")
+        self.assertContains(pub2, "128px")
+        self.assertContains(pub2, "Ben Bei")
+        self.assertNotContains(pub2, "Anna Vor")
 
     def test_col_span_9_and_design_studio_bootstrap_semantic_vars(self):
         self.client.force_login(self.staff)
@@ -1068,6 +1099,31 @@ class SiteKitTests(TestCase):
         p_full = PublicPage.objects.create(title="CLFull", is_published=True)
         PageBlock.objects.create(page=p_full, block_type="collection_list", title="Listen", config_json={"collection_slug": "projekte-pub", "news_density": "full"})
         self.assertContains(self.client.get(reverse("site_kit:page_detail", args=[p_full.slug])), "Details ansehen")
+
+        # Entry detail respects template cover_image (3x3 position, wrap, full_footer)
+        tpl = e_pub.collection.template
+        tpl.use_cover_image = True
+        tpl.ui_style_json = {
+            "cover_image": {
+                "position": "middle-right",
+                "shape": "circle",
+                "aspect": "square",
+                "size": "md",
+                "wrap": True,
+                "full_footer": True,
+            }
+        }
+        tpl.save()
+        e_pub.image_url = "https://example.org/bild.jpg"
+        e_pub.url = "https://example.org/details"
+        e_pub.url_label = "Zur Projektseite"
+        e_pub.save()
+        detail_res = self.client.get(reverse("site_kit:collection_entry_detail", args=[e_pub.id]))
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertContains(detail_res, "float-md-end")
+        self.assertContains(detail_res, "rounded-circle")
+        self.assertContains(detail_res, "card-footer")
+        self.assertContains(detail_res, "Zur Projektseite")
 
     def test_public_form_renders_radio_select_and_multiselect_options(self):
         from list_kit.models import Collection, ListTemplate
@@ -1385,7 +1441,7 @@ class SiteKitTests(TestCase):
             config_json={"collection_slug": col.slug, "show_entry_person": True},
         )
         res = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
-        self.assertContains(res, "Clara Public")
+        self.assertContains(res, "Clara Public", count=1)
         self.assertNotContains(res, "Max Privat")
 
 

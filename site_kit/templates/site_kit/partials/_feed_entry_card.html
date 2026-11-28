@@ -42,9 +42,6 @@
             {% if item.show_entry_person and n.public_person %}
             <div class="small mb-1 position-relative z-1"><a href="{% url 'site_kit:person_detail' n.public_person.id %}" class="badge bg-body-secondary text-body border text-decoration-none"><i class="bi bi-person me-1"></i>{{ n.public_person.full_name }}</a></div>
             {% endif %}
-            {% if item.show_entry_person and n.public_person %}
-            <div class="small mb-1 position-relative z-1"><a href="{% url 'site_kit:person_detail' n.public_person.id %}" class="badge bg-body-secondary text-body border text-decoration-none"><i class="bi bi-person me-1"></i>{{ n.public_person.full_name }}</a></div>
-            {% endif %}
             {% if item.news_density == 'compact' %}
             {% if n.short_text %}<p class="small text-muted mb-0">{{ n.short_text|truncatechars:100 }}</p>{% endif %}
             {% else %}

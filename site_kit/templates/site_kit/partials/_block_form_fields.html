@@ -105,12 +105,18 @@
             <option value="full" {% if b and b.config_json.image_size == 'full' %}selected{% endif %}>Volle Breite</option>
         </select>
     </div>
-    {% if not b or b.block_type == 'text_image' or b.block_type == 'news_feed' or b.block_type == 'collection_list' %}
-    <div class="col-12" {% if not b %}data-add-section="text_image,news_feed,collection_list"{% endif %}>
+    {% if not b or b.block_type == 'text_image' or b.block_type == 'people_grid' or b.block_type == 'news_feed' or b.block_type == 'collection_list' %}
+    <div class="col-12 d-flex flex-wrap gap-3" {% if not b %}data-add-section="text_image,people_grid,news_feed,collection_list"{% endif %}>
         <div class="form-check form-switch mb-0">
             <input type="checkbox" name="image_wrap" id="id_img_wrap_{{ uid|default:'add' }}" class="form-check-input" {% if b and b.config_json.image_wrap %}checked{% endif %}>
-            <label class="form-check-label small" for="id_img_wrap_{{ uid|default:'add' }}">Text umfließt Bild (bei Links-/Rechts-Position in der 3×3-Matrix)</label>
+            <label class="form-check-label small" for="id_img_wrap_{{ uid|default:'add' }}">Text umfließt Bild (bei Links-/Rechts-Position)</label>
         </div>
+        {% if not b or b.block_type == 'people_grid' or b.block_type == 'news_feed' or b.block_type == 'collection_list' %}
+        <div class="form-check form-switch mb-0" {% if not b %}data-add-section="people_grid,news_feed,collection_list"{% endif %}>
+            <input type="checkbox" name="full_footer" id="id_full_footer_{{ uid|default:'add' }}" class="form-check-input" {% if b and b.config_json.full_footer %}checked{% endif %}>
+            <label class="form-check-label small" for="id_full_footer_{{ uid|default:'add' }}">Extra Zeile für Fußzeile (volle Breite)</label>
+        </div>
+        {% endif %}
     </div>
     {% endif %}
 </div>
@@ -121,9 +127,12 @@
     <input type="hidden" name="people_layout_present" value="1">
     <div class="col-md-6">
         <label class="form-label small mb-1">Personen-Filter (Rollen, Mehrfachauswahl)</label>
-        <div class="d-flex flex-wrap gap-2 border rounded p-2 bg-body-tertiary" style="max-height:110px;overflow-y:auto;">
+        <div class="d-flex flex-wrap gap-2 border border-secondary-subtle rounded p-2 bg-body" style="max-height:110px;overflow-y:auto;">
             {% for rn in domain_roles %}
-            <label class="form-check-label small"><input type="checkbox" name="role_filters" value="{{ rn }}" class="form-check-input me-1" {% if b and rn in b.role_filters %}checked{% endif %}>{{ rn }}</label>
+            <div class="form-check form-check-inline mb-0 me-1">
+                <input type="checkbox" name="role_filters" value="{{ rn }}" id="rf-{{ uid|default:'add' }}-{{ forloop.counter }}" class="form-check-input border-secondary" style="cursor:pointer;" {% if b and rn in b.role_filters %}checked{% endif %}>
+                <label class="form-check-label small" for="rf-{{ uid|default:'add' }}-{{ forloop.counter }}" style="cursor:pointer;">{{ rn }}</label>
+            </div>
             {% empty %}
             <span class="small text-muted">Alle Rollen</span>
             {% endfor %}
@@ -131,9 +140,12 @@
     </div>
     <div class="col-md-6">
         <label class="form-label small mb-1">Personen-Filter (Kategorien, Mehrfachauswahl)</label>
-        <div class="d-flex flex-wrap gap-2 border rounded p-2 bg-body-tertiary" style="max-height:110px;overflow-y:auto;">
-            {% for cn in domain_categories %}
-            <label class="form-check-label small"><input type="checkbox" name="category_filters" value="{{ cn }}" class="form-check-input me-1" {% if b and cn in b.category_filters %}checked{% endif %}>{{ cn }}</label>
+        <div class="d-flex flex-wrap gap-2 border border-secondary-subtle rounded p-2 bg-body" style="max-height:110px;overflow-y:auto;">
+            {% for cn in domain_person_categories %}
+            <div class="form-check form-check-inline mb-0 me-1">
+                <input type="checkbox" name="category_filters" value="{{ cn }}" id="cf-{{ uid|default:'add' }}-{{ forloop.counter }}" class="form-check-input border-secondary" style="cursor:pointer;" {% if b and cn in b.category_filters %}checked{% endif %}>
+                <label class="form-check-label small" for="cf-{{ uid|default:'add' }}-{{ forloop.counter }}" style="cursor:pointer;">{{ cn }}</label>
+            </div>
             {% empty %}
             <span class="small text-muted">Alle Kategorien</span>
             {% endfor %}
@@ -173,10 +185,14 @@
             <option value="random" {% if b and b.config_json.people_order == 'random' %}selected{% endif %}>Zufällig</option>
         </select>
     </div>
-    <div class="col-12 d-flex align-items-center">
+    <div class="col-md-3">
+        <label class="form-label small mb-1">Max. Anzahl</label>
+        <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:12 }}{% else %}12{% endif %}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-9 d-flex align-items-end pb-1">
         <div class="form-check mb-0">
-            <input type="checkbox" name="show_photos" id="showPhotos-{{ uid }}" class="form-check-input" {% if not b or b.config_json.show_photos is not False %}checked{% endif %}>
-            <label class="form-check-label small" for="showPhotos-{{ uid }}">Fotos anzeigen</label>
+            <input type="checkbox" name="show_photos" id="showPhotos-{{ uid|default:'add' }}" class="form-check-input border-secondary" {% if not b or b.config_json.show_photos is not False %}checked{% endif %}>
+            <label class="form-check-label small" for="showPhotos-{{ uid|default:'add' }}">Fotos anzeigen</label>
         </div>
     </div>
 </div>
@@ -481,7 +497,7 @@
 <textarea name="body" {% if not b %}id="addBlockBody" data-add-hide-for="rich_html,quick_links"{% endif %} rows="3" class="form-control form-control-sm" placeholder="Text / Inhalt">{% if b %}{{ b.body }}{% endif %}</textarea>
 {% endif %}
 
-{% if not b or is_admin or b.block_type != 'rich_html' %}
+{% if not b or b.block_type == 'hero' or b.block_type == 'text_image' or b.block_type == 'news_feed' or b.block_type == 'collection_list' or is_admin and b.block_type == 'rich_html' %}
 <div class="row g-2" {% if not b %}id="addImageFields" data-add-section="hero,text_image,rich_html,news_feed,collection_list"{% endif %}>
     <div class="col-md-6"><input type="file" name="image" accept="image/*" class="form-control form-control-sm"></div>
     <div class="col-md-6"><input type="url" name="image_url" value="{% if b %}{{ b.image_url }}{% endif %}" class="form-control form-control-sm" placeholder="Bild-URL (optional)"></div>
