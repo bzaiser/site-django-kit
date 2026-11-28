@@ -1367,6 +1367,27 @@ class SiteKitTests(TestCase):
         self.assertContains(res, "max-width:140px;")
         self.assertContains(res, "border-top mt-auto")
 
+    def test_collection_list_show_entry_person_filters_by_is_public(self):
+        from domain_kit.models import Person
+        from list_kit.models import Collection, Entry, ListTemplate
+
+        p_pub = Person.objects.create(first_name="Clara", last_name="Public", is_public=True)
+        p_priv = Person.objects.create(first_name="Max", last_name="Privat", is_public=False)
+        tpl = ListTemplate.objects.create(name="PersList", slug="pers-list", content_type="list", use_person=True)
+        col = Collection.objects.create(title="PersCol", slug="pers-col", template=tpl, owner=self.staff, is_public=True)
+        Entry.objects.create(collection=col, title="Öffentlich", visibility="public", person_id=p_pub.id, person_label=p_pub.full_name)
+        Entry.objects.create(collection=col, title="Intern", visibility="public", person_id=p_priv.id, person_label=p_priv.full_name)
+
+        p = PublicPage.objects.create(title="PersPage", is_published=True)
+        PageBlock.objects.create(
+            page=p,
+            block_type="collection_list",
+            config_json={"collection_slug": col.slug, "show_entry_person": True},
+        )
+        res = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertContains(res, "Clara Public")
+        self.assertNotContains(res, "Max Privat")
+
 
 if __name__ == "__main__":
     import unittest

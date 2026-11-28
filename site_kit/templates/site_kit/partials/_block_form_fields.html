@@ -241,10 +241,14 @@
         <label class="form-label small mb-1">Max. Einträge</label>
         <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:6 }}{% else %}6{% endif %}" class="form-control form-control-sm">
     </div>
-    <div class="col-12">
+    <div class="col-12 d-flex flex-wrap gap-3">
         <div class="form-check mb-0">
             <input type="checkbox" name="show_news_images" id="showNewsImg-{{ uid }}" class="form-check-input" {% if not b or b.config_json.show_news_images is not False %}checked{% endif %}>
             <label class="form-check-label small" for="showNewsImg-{{ uid }}">Bilder anzeigen</label>
+        </div>
+        <div class="form-check mb-0">
+            <input type="checkbox" name="show_entry_person" id="showEntryPers-{{ uid }}" class="form-check-input" {% if b and b.config_json.show_entry_person %}checked{% endif %}>
+            <label class="form-check-label small" for="showEntryPers-{{ uid }}">Person / Kontakt anzeigen (nur öffentliche)</label>
         </div>
     </div>
 </div>

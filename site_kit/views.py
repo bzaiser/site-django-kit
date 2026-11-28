@@ -439,6 +439,23 @@ def _attach_news_preview_html(entries):
     return entries
 
 
+def _attach_public_entry_persons(entries):
+    for e in entries:
+        e.public_person = None
+    pids = [int(e.person_id) for e in entries if getattr(e, "person_id", None)]
+    if not pids or not apps.is_installed("domain_kit"):
+        return entries
+    try:
+        from domain_kit.models import Person
+        pmap = {p.id: p for p in Person.objects.filter(pk__in=pids, is_public=True)}
+        for e in entries:
+            if getattr(e, "person_id", None):
+                e.public_person = pmap.get(int(e.person_id))
+    except Exception:
+        pass
+    return entries
+
+
 def _resolve_block_data(block: PageBlock, request=None) -> dict:
     cfg = block.config_json if isinstance(block.config_json, dict) else {}
     limit = int(cfg.get("limit") or 6)
@@ -455,9 +472,9 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             from django.utils.html import strip_tags
             from list_kit.services import get_published_entries
             col_slug = (cfg.get("collection_slug") or "").strip() or None
-            n_items = _attach_news_preview_html(
+            n_items = _attach_public_entry_persons(_attach_news_preview_html(
                 get_published_entries(content_type="news", collection_slug=col_slug, limit=limit)
-            )
+            ))
             for ne in n_items:
                 ne.short_text = " ".join(strip_tags(getattr(ne, "preview_html", "") or getattr(ne, "notes", "") or "").split())
             data["news_items"] = n_items
@@ -469,6 +486,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             nd = "compact" if block.is_compact else "full"
         data["news_density"] = nd
         data["show_news_images"] = cfg.get("show_news_images", True)
+        data["show_entry_person"] = bool(cfg.get("show_entry_person", False))
         nif = (cfg.get("news_image_fit") or "contain").strip()
         data["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
 
@@ -508,7 +526,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                     "status": ("-is_pinned", "status", "position", "-created_at"),
                 }
                 entries = list(entries_qs.order_by(*csort_map.get(csort, csort_map["position"]))[:limit])
-                entries = _attach_news_preview_html(entries)
+                entries = _attach_public_entry_persons(_attach_news_preview_html(entries))
                 for ne in entries:
                     ne.short_text = " ".join(strip_tags(getattr(ne, "preview_html", "") or getattr(ne, "notes", "") or "").split())
                 data["list_items"] = entries
@@ -523,6 +541,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             nd = "compact" if block.is_compact else "full"
         data["news_density"] = nd
         data["show_news_images"] = cfg.get("show_news_images", True)
+        data["show_entry_person"] = bool(cfg.get("show_entry_person", False))
         nif = (cfg.get("news_image_fit") or "contain").strip()
         data["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
 
@@ -907,6 +926,8 @@ def collection_entry_detail_view(request, pk):
     ctx["custom_display"] = entry.get_custom_field_display()
     ctx["public_documents"] = list(entry.documents.filter(is_public=True))
     ctx["linked_document"] = get_linked_domain_document(entry.linked_document_id, require_public=True) if entry.linked_document_id else None
+    _attach_public_entry_persons([entry])
+    ctx["public_person"] = getattr(entry, "public_person", None)
     return render(request, "site_kit/entry_detail.html", ctx)
 
 
@@ -2010,6 +2031,7 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
     if "news_options_present" in request.POST:
         cfg["show_news_images"] = request.POST.get("show_news_images") == "on"
+        cfg["show_entry_person"] = request.POST.get("show_entry_person") == "on"
     if "quick_links_present" in request.POST:
         ll = (request.POST.get("links_layout") or "grid_3").strip()
         cfg["links_layout"] = ll if ll in ("stack", "inline", "grid_2", "grid_3", "grid_4") else "grid_3"
