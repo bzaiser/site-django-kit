@@ -77,7 +77,8 @@
 
 {% if not b or b.block_type == 'hero' or b.block_type == 'text_image' or b.block_type == 'people_grid' or b.block_type == 'news_feed' or b.block_type == 'collection_list' or b.block_type == 'rich_html' %}
 <div class="row g-2" {% if not b %}data-add-section="hero,text_image,people_grid,news_feed,collection_list,rich_html"{% endif %}>
-    <div class="col-md-6">
+    <input type="hidden" name="image_options_present" value="1">
+    <div class="col-md-4">
         <label class="form-label small mb-1">Bildform</label>
         <select name="image_shape" class="form-select form-select-sm">
             <option value="rounded" {% if b and b.image_shape == 'rounded' %}selected{% endif %}>Abgerundet</option>
@@ -85,7 +86,7 @@
             <option value="circle" {% if b and b.image_shape == 'circle' %}selected{% endif %}>Kreisrund</option>
         </select>
     </div>
-    <div class="col-md-6">
+    <div class="col-md-4">
         <label class="form-label small mb-1">Bild-Format</label>
         <select name="image_aspect" class="form-select form-select-sm">
             <option value="auto" {% if b and b.image_aspect == 'auto' %}selected{% endif %}>Original</option>
@@ -94,6 +95,24 @@
             <option value="square" {% if b and b.image_aspect == 'square' %}selected{% endif %}>Quadratisch (1:1)</option>
         </select>
     </div>
+    <div class="col-md-4">
+        <label class="form-label small mb-1">Bildgröße</label>
+        <select name="image_size" class="form-select form-select-sm">
+            <option value="sm" {% if b and b.config_json.image_size == 'sm' %}selected{% endif %}>Klein</option>
+            <option value="md" {% if not b or b.config_json.image_size == 'md' or not b.config_json.image_size %}selected{% endif %}>Mittel</option>
+            <option value="lg" {% if b and b.config_json.image_size == 'lg' %}selected{% endif %}>Groß</option>
+            <option value="xl" {% if b and b.config_json.image_size == 'xl' %}selected{% endif %}>Sehr groß</option>
+            <option value="full" {% if b and b.config_json.image_size == 'full' %}selected{% endif %}>Volle Breite</option>
+        </select>
+    </div>
+    {% if not b or b.block_type == 'text_image' or b.block_type == 'news_feed' or b.block_type == 'collection_list' %}
+    <div class="col-12" {% if not b %}data-add-section="text_image,news_feed,collection_list"{% endif %}>
+        <div class="form-check form-switch mb-0">
+            <input type="checkbox" name="image_wrap" id="id_img_wrap_{{ uid|default:'add' }}" class="form-check-input" {% if b and b.config_json.image_wrap %}checked{% endif %}>
+            <label class="form-check-label small" for="id_img_wrap_{{ uid|default:'add' }}">Text umfließt Bild (bei Links-/Rechts-Position in der 3×3-Matrix)</label>
+        </div>
+    </div>
+    {% endif %}
 </div>
 {% endif %}
 
@@ -211,23 +230,14 @@
             <option value="single_line" {% if b and b.config_json.news_density == 'single_line' %}selected{% endif %}>Einzeilig</option>
         </select>
     </div>
-    <div class="col-md-3">
+    <div class="col-md-4">
         <label class="form-label small mb-1">Bild-Anpassung</label>
         <select name="news_image_fit" class="form-select form-select-sm">
             <option value="contain" {% if not b or b.config_json.news_image_fit == 'contain' or not b.config_json.news_image_fit %}selected{% endif %}>Komplett (unbeschnitten)</option>
             <option value="cover" {% if b and b.config_json.news_image_fit == 'cover' %}selected{% endif %}>Zugeschnitten (gleich hoch)</option>
         </select>
     </div>
-    <div class="col-md-3">
-        <label class="form-label small mb-1">Bildgröße</label>
-        <select name="image_size" class="form-select form-select-sm">
-            <option value="sm" {% if b and b.config_json.image_size == 'sm' %}selected{% endif %}>Klein</option>
-            <option value="md" {% if not b or b.config_json.image_size == 'md' or not b.config_json.image_size %}selected{% endif %}>Mittel</option>
-            <option value="lg" {% if b and b.config_json.image_size == 'lg' %}selected{% endif %}>Groß</option>
-            <option value="xl" {% if b and b.config_json.image_size == 'xl' %}selected{% endif %}>Sehr groß</option>
-        </select>
-    </div>
-    <div class="col-md-12 col-lg-2">
+    <div class="col-md-2">
         <label class="form-label small mb-1">Max. Einträge</label>
         <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:6 }}{% else %}6{% endif %}" class="form-control form-control-sm">
     </div>

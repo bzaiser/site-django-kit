@@ -1340,6 +1340,32 @@ class SiteKitTests(TestCase):
         self.assertNotIn("Beton", html)
         self.assertLess(html.index("Ahorn"), html.index("Zebra"))
 
+    def test_block_image_position_size_and_text_wrap(self):
+        from list_kit.models import Collection, Entry, ListTemplate
+
+        tpl = ListTemplate.objects.create(name="WrapTest", slug="wrap-test", content_type="list")
+        col = Collection.objects.create(title="WrapCol", slug="wrap-col", template=tpl, owner=self.staff, is_public=True)
+        Entry.objects.create(collection=col, title="Wrapped", image_url="https://example.com/a.jpg", visibility="public")
+
+        p = PublicPage.objects.create(title="WrapPage", is_published=True)
+        PageBlock.objects.create(
+            page=p,
+            block_type="collection_list",
+            config_json={"collection_slug": col.slug, "image_position": "top-right", "image_size": "lg", "image_wrap": True},
+        )
+        PageBlock.objects.create(
+            page=p,
+            block_type="text_image",
+            title="TextWrap",
+            body="Langer Text",
+            image_url="https://example.com/b.jpg",
+            config_json={"image_position": "middle-left", "image_size": "sm", "image_wrap": True},
+        )
+        res = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertContains(res, "float-end ms-3")
+        self.assertContains(res, "float-md-start me-md-4")
+        self.assertContains(res, "max-width:140px;")
+
 
 if __name__ == "__main__":
     import unittest

@@ -442,7 +442,13 @@ def _attach_news_preview_html(entries):
 def _resolve_block_data(block: PageBlock, request=None) -> dict:
     cfg = block.config_json if isinstance(block.config_json, dict) else {}
     limit = int(cfg.get("limit") or 6)
-    data = {"block": block, "config": cfg}
+    isz = (cfg.get("image_size") or "md").strip()
+    data = {
+        "block": block,
+        "config": cfg,
+        "image_size": isz if isz in ("sm", "md", "lg", "xl", "full") else "md",
+        "image_wrap": bool(cfg.get("image_wrap", False)),
+    }
 
     if block.block_type == "news_feed" and apps.is_installed("list_kit"):
         try:
@@ -465,8 +471,6 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["show_news_images"] = cfg.get("show_news_images", True)
         nif = (cfg.get("news_image_fit") or "contain").strip()
         data["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
-        isz = (cfg.get("image_size") or "md").strip()
-        data["image_size"] = isz if isz in ("sm", "md", "lg", "xl") else "md"
 
     elif block.block_type == "collection_list" and apps.is_installed("list_kit"):
         try:
@@ -521,8 +525,6 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["show_news_images"] = cfg.get("show_news_images", True)
         nif = (cfg.get("news_image_fit") or "contain").strip()
         data["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
-        isz = (cfg.get("image_size") or "md").strip()
-        data["image_size"] = isz if isz in ("sm", "md", "lg", "xl") else "md"
 
     elif block.block_type == "faq_list" and apps.is_installed("list_kit"):
         try:
@@ -2106,7 +2108,9 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["collection_category"] = (request.POST.get("collection_category") or "").strip()[:60]
     if "image_size" in request.POST:
         isz = (request.POST.get("image_size") or "md").strip()
-        cfg["image_size"] = isz if isz in ("sm", "md", "lg", "xl") else "md"
+        cfg["image_size"] = isz if isz in ("sm", "md", "lg", "xl", "full") else "md"
+    if "image_options_present" in request.POST or "news_options_present" in request.POST:
+        cfg["image_wrap"] = request.POST.get("image_wrap") == "on"
     if "calendar_category" in request.POST:
         cfg["calendar_category"] = (request.POST.get("calendar_category") or "").strip()[:20]
     if "limit" in request.POST:
