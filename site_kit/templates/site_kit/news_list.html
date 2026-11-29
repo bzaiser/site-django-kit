@@ -36,6 +36,7 @@
                     <div>
                         {% if entry.is_pinned %}<span class="badge text-bg-primary mb-1">Angepinnt</span>{% endif %}
                         <h2 class="h5 fw-bold mb-1"><a href="{% url 'site_kit:news_detail' entry.slug %}" class="text-decoration-none text-reset stretched-link">{{ entry.title }}</a></h2>
+                        {% if entry.resolved_subtitle %}<div class="small fw-medium text-body-secondary mb-1">{{ entry.resolved_subtitle }}</div>{% endif %}
                         <div class="small text-muted mb-0 site-rich-preview">{{ entry.preview_html|truncatechars_html:140|safe }}</div>
                     </div>
                     <div class="small text-muted border-top pt-2">{{ entry.publish_at|default:entry.created_at|date:"d.m.Y" }}</div>

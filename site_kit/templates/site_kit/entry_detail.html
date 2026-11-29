@@ -14,7 +14,7 @@
                 {% if main_image_url and cover_cfg.wrap and pos == 'middle-left' or main_image_url and cover_cfg.wrap and pos == 'middle-right' %}
                 <div class="clearfix">
                     <img src="{{ main_image_url }}" alt="{{ entry.title }}"
-                         class="object-fit-cover shadow-sm mb-3 {% if pos == 'middle-right' %}float-md-end ms-md-4{% else %}float-md-start me-md-4{% endif %} {% if cover_cfg.shape == 'circle' %}rounded-circle{% elif cover_cfg.shape == 'square' %}rounded-0{% else %}rounded-3{% endif %}"
+                         class="{% if cover_cfg.fit == 'contain' %}object-fit-contain bg-body-tertiary{% else %}object-fit-cover{% endif %} shadow-sm mb-3 {% if pos == 'middle-right' %}float-md-end ms-md-4{% else %}float-md-start me-md-4{% endif %} {% if cover_cfg.shape == 'circle' %}rounded-circle{% elif cover_cfg.shape == 'square' %}rounded-0{% else %}rounded-3{% endif %}"
                          style="width:{% if cover_cfg.size == 'xs' %}72px{% elif cover_cfg.size == 'sm' %}120px{% elif cover_cfg.size == 'lg' %}260px{% elif cover_cfg.size == 'xl' %}340px{% elif cover_cfg.size == 'full' %}100%{% else %}180px{% endif %};{% if cover_cfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif cover_cfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif cover_cfg.aspect == 'square' or cover_cfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
                     <div>
                 {% elif main_image_url %}
@@ -30,7 +30,8 @@
                             {{ entry.collection.title }} · {{ entry.created_at|date:"d.m.Y" }}
                             {% if public_person and not cover_cfg.full_footer %} · <a href="{% url 'site_kit:person_detail' public_person.id %}" class="text-decoration-none"><i class="bi bi-person me-1"></i>{{ public_person.full_name }}</a>{% endif %}
                         </div>
-                        <h1 class="h3 fw-bold mb-3">{{ entry.title }}</h1>
+                        <h1 class="h3 fw-bold {% if entry.resolved_subtitle %}mb-2{% else %}mb-3{% endif %}">{{ entry.title }}</h1>
+                        {% if entry.resolved_subtitle %}<p class="lead text-muted mb-3">{{ entry.resolved_subtitle }}</p>{% endif %}
 
                         {% if custom_display %}
                         <div class="row g-2 mb-3">

@@ -56,8 +56,24 @@
         <div class="alert alert-info py-2 small mb-0" {% if not b %}data-add-section="stats_bar"{% endif %}>Pro Zeile: <code>Wert | Bezeichnung | Icon/Emoji (optional) | F / B / FB</code> (z. B. <code>10 | Themen | 🍀 | F</code>, <code>15 | Dozenten | 🧑‍🎨 | FB</code>).</div>
         {% endif %}
 
-        {% if not b or b.block_type != 'rich_html' %}
-        <textarea name="body" {% if not b %}id="addBlockBody" data-add-hide-for="rich_html,quick_links"{% endif %} rows="3" class="form-control form-control-sm" placeholder="Text / Inhalt">{% if b %}{{ b.body }}{% endif %}</textarea>
+        {% if not b or b.block_type != 'rich_html' and b.block_type != 'quick_links' %}
+        <div {% if not b %}data-add-hide-for="rich_html,quick_links"{% endif %}>
+            <label class="form-label small mb-1">{% if b and b.block_type == 'stats_bar' %}Kennzahlen-Zeilen{% elif b and b.block_type == 'hero' or b and b.block_type == 'text_image' or b and b.block_type == 'video' or not b %}Text / Inhalt{% else %}Einleitungstext (optional){% endif %}</label>
+            <textarea name="body" {% if not b %}id="addBlockBody"{% endif %} rows="3" class="form-control form-control-sm" placeholder="{% if b and b.block_type == 'stats_bar' %}Wert | Bezeichnung | Icon | F / B / FB{% else %}Text / Inhalt (optional){% endif %}">{% if b %}{{ b.body }}{% endif %}</textarea>
+        </div>
+        {% endif %}
+
+        {% if not b or b.block_type == 'hero' or b.block_type == 'text_image' %}
+        <div class="row g-2 g-md-3" {% if not b %}data-add-section="hero,text_image"{% endif %}>
+            <div class="col-12 col-md-6">
+                <label class="form-label small mb-1">Button-Text (optional)</label>
+                <input type="text" name="cta_label" value="{% if b %}{{ b.cta_label }}{% endif %}" class="form-control form-control-sm" placeholder="z. B. Mehr erfahren">
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label small mb-1">Button-Link (optional)</label>
+                <input type="text" name="cta_url" value="{% if b %}{{ b.cta_url }}{% endif %}" class="form-control form-control-sm" placeholder="/termine/ oder https://...">
+            </div>
+        </div>
         {% endif %}
     </div>
 </div>
@@ -76,7 +92,8 @@
                     {% for ck, cl in col_choices %}<option value="{{ ck }}" {% if b and b.col_span == ck %}selected{% endif %}>{{ cl }}</option>{% endfor %}
                 </select>
             </div>
-            <div class="col-6 col-md-4 col-xl-3">
+            {% if not b or b.block_type != 'stats_bar' and b.block_type != 'program_hub' and b.block_type != 'annual_program' %}
+            <div class="col-6 col-md-4 col-xl-3" {% if not b %}data-add-hide-for="stats_bar,program_hub,annual_program"{% endif %}>
                 <label class="form-label small mb-1">Darstellung</label>
                 <select name="style_variant" class="form-select form-select-sm">
                     <option value="card" {% if b and b.style_variant == 'card' %}selected{% endif %}>Design-Standard (ggf. durchscheinend)</option>
@@ -88,7 +105,7 @@
                     <option value="bg_image" {% if b and b.style_variant == 'bg_image' %}selected{% endif %}>Hintergrundbild</option>
                 </select>
             </div>
-            <div class="col-6 col-md-4 col-xl-3">
+            <div class="col-6 col-md-4 col-xl-3" {% if not b %}data-add-hide-for="stats_bar,program_hub,annual_program"{% endif %}>
                 <label class="form-label small mb-1">Randgröße / Innenabstand</label>
                 <select name="block_padding" class="form-select form-select-sm">
                     <option value="normal" {% if not b or b.block_padding == 'normal' %}selected{% endif %}>Standard</option>
@@ -97,15 +114,19 @@
                     <option value="none" {% if b and b.block_padding == 'none' %}selected{% endif %}>Randlos (ohne Rand)</option>
                 </select>
             </div>
-            <div class="col-6 col-md-4 col-xl-3 d-flex align-items-end pb-1">
+            {% endif %}
+            {% if not b or b.block_type == 'hero' or b.block_type == 'people_grid' or b.block_type == 'public_form' %}
+            <div class="col-6 col-md-4 col-xl-3 d-flex align-items-end pb-1" {% if not b %}data-add-section="hero,people_grid,public_form"{% endif %}>
                 <div class="form-check form-switch mb-0">
                     <input type="checkbox" name="compact" id="compact-{{ uid|default:'add' }}" class="form-check-input" {% if b and b.is_compact %}checked{% endif %}>
                     <label class="form-check-label small" for="compact-{{ uid|default:'add' }}">Einzeilig / Kompakt</label>
                 </div>
             </div>
+            {% endif %}
         </div>
 
-        <div class="row g-2 g-md-3">
+        {% if not b or b.block_type != 'stats_bar' and b.block_type != 'program_hub' and b.block_type != 'annual_program' %}
+        <div class="row g-2 g-md-3" {% if not b %}data-add-hide-for="stats_bar,program_hub,annual_program"{% endif %}>
             <div class="col-6 col-md-3">
                 <label class="form-label small mb-1">Hintergrundfarbe</label>
                 <input type="text" name="bg_color" value="{% if b %}{{ b.bg_color }}{% endif %}" class="form-control form-control-sm" placeholder="#ffffff" maxlength="7">
@@ -136,6 +157,7 @@
                 </select>
             </div>
         </div>
+        {% endif %}
 
         {% if not b or b.block_type == 'people_grid' %}
         <div class="row g-2 g-md-3 border-top pt-2 mt-1" {% if not b %}data-add-section="people_grid"{% endif %}>
@@ -218,7 +240,7 @@
 
         {% if not b or b.block_type == 'people_grid' or b.block_type == 'news_feed' or b.block_type == 'collection_list' %}
         <div class="form-check form-switch mb-0 pt-1" {% if not b %}data-add-section="people_grid,news_feed,collection_list"{% endif %}>
-            <input type="checkbox" name="full_footer" id="id_full_footer_{{ uid|default:'add' }}" class="form-check-input" {% if b and b.config_json.full_footer %}checked{% endif %}>
+            <input type="checkbox" name="full_footer" id="id_full_footer_{{ uid|default:'add' }}" class="form-check-input" {% if not b or b.block_type == 'people_grid' and b.config_json.full_footer or b.block_type != 'people_grid' and b.config_json.full_footer is not False %}checked{% endif %}>
             <label class="form-check-label small" for="id_full_footer_{{ uid|default:'add' }}">Extra Zeile für Fußzeile (volle Breite)</label>
         </div>
         {% endif %}
@@ -303,8 +325,8 @@
         </div>
         {% endif %}
 
-        {% if not b or b.block_type == 'hero' or b.block_type == 'text_image' or b.block_type == 'news_feed' or b.block_type == 'collection_list' or is_admin and b.block_type == 'rich_html' %}
-        <div class="row g-2 g-md-3 border-top pt-2 mt-1" {% if not b %}id="addImageFields" data-add-section="hero,text_image,rich_html,news_feed,collection_list"{% endif %}>
+        {% if not b or b.block_type == 'hero' or b.block_type == 'text_image' or is_admin and b.block_type == 'rich_html' %}
+        <div class="row g-2 g-md-3 border-top pt-2 mt-1" {% if not b %}id="addImageFields" data-add-section="hero,text_image,rich_html"{% endif %}>
             <div class="col-12 col-md-6">
                 <label class="form-label small mb-1">Block-Bild (Upload)</label>
                 <input type="file" name="image" accept="image/*" class="form-control form-control-sm">
@@ -418,8 +440,8 @@
 {% endif %}
 
 {# === GRUPPE 4: SPEZIFISCHE ANGABEN === #}
-{% if not b or b.block_type == 'people_grid' or b.block_type == 'news_feed' or b.block_type == 'collection_list' or b.block_type == 'upcoming_events' or b.block_type == 'annual_program' or b.block_type == 'public_form' or b.block_type == 'quick_links' or b.block_type == 'photo_gallery' %}
-<div class="card border shadow-none" {% if not b %}data-add-section="people_grid,news_feed,collection_list,upcoming_events,annual_program,public_form,quick_links,photo_gallery"{% endif %}>
+{% if not b or b.block_type == 'people_grid' or b.block_type == 'news_feed' or b.block_type == 'collection_list' or b.block_type == 'upcoming_events' or b.block_type == 'annual_program' or b.block_type == 'public_form' or b.block_type == 'quick_links' or b.block_type == 'photo_gallery' or b.block_type == 'downloads' or b.block_type == 'faq_list' %}
+<div class="card border shadow-none" {% if not b %}data-add-section="people_grid,news_feed,collection_list,upcoming_events,annual_program,public_form,quick_links,photo_gallery,downloads,faq_list"{% endif %}>
     <div class="card-header py-2 px-3 bg-body-tertiary fw-semibold small d-flex align-items-center gap-2">
         <i class="bi bi-sliders text-primary"></i>
         <span>4. Spezifische Angaben</span>
@@ -574,19 +596,48 @@
 
         {% if not b or b.block_type == 'photo_gallery' %}
         <div class="row g-2 g-md-3" {% if not b %}data-add-section="photo_gallery"{% endif %}>
-            <div class="col-12 col-md-6">
+            <div class="col-12 col-md-4">
                 <label class="form-label small mb-1">Verknüpfter Termin (optional)</label>
                 <select name="linked_event_id" class="form-select form-select-sm">
                     <option value="">— Keiner —</option>
                     {% for ev in public_events %}<option value="{{ ev.id }}" {% if b and b.config_json.linked_event_id == ev.id|stringformat:'s' %}selected{% endif %}>{{ ev.title }} ({{ ev.start_at|date:"d.m.Y" }})</option>{% endfor %}
                 </select>
             </div>
-            <div class="col-12 col-md-6">
+            <div class="col-12 col-md-4">
                 <label class="form-label small mb-1">Verknüpfte Person (optional)</label>
                 <select name="linked_person_id" class="form-select form-select-sm">
                     <option value="">— Keine —</option>
                     {% for pp in public_persons %}<option value="{{ pp.id }}" {% if b and b.config_json.linked_person_id == pp.id|stringformat:'s' %}selected{% endif %}>{{ pp.full_name }}</option>{% endfor %}
                 </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label small mb-1">Max. Bilder</label>
+                <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:60 }}{% else %}60{% endif %}" class="form-control form-control-sm">
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not b or b.block_type == 'faq_list' %}
+        <div class="row g-2 g-md-3" {% if not b %}data-add-section="faq_list"{% endif %}>
+            <div class="col-12 col-md-6">
+                <label class="form-label small mb-1">FAQ-Liste wählen (optional)</label>
+                <select name="collection_slug" class="form-select form-select-sm">
+                    <option value="">Alle öffentlichen FAQ-Einträge</option>
+                    {% for fc in faq_collections %}<option value="{{ fc.slug }}" {% if b and b.config_json.collection_slug == fc.slug %}selected{% endif %}>{{ fc.title }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label small mb-1">Max. Fragen</label>
+                <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:12 }}{% else %}12{% endif %}" class="form-control form-control-sm">
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not b or b.block_type == 'downloads' %}
+        <div class="row g-2 g-md-3" {% if not b %}data-add-section="downloads"{% endif %}>
+            <div class="col-12 col-md-6">
+                <label class="form-label small mb-1">Max. Dokumente</label>
+                <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:12 }}{% else %}12{% endif %}" class="form-control form-control-sm">
             </div>
         </div>
         {% endif %}

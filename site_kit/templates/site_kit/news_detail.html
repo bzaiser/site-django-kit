@@ -14,7 +14,8 @@
                 {{ entry.publish_at|default:entry.created_at|date:"d.m.Y" }}
                 {% if is_archived %}<span class="badge bg-secondary-subtle text-body ms-2">Archivierte Meldung</span>{% endif %}
             </div>
-            <h1 class="h2 fw-bold mb-3">{{ entry.title }}</h1>
+            <h1 class="h2 fw-bold {% if entry.resolved_subtitle %}mb-2{% else %}mb-3{% endif %}">{{ entry.title }}</h1>
+            {% if entry.resolved_subtitle %}<p class="lead text-muted mb-3">{{ entry.resolved_subtitle }}</p>{% endif %}
             {% if entry.image_url %}<img src="{{ entry.image_url }}" alt="{{ entry.title }}" class="img-fluid rounded-3 mb-4">{% endif %}
             {% with entry_imgs=entry.images.all %}
             {% if entry_imgs %}

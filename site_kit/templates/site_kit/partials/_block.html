@@ -13,7 +13,7 @@
             </div>
             {% if item.block.resolved_image_url %}
             <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}col-lg-5{% else %}col-12{% endif %} {% if ip == 'top-left' or ip == 'bottom-left' %}text-start{% elif ip == 'top-right' or ip == 'bottom-right' %}text-end{% else %}text-center{% endif %}">
-                <img src="{{ item.block.resolved_image_url }}" alt="{{ item.block.title }}" class="img-fluid {{ item.block.image_shape_class }}" {% if item.block.image_aspect_style %}style="{{ item.block.image_aspect_style }}"{% endif %}>
+                <img src="{{ item.block.resolved_image_url }}" alt="{{ item.block.title }}" class="img-fluid {{ item.block.image_shape_class }}" style="{% if item.image_size == 'sm' %}max-width:140px;{% elif item.image_size == 'lg' %}max-width:360px;{% elif item.image_size == 'xl' %}max-width:480px;{% elif item.image_size == 'full' %}width:100%;{% endif %}{{ item.block.image_aspect_style }}">
             </div>
             {% endif %}
         </div>
@@ -92,7 +92,10 @@
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{{ item.block.block_padding_class }}">
         <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
-            <h2 class="h4 fw-bold mb-0"><i class="bi bi-newspaper text-primary me-2"></i>{{ item.block.title|default:"Aktuelles & News" }}</h2>
+            <div>
+                <h2 class="h4 fw-bold mb-0"><i class="bi bi-newspaper text-primary me-2"></i>{{ item.block.title|default:"Aktuelles & News" }}</h2>
+                {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mt-1">{{ item.block.subtitle }}</div>{% endif %}
+            </div>
             <div class="d-flex align-items-center gap-2">
                 {% if item.news_layout == 'carousel' and item.news_items %}
                 <div class="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="News blättern">
@@ -107,6 +110,7 @@
                 {% endif %}
             </div>
         </div>
+        {% if item.block.body %}<div class="small {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
         {% if item.news_density == 'single_line' %}
         <div class="d-flex flex-column gap-1">
             {% for n in item.news_items %}
@@ -146,7 +150,10 @@
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{{ item.block.block_padding_class }}">
         <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
-            <h2 class="h4 fw-bold mb-0"><i class="bi {{ item.list_collection.template.icon|default:'bi-card-checklist' }} text-primary me-2"></i>{{ item.block.title|default:item.list_collection.title|default:"Liste" }}</h2>
+            <div>
+                <h2 class="h4 fw-bold mb-0"><i class="bi {{ item.list_collection.template.icon|default:'bi-card-checklist' }} text-primary me-2"></i>{{ item.block.title|default:item.list_collection.title|default:"Liste" }}</h2>
+                {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mt-1">{{ item.block.subtitle }}</div>{% endif %}
+            </div>
             {% if item.news_layout == 'carousel' and item.list_items %}
             <div class="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="Einträge blättern">
                 <button type="button" class="btn btn-outline-secondary rounded-start-pill" data-site-carousel-nav="siteListCar-{{ item.block.id }}" data-dir="prev" aria-label="Zurück"><i class="bi bi-chevron-left"></i></button>
@@ -154,6 +161,7 @@
             </div>
             {% endif %}
         </div>
+        {% if item.block.body %}<div class="small {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
         {% if item.news_density == 'single_line' %}
         <div class="d-flex flex-column gap-1">
             {% for n in item.list_items %}
@@ -199,10 +207,14 @@
 {% else %}
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{{ item.block.block_padding_class }}">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="h4 fw-bold mb-0"><i class="bi bi-calendar-event text-primary me-2"></i>{{ item.block.title|default:"Nächste Termine" }}</h2>
-            <a href="{% url 'site_kit:events_list' %}{% if item.calendar_category_id %}?kalender={{ item.calendar_category_id }}{% endif %}" class="btn btn-outline-primary btn-sm rounded-pill">Alle Termine &rarr;</a>
+        <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <h2 class="h4 fw-bold mb-0"><i class="bi bi-calendar-event text-primary me-2"></i>{{ item.block.title|default:"Nächste Termine" }}</h2>
+                {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mt-1">{{ item.block.subtitle }}</div>{% endif %}
+            </div>
+            <a href="{% url 'site_kit:events_list' %}{% if item.calendar_category_id %}?kalender={{ item.calendar_category_id }}{% endif %}" class="btn btn-outline-primary btn-sm rounded-pill flex-shrink-0">Alle Termine &rarr;</a>
         </div>
+        {% if item.block.body %}<div class="small {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
         <div class="d-flex flex-column gap-1">
             {% for ev in item.events %}
             <a href="{% url 'site_kit:event_detail' ev.id %}" class="site-hover-row d-flex justify-content-between align-items-center gap-2 py-2 text-decoration-none text-reset {% if not forloop.last %}border-bottom{% endif %}">
@@ -224,7 +236,10 @@
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{{ item.block.block_padding_class }}">
         <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
-            <h2 class="h4 fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>{{ item.block.title|default:"Team & Ansprechpartner" }}</h2>
+            <div>
+                <h2 class="h4 fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>{{ item.block.title|default:"Team & Ansprechpartner" }}</h2>
+                {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mt-1">{{ item.block.subtitle }}</div>{% endif %}
+            </div>
             {% if item.people_layout == 'carousel' and item.people %}
             <div class="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="Personen blättern">
                 <button type="button" class="btn btn-outline-secondary rounded-start-pill" data-site-carousel-nav="sitePeopleCar-{{ item.block.id }}" data-dir="prev" aria-label="Zurück"><i class="bi bi-chevron-left"></i></button>
@@ -232,6 +247,7 @@
             </div>
             {% endif %}
         </div>
+        {% if item.block.body %}<div class="small {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
         {% if item.people_layout == 'carousel' %}
         <div id="sitePeopleCar-{{ item.block.id }}" class="site-card-carousel" data-cols="{% if item.person_col_span == 12 %}1{% elif item.person_col_span == 6 %}2{% elif item.person_col_span == 3 %}4{% else %}3{% endif %}">
         {% else %}
@@ -325,7 +341,9 @@
 {% elif item.block.block_type == 'downloads' %}
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{{ item.block.block_padding_class }}">
-        <h2 class="h4 fw-bold mb-3"><i class="bi bi-file-earmark-arrow-down text-primary me-2"></i>{{ item.block.title|default:"Downloads & Formulare" }}</h2>
+        <h2 class="h4 fw-bold {% if item.block.subtitle or item.block.body %}mb-1{% else %}mb-3{% endif %}"><i class="bi bi-file-earmark-arrow-down text-primary me-2"></i>{{ item.block.title|default:"Downloads & Formulare" }}</h2>
+        {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mb-2">{{ item.block.subtitle }}</div>{% endif %}
+        {% if item.block.body %}<div class="small {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
         <div class="d-flex flex-column">
             {% for doc in item.documents %}
             <div class="d-flex justify-content-between align-items-center gap-2 py-2 {% if not forloop.last %}border-bottom{% endif %}">
@@ -342,7 +360,9 @@
 {% elif item.block.block_type == 'faq_list' %}
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{{ item.block.block_padding_class }}">
-        <h2 class="h4 fw-bold mb-3"><i class="bi bi-question-circle text-primary me-2"></i>{{ item.block.title|default:"Häufige Fragen (FAQ)" }}</h2>
+        <h2 class="h4 fw-bold {% if item.block.subtitle or item.block.body %}mb-1{% else %}mb-3{% endif %}"><i class="bi bi-question-circle text-primary me-2"></i>{{ item.block.title|default:"Häufige Fragen (FAQ)" }}</h2>
+        {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mb-2">{{ item.block.subtitle }}</div>{% endif %}
+        {% if item.block.body %}<div class="small {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
         <div class="accordion rounded-4 overflow-hidden" id="faqAcc{{ item.block.id }}">
             {% for faq in item.faq_items %}
             <div class="accordion-item bg-transparent">
@@ -366,7 +386,9 @@
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     {% if item.form_collection %}
     <div class="card-header fw-bold"><i class="bi bi-envelope-paper me-1 text-primary"></i>{{ item.block.title|default:item.form_collection.title }}</div>
-    <div class="card-body {% if item.block.is_compact %}p-3{% else %}p-4{% endif %}">
+    <div class="{{ item.block.block_padding_class|default:'py-2' }}">
+        {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mb-2">{{ item.block.subtitle }}</div>{% endif %}
+        {% if item.block.body %}<div class="small {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
         <form method="post" action="{% url 'list_kit:public_submit' item.form_collection.id %}" class="d-flex flex-column gap-3">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.path }}">
@@ -395,7 +417,8 @@
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{{ item.block.block_padding_class }}">
         {% if item.block.title %}<h2 class="h4 fw-bold mb-1">{{ item.block.title }}</h2>{% endif %}
-        {% if item.block.subtitle %}<p class="text-muted small mb-3">{{ item.block.subtitle }}</p>{% endif %}
+        {% if item.block.subtitle %}<p class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mb-2">{{ item.block.subtitle }}</p>{% endif %}
+        {% if item.block.body %}<div class="small {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
 
         {% if item.links_style == 'pills' %}
         <div class="{% if item.links_layout == 'stack' %}d-flex flex-column gap-2{% elif item.links_layout == 'inline' %}d-flex flex-wrap gap-2{% else %}row g-2{% endif %}">
@@ -456,6 +479,7 @@
         <div>
             <h2 class="h3 fw-bold mb-1"><i class="bi bi-journal-richtext text-primary me-2"></i>{{ item.block.title|default:"Angebote & Programme" }}</h2>
             {% if item.block.subtitle %}<p class="text-muted mb-0">{{ item.block.subtitle }}</p>{% endif %}
+            {% if item.block.body %}<div class="small text-muted mt-1 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{% url 'site_kit:events_list' %}" class="btn btn-sm btn-outline-primary rounded-pill px-3"><i class="bi bi-calendar-event me-1"></i>Alle Termine ({{ item.upcoming_total }})</a>
@@ -470,10 +494,11 @@
 {% elif item.block.block_type == 'annual_program' %}
 <section class="mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-            {% if item.program_obj %}<h2 class="h3 fw-bold mb-1">{{ item.program_obj.title }} {{ item.program_year }}</h2>{% elif item.block.title %}<h2 class="h4 fw-bold mb-0">{{ item.block.title }}</h2>{% else %}<h2 class="h4 fw-bold mb-0">{{ item.program_title|default:"Jahresprogramm" }} {{ item.program_year }}</h2>{% endif %}
-            {% if item.program_description %}<div class="text-muted small">{{ item.program_description }}</div>{% elif item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small">{{ item.block.subtitle }}</div>{% endif %}
-        </div>
+            <div>
+                {% if item.program_obj %}<h2 class="h3 fw-bold mb-1">{{ item.program_obj.title }} {{ item.program_year }}</h2>{% elif item.block.title %}<h2 class="h4 fw-bold mb-0">{{ item.block.title }}</h2>{% else %}<h2 class="h4 fw-bold mb-0">{{ item.program_title|default:"Jahresprogramm" }} {{ item.program_year }}</h2>{% endif %}
+                {% if item.program_description %}<div class="text-muted small">{{ item.program_description }}</div>{% elif item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small">{{ item.block.subtitle }}</div>{% endif %}
+                {% if item.block.body %}<div class="small text-muted mt-1 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
+            </div>
         <div class="d-flex flex-wrap gap-2">
             {% if item.show_pdf_button|default_if_none:True %}
                 {% if item.program_slug %}
@@ -571,6 +596,7 @@
             <div>
                 <h2 class="h4 fw-bold mb-0"><i class="bi bi-images text-primary me-2"></i>{{ item.block.title|default:"Impressionen & Galerie" }}</h2>
                 {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small">{{ item.block.subtitle }}</div>{% endif %}
+                {% if item.block.body %}<div class="small {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mt-1 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
             </div>
             <div class="d-flex flex-wrap gap-2">
                 {% if item.linked_event %}
@@ -679,18 +705,18 @@
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{{ item.block.block_padding_class }}">
         {% if item.block.title or item.block.subtitle %}
-        <div class="{% if item.video_padding == 'none' %}px-3 pt-3{% endif %}">
+        <div class="{% if item.block.block_padding == 'none' %}px-3 pt-3{% endif %}">
             {% if item.block.title %}<h2 class="h4 fw-bold mb-1">{{ item.block.title }}</h2>{% endif %}
             {% if item.block.subtitle %}<div class="text-muted small mb-3">{{ item.block.subtitle }}</div>{% endif %}
         </div>
         {% endif %}
         {% if item.video_is_file and item.video_src %}
-        <video controls {% if item.video_autoplay %}autoplay muted loop playsinline{% endif %} preload="metadata" class="w-100 d-block {% if item.video_padding != 'none' %}rounded-4 shadow-sm{% endif %}" style="max-height: 520px;">
+        <video controls {% if item.video_autoplay %}autoplay muted loop playsinline{% endif %} preload="metadata" class="w-100 d-block {% if item.block.block_padding != 'none' %}rounded-4 shadow-sm{% endif %}" style="max-height: 520px;">
             <source src="{{ item.video_src }}">
             Ihr Browser unterstützt keine Video-Wiedergabe.
         </video>
         {% elif item.video_embed_url %}
-        <div class="ratio ratio-16x9 {% if item.video_padding != 'none' %}rounded-4{% endif %} overflow-hidden bg-body-tertiary border d-flex align-items-center justify-content-center" data-video-embed="{{ item.video_embed_url }}">
+        <div class="ratio ratio-16x9 {% if item.block.block_padding != 'none' %}rounded-4{% endif %} overflow-hidden bg-body-tertiary border d-flex align-items-center justify-content-center" data-video-embed="{{ item.video_embed_url }}">
             <div class="text-center p-4 d-flex flex-column align-items-center justify-content-center gap-2">
                 <i class="bi bi-play-circle fs-1 text-primary"></i>
                 <div class="fw-semibold">{{ item.video_provider }}-Video laden</div>
@@ -699,27 +725,29 @@
             </div>
         </div>
         {% else %}
-        <div class="text-muted small py-2 {% if item.video_padding == 'none' %}px-3{% endif %}">Noch kein Video hinterlegt.</div>
+        <div class="text-muted small py-2 {% if item.block.block_padding == 'none' %}px-3{% endif %}">Noch kein Video hinterlegt.</div>
         {% endif %}
-        {% if item.block.body %}<div class="small text-muted mt-2 {% if item.video_padding == 'none' %}px-3 pb-3{% endif %}">{{ item.block.body|linebreaksbr }}</div>{% endif %}
+        {% if item.block.body %}<div class="small text-muted mt-2 {% if item.block.block_padding == 'none' %}px-3 pb-3{% endif %}">{{ item.block.body|linebreaksbr }}</div>{% endif %}
     </div>
 </section>
 
 {% elif item.block.block_type == 'rich_html' %}
+{% with ip=item.image_pos_norm|default:'middle-right' %}
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{{ item.block.block_padding_class }}">
-        <div class="row align-items-center g-4 {% if item.block.image_position == 'left' %}flex-md-row-reverse{% elif item.block.image_position == 'top' %}flex-column-reverse{% endif %}">
-            <div class="{% if item.block.resolved_image_url and item.block.image_position != 'top' %}col-md-7{% else %}col-12{% endif %}">
+        <div class="row align-items-center g-4 {% if ip == 'top-left' or ip == 'top-center' or ip == 'top-right' %}flex-column-reverse{% elif ip == 'bottom-left' or ip == 'bottom-center' or ip == 'bottom-right' or ip == 'middle-center' %}flex-column{% elif ip == 'middle-left' %}flex-md-row-reverse{% endif %}">
+            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}col-md-7{% else %}col-12{% endif %} {% if ip == 'middle-center' %}text-center{% endif %}">
                 {% if item.block.title %}<h2 class="h4 fw-bold mb-2">{{ item.block.title }}</h2>{% endif %}
                 {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-2">{{ item.block.subtitle }}</div>{% endif %}
                 <div class="site-rich-html">{{ item.block.body|safe }}</div>
             </div>
             {% if item.block.resolved_image_url %}
-            <div class="{% if item.block.image_position == 'top' %}col-12{% else %}col-md-5{% endif %} text-center">
-                <img src="{{ item.block.resolved_image_url }}" alt="{{ item.block.title }}" class="img-fluid {{ item.block.image_shape_class }}" {% if item.block.image_aspect_style %}style="{{ item.block.image_aspect_style }}"{% endif %}>
+            <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}col-md-5{% else %}col-12{% endif %} {% if 'left' in ip %}text-start{% elif 'right' in ip %}text-end{% else %}text-center{% endif %}">
+                <img src="{{ item.block.resolved_image_url }}" alt="{{ item.block.title }}" class="img-fluid {{ item.block.image_shape_class }}" style="{% if item.image_size == 'sm' %}max-width:140px;{% elif item.image_size == 'lg' %}max-width:340px;{% elif item.image_size == 'xl' %}max-width:460px;{% elif item.image_size == 'full' %}width:100%;{% endif %}{{ item.block.image_aspect_style }}">
             </div>
             {% endif %}
         </div>
     </div>
 </section>
+{% endwith %}
 {% endif %}

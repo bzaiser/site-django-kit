@@ -488,6 +488,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["news_density"] = nd
         data["show_news_images"] = cfg.get("show_news_images", True)
         data["show_entry_person"] = bool(cfg.get("show_entry_person", False))
+        data["full_footer"] = cfg.get("full_footer", True)
         nif = (cfg.get("news_image_fit") or "contain").strip()
         data["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
 
@@ -543,6 +544,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["news_density"] = nd
         data["show_news_images"] = cfg.get("show_news_images", True)
         data["show_entry_person"] = bool(cfg.get("show_entry_person", False))
+        data["full_footer"] = cfg.get("full_footer", True)
         nif = (cfg.get("news_image_fit") or "contain").strip()
         data["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
 
@@ -583,7 +585,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             except Exception:
                 data["events"] = []
 
-    elif block.block_type in ("hero", "text_image"):
+    elif block.block_type in ("hero", "text_image", "rich_html"):
         raw_pos = (cfg.get("image_position") or "middle-right").strip()
         pos_norm = {
             "left": "middle-left",
@@ -745,12 +747,12 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         if autoplay and embed_url:
             sep = "&" if "?" in embed_url else "?"
             embed_url = f"{embed_url}{sep}autoplay=1&mute=1"
-        pad = (cfg.get("video_padding") or "normal").strip()
+        pad = block.block_padding
         data["video_src"] = v_url
         data["video_provider"] = provider
         data["video_embed_url"] = embed_url
         data["video_is_file"] = bool(block.video_file) or (bool(v_url) and not embed_url)
-        data["video_padding"] = pad if pad in ("normal", "narrow", "none") else "normal"
+        data["video_padding"] = "none" if pad == "none" else ("narrow" if pad == "compact" else "normal")
         data["video_autoplay"] = autoplay
 
     elif block.block_type == "stats_bar":
@@ -2122,8 +2124,9 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["links"] = parsed_links
     if "video_url" in request.POST:
         cfg["video_url"] = (request.POST.get("video_url") or "").strip()[:300]
-        vp = (request.POST.get("video_padding") or "normal").strip()
-        cfg["video_padding"] = vp if vp in ("normal", "narrow", "none") else "normal"
+        if "video_padding" in request.POST:
+            vp = (request.POST.get("video_padding") or "normal").strip()
+            cfg["video_padding"] = vp if vp in ("normal", "narrow", "none") else "normal"
         cfg["video_autoplay"] = request.POST.get("video_autoplay") in ("1", "on", "true")
     if "gallery_layout" in request.POST:
         gl = (request.POST.get("gallery_layout") or "grid").strip()
@@ -2225,6 +2228,7 @@ def cockpit_view(request):
                         Entry.objects.create(
                             collection=news_col,
                             title=title,
+                            subtitle=(request.POST.get("subtitle") or "").strip()[:280],
                             notes=notes,
                             visibility="public",
                             created_by=request.user,
@@ -2724,6 +2728,7 @@ def page_edit_view(request, pk):
             pass
     form_collections = []
     gallery_collections = []
+    faq_collections = []
     public_list_collections = []
     if apps.is_installed("list_kit"):
         try:
@@ -2740,6 +2745,14 @@ def page_edit_view(request, pk):
             gallery_collections = list(
                 Collection.objects.filter(
                     template__use_image=True,
+                    is_public=True,
+                )
+                .order_by("title")
+                .values("slug", "title")
+            )
+            faq_collections = list(
+                Collection.objects.filter(
+                    template__content_type="faq",
                     is_public=True,
                 )
                 .order_by("title")
@@ -2821,6 +2834,7 @@ def page_edit_view(request, pk):
         "program_options": program_options,
         "form_collections": form_collections,
         "gallery_collections": gallery_collections,
+        "faq_collections": faq_collections,
         "public_list_collections": public_list_collections,
         "public_events": public_events,
         "public_persons": public_persons,

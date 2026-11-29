@@ -302,6 +302,8 @@ class PageBlock(models.Model):
             return "background: var(--app-gradient, var(--app-primary, #0d6efd)) !important; border: none !important;"
         if sv == "bg_image":
             return "background: var(--app-gradient, var(--app-primary, #0d6efd)) !important;"
+        if sv == "card" and self.bg_color:
+            return f"background: {self.bg_color} !important;"
         return ""
 
     @property

@@ -1444,6 +1444,77 @@ class SiteKitTests(TestCase):
         self.assertContains(res, "Clara Public", count=1)
         self.assertNotContains(res, "Max Privat")
 
+    def test_wired_block_fields_intro_full_footer_bg_color_cta_rich_html_and_news_teaser(self):
+        from list_kit.models import Collection, Entry
+        from list_kit.services import seed_default_templates
+
+        seed_default_templates()
+        news_tpl = next(t for t in seed_default_templates() if t.slug == "news-aktuelles")
+        col = Collection.objects.create(title="Aktuelles", slug="news", template=news_tpl, owner=self.staff, is_public=True)
+        ne = Entry.objects.create(
+            collection=col,
+            title="Teaser-Meldung",
+            subtitle="Kompakter Untertitel für die Karte",
+            notes="Ausführlicher Artikeltext.",
+            visibility="public",
+        )
+
+        p = PublicPage.objects.create(title="WiredTest", is_published=True)
+        b_news = PageBlock.objects.create(
+            page=p,
+            block_type="news_feed",
+            title="Alle News",
+            subtitle="Redaktionelles Untertitle-Feld",
+            body="Einleitungstext über dem Feed",
+            config_json={"style_variant": "card", "bg_color": "#eef5ff", "full_footer": False},
+        )
+        b_rich = PageBlock.objects.create(
+            page=p,
+            block_type="rich_html",
+            title="Freier Block",
+            body="<p>HTML-Inhalt</p>",
+            image_url="https://example.com/hero.jpg",
+            config_json={"image_position": "middle-left", "image_size": "lg"},
+        )
+        b_hero = PageBlock.objects.create(
+            page=p,
+            block_type="hero",
+            title="HeroTitel",
+            cta_label="Zur Anmeldung",
+            cta_url="/termine/",
+            image_url="https://example.com/h.jpg",
+            config_json={"image_size": "sm"},
+        )
+
+        res = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertContains(res, "Redaktionelles Untertitle-Feld")
+        self.assertContains(res, "Einleitungstext über dem Feed")
+        self.assertContains(res, "Kompakter Untertitel für die Karte")
+        self.assertContains(res, "background: #eef5ff !important;")
+        # full_footer=False renders inline footer inside card-body instead of border-top mt-auto
+        self.assertContains(res, "pt-2 mt-2 border-top")
+        self.assertNotContains(res, "border-top mt-auto")
+        # rich_html supports middle-left & image_size=lg; hero supports image_size=sm
+        self.assertContains(res, "flex-md-row-reverse")
+        self.assertContains(res, "max-width:340px;")
+        self.assertContains(res, "max-width:140px;")
+
+        # Editor form preserves cta_label/cta_url and omits Block-Bild for news_feed
+        self.client.force_login(self.staff)
+        ed = self.client.get(reverse("site_kit:page_edit", args=[p.id]))
+        self.assertContains(ed, 'name="cta_label"')
+        self.assertContains(ed, "Zur Anmeldung")
+
+        # News detail & Quick News subtitle
+        det = self.client.get(reverse("site_kit:news_detail", args=[ne.slug]))
+        self.assertContains(det, "Kompakter Untertitel für die Karte")
+
+        # Turn full_footer back ON (default) and verify full-width bar renders
+        b_news.config_json["full_footer"] = True
+        b_news.save()
+        res2 = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertContains(res2, "border-top mt-auto")
+
 
 if __name__ == "__main__":
     import unittest

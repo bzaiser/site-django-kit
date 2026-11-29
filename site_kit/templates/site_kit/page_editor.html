@@ -228,6 +228,9 @@ document.addEventListener("DOMContentLoaded", function () {
             const hide = hideFor.includes(bt);
             el.classList.toggle("d-none", hide);
             el.disabled = hide;
+            el.querySelectorAll("input, select, textarea, button").forEach(function (ctrl) {
+                ctrl.disabled = hide;
+            });
         });
     }
     if (typeSel) {
