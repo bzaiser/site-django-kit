@@ -95,7 +95,7 @@
             <h2 class="h4 fw-bold mb-0"><i class="bi bi-newspaper text-primary me-2"></i>{{ item.block.title|default:"Aktuelles & News" }}</h2>
             <div class="d-flex align-items-center gap-2">
                 {% if item.news_layout == 'carousel' and item.news_items %}
-                <div class="btn-group btn-group-sm" role="group" aria-label="News blättern">
+                <div class="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="News blättern">
                     <button type="button" class="btn btn-outline-secondary rounded-start-pill" data-site-carousel-nav="siteNewsCar-{{ item.block.id }}" data-dir="prev" aria-label="Zurück"><i class="bi bi-chevron-left"></i></button>
                     <button type="button" class="btn btn-outline-secondary rounded-end-pill" data-site-carousel-nav="siteNewsCar-{{ item.block.id }}" data-dir="next" aria-label="Weiter"><i class="bi bi-chevron-right"></i></button>
                 </div>
@@ -123,7 +123,7 @@
         </div>
         {% else %}
         {% if item.news_layout == 'carousel' %}
-        <div id="siteNewsCar-{{ item.block.id }}" class="site-card-carousel" data-cols="3">
+        <div id="siteNewsCar-{{ item.block.id }}" class="site-card-carousel">
         {% else %}
         <div class="row g-3">
         {% endif %}
@@ -148,7 +148,7 @@
         <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
             <h2 class="h4 fw-bold mb-0"><i class="bi {{ item.list_collection.template.icon|default:'bi-card-checklist' }} text-primary me-2"></i>{{ item.block.title|default:item.list_collection.title|default:"Liste" }}</h2>
             {% if item.news_layout == 'carousel' and item.list_items %}
-            <div class="btn-group btn-group-sm" role="group" aria-label="Einträge blättern">
+            <div class="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="Einträge blättern">
                 <button type="button" class="btn btn-outline-secondary rounded-start-pill" data-site-carousel-nav="siteListCar-{{ item.block.id }}" data-dir="prev" aria-label="Zurück"><i class="bi bi-chevron-left"></i></button>
                 <button type="button" class="btn btn-outline-secondary rounded-end-pill" data-site-carousel-nav="siteListCar-{{ item.block.id }}" data-dir="next" aria-label="Weiter"><i class="bi bi-chevron-right"></i></button>
             </div>
@@ -172,7 +172,7 @@
         </div>
         {% else %}
         {% if item.news_layout == 'carousel' %}
-        <div id="siteListCar-{{ item.block.id }}" class="site-card-carousel" data-cols="3">
+        <div id="siteListCar-{{ item.block.id }}" class="site-card-carousel">
         {% else %}
         <div class="row g-3">
         {% endif %}
@@ -226,7 +226,7 @@
         <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
             <h2 class="h4 fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>{{ item.block.title|default:"Team & Ansprechpartner" }}</h2>
             {% if item.people_layout == 'carousel' and item.people %}
-            <div class="btn-group btn-group-sm" role="group" aria-label="Personen blättern">
+            <div class="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="Personen blättern">
                 <button type="button" class="btn btn-outline-secondary rounded-start-pill" data-site-carousel-nav="sitePeopleCar-{{ item.block.id }}" data-dir="prev" aria-label="Zurück"><i class="bi bi-chevron-left"></i></button>
                 <button type="button" class="btn btn-outline-secondary rounded-end-pill" data-site-carousel-nav="sitePeopleCar-{{ item.block.id }}" data-dir="next" aria-label="Weiter"><i class="bi bi-chevron-right"></i></button>
             </div>
@@ -523,14 +523,14 @@
         {% endfor %}
     </div>
     {% elif item.program_layout == 'carousel' %}
-    <div class="d-flex justify-content-end gap-2 mb-2">
+    <div class="d-none d-sm-flex justify-content-end gap-2 mb-2">
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" data-site-carousel-nav="progCar{{ item.block.id }}" data-dir="prev" aria-label="Vorherige"><i class="bi bi-chevron-left"></i></button>
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" data-site-carousel-nav="progCar{{ item.block.id }}" data-dir="next" aria-label="Nächste"><i class="bi bi-chevron-right"></i></button>
     </div>
-    <div id="progCar{{ item.block.id }}" class="d-flex gap-3 overflow-auto pb-2" style="scroll-snap-type: x mandatory; scrollbar-width: thin;">
+    <div id="progCar{{ item.block.id }}" class="site-card-carousel" data-cols="3">
         {% for pitem in item.program_items %}
         {% with o=pitem.offering %}
-        <div class="flex-shrink-0" style="width: min(340px, 85vw); scroll-snap-align: start;">
+        <div class="site-card-carousel-item">
             <article class="card shadow-sm h-100">
                 <div class="card-body p-3 d-flex flex-column justify-content-between gap-2">
                     <div>
