@@ -24,7 +24,7 @@
         </div>
     </div>
     {% else %}
-    <div class="d-flex flex-grow-1 {% if pos == 'middle-left' %}flex-row align-items-stretch{% elif pos == 'middle-right' %}flex-row-reverse align-items-stretch{% elif 'bottom' in pos %}flex-column-reverse{% else %}flex-column{% endif %}">
+    <div class="d-flex flex-grow-1 {% if pos == 'middle-left' %}flex-column flex-sm-row align-items-sm-stretch{% elif pos == 'middle-right' %}flex-column flex-sm-row-reverse align-items-sm-stretch{% elif 'bottom' in pos %}flex-column-reverse{% else %}flex-column{% endif %}">
         {% if item.show_news_images %}
         {% with first_img=n.images.first %}
         {% if n.cover_image or first_img or n.image_url %}

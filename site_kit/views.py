@@ -465,6 +465,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         "config": cfg,
         "image_size": isz if isz in ("sm", "md", "lg", "xl", "full") else "md",
         "image_wrap": bool(cfg.get("image_wrap", False)),
+        "full_footer": bool(cfg.get("full_footer", False)),
     }
 
     if block.block_type == "news_feed" and apps.is_installed("list_kit"):
@@ -948,6 +949,7 @@ def collection_entry_detail_view(request, pk):
         "shape": raw_cov.get("shape") or "rounded",
         "aspect": raw_cov.get("aspect") or "auto",
         "size": raw_cov.get("size") or ("full" if not raw_cov else "md"),
+        "fit": raw_cov.get("fit") or "cover",
         "wrap": bool(raw_cov.get("wrap")),
         "full_footer": bool(raw_cov.get("full_footer")),
     }
@@ -2013,6 +2015,9 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     cfg["style_variant"] = (
         sv if sv in ("card", "solid", "flat", "flat_solid", "subtle", "primary", "bg_image") else "card"
     )
+    if "block_padding" in request.POST:
+        bp = (request.POST.get("block_padding") or "normal").strip()
+        cfg["block_padding"] = bp if bp in ("none", "compact", "normal", "spacious") else "normal"
     if "bg_color" in request.POST:
         raw_bgc = (request.POST.get("bg_color") or "").strip()
         if len(raw_bgc) == 7 and raw_bgc.startswith("#") and all(c in "0123456789abcdefABCDEF" for c in raw_bgc[1:]):

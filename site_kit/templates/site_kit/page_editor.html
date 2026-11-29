@@ -148,7 +148,7 @@
 
 {% for b in blocks %}
 <div class="modal fade" id="editBlockModal-{{ b.id }}" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <form method="post" enctype="multipart/form-data" class="modal-content edit-block-form">
             {% csrf_token %}
             <input type="hidden" name="action" value="edit_block">

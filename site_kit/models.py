@@ -233,6 +233,28 @@ class PageBlock(models.Model):
         return val if val in ("card", "solid", "flat", "flat_solid", "subtle", "primary", "bg_image") else "card"
 
     @property
+    def block_padding(self) -> str:
+        cfg = self.config_json if isinstance(self.config_json, dict) else {}
+        val = (cfg.get("block_padding") or "").strip()
+        if not val and self.block_type == "video":
+            vp = (cfg.get("video_padding") or "normal").strip()
+            val = {"none": "none", "narrow": "compact"}.get(vp, "normal")
+        return val if val in ("none", "compact", "normal", "spacious") else "normal"
+
+    @property
+    def block_padding_class(self) -> str:
+        if self.style_variant == "flat":
+            return ""
+        bp = self.block_padding
+        if bp == "none":
+            return "card-body p-0"
+        if bp == "compact" or self.is_compact:
+            return "card-body p-2 p-sm-3"
+        if bp == "spacious":
+            return "card-body p-4 p-md-5"
+        return "card-body p-3 p-md-4"
+
+    @property
     def card_wrapper_class(self) -> str:
         sv = self.style_variant
         has_bg = bool(self.resolved_bg_image_url)
