@@ -95,5 +95,38 @@
             </div>
         </div>
     </div>
+
+{% if artwork_entries %}
+<div class="mt-4">
+    <h2 class="h5 fw-bold mb-3"><i class="bi bi-palette text-primary me-2"></i>Werke</h2>
+    <div class="row g-3">
+        {% for entry in artwork_entries %}
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="card shadow-sm h-100 mw-artwork-card">
+                {% if entry.cover_image %}
+                <img src="{{ entry.cover_image.url }}" alt="{{ entry.title }}" class="card-img-top object-fit-cover" style="max-height: 200px;">
+                {% elif entry.images.all %}
+                <img src="{{ entry.images.all.0.image.url }}" alt="{{ entry.title }}" class="card-img-top object-fit-cover" style="max-height: 200px;">
+                {% endif %}
+                <div class="card-body p-3">
+                    <div class="fw-semibold text-break">{{ entry.title }}</div>
+                    {% if entry.resolved_subtitle %}<div class="small text-muted mt-1">{{ entry.resolved_subtitle }}</div>{% endif %}
+                    {% if entry.notes %}<div class="small text-muted mt-2">{{ entry.notes|striptags|truncatechars:120 }}</div>{% endif %}
+                    {% if entry.images.count > 1 %}
+                    <div class="d-flex flex-wrap gap-1 mt-2">
+                        {% for img in entry.images.all|slice:"1:4" %}
+                        <img src="{{ img.image.url }}" class="rounded-2 object-fit-cover" style="width:40px;height:40px;" alt="">
+                        {% endfor %}
+                        {% if entry.images.count > 4 %}<span class="badge bg-body-secondary text-body border align-self-center small">+{{ entry.images.count|add:"-4" }}</span>{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
 </div>
 {% endblock %}

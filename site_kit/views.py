@@ -930,6 +930,11 @@ def collection_entry_detail_view(request, pk):
     else:
         ctx["rendered_body"] = render_safe_markdown(raw_body)
     ctx["custom_display"] = entry.get_custom_field_display()
+    try:
+        from list_kit.services import resolve_entry_linked_galleries
+        resolve_entry_linked_galleries([entry], limit=12)
+    except Exception:
+        pass
     ctx["public_documents"] = list(entry.documents.filter(is_public=True))
     ctx["linked_document"] = get_linked_domain_document(entry.linked_document_id, require_public=True) if entry.linked_document_id else None
     _attach_public_entry_persons([entry])
@@ -1374,7 +1379,37 @@ def person_detail_view(request, pk):
     resolved = _resolve_people_with_courses([person_obj])
     person = resolved[0]
     docs = list(Document.objects.filter(person=person_obj, is_public=True).order_by("-document_date", "-created_at")[:12])
-    ctx.update({"person": person, "person_docs": docs})
+
+    # Öffentliche Werke des Mitglieds aus Meine-Werke-Collection
+    artwork_entries = []
+    if apps.is_installed("list_kit"):
+        try:
+            from list_kit.models import Collection as ListCollection, Entry as ListEntry
+            mw_slug = None
+            # Verknüpfung über User: Person hat möglicherweise einen verknüpften User
+            linked_user = None
+            try:
+                from django.contrib.auth import get_user_model
+                User = get_user_model()
+                # Suche User mit gleicher E-Mail wie Person
+                if person_obj.email:
+                    linked_user = User.objects.filter(email=person_obj.email).first()
+            except Exception:
+                pass
+            if linked_user:
+                mw_slug = f"meine-werke-{linked_user.id}"
+                col = ListCollection.objects.filter(slug=mw_slug).first()
+                if col:
+                    artwork_entries = list(
+                        ListEntry.objects.filter(
+                            collection=col,
+                            visibility="public",
+                        ).prefetch_related("images").order_by("position", "-created_at")
+                    )
+        except Exception:
+            pass
+
+    ctx.update({"person": person, "person_docs": docs, "artwork_entries": artwork_entries})
     return render(request, "site_kit/person_detail.html", ctx)
 
 
