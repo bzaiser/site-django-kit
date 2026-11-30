@@ -43,6 +43,9 @@
     <div class="site-ev-group-container {% if site_cfg.events_layout == 'cards' %}row g-3{% elif site_cfg.events_layout == 'stacked' %}d-flex flex-column gap-3{% else %}d-flex flex-column gap-2{% endif %}" data-default-mode="{{ site_cfg.events_layout|default:'row' }}" data-img-pos="{{ site_cfg.events_image_position|default:'left' }}">
         {% for ev in group.items %}
         <div class="site-ev-item {% if site_cfg.events_layout == 'cards' %}col-12 col-md-6 col-lg-4{% endif %}">
+            {% if ev.is_course %}
+            {% include "site_kit/partials/_event_course_group.html" %}
+            {% else %}
             <div class="card shadow-sm rounded-4 site-hover-row h-100 overflow-hidden">
                 <div class="card-body {% if site_cfg.events_layout == 'row' or not site_cfg.events_layout %}py-2 px-3{% else %}py-3 px-3{% endif %} d-flex flex-column justify-content-between gap-2">
                     <div class="site-ev-media-wrap d-flex gap-3 {% if site_cfg.events_layout == 'cards' %}flex-column{% elif site_cfg.events_image_position == 'right' %}flex-row-reverse align-items-start{% elif site_cfg.events_image_position == 'top' %}flex-column{% else %}flex-row align-items-start{% endif %}">
@@ -75,6 +78,7 @@
                     </div>
                 </div>
             </div>
+            {% endif %}
         </div>
         {% endfor %}
     </div>

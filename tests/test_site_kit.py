@@ -199,6 +199,41 @@ class SiteKitTests(TestCase):
         self.assertContains(filtered_resp, "Yoga-Kurs")
         self.assertNotContains(filtered_resp, "Sommerfest")
 
+    def test_events_list_bundles_related_sessions_into_course_group(self):
+        from cal_kit.models import CalendarCategory, CalendarEvent
+        from site_kit.views import _bundle_event_items
+
+        now = timezone.now()
+        cat = CalendarCategory.objects.create(user=self.staff, name="Kurse", color_state=2, is_shared=True)
+        dates = [{"date": (now + timedelta(days=d)).strftime("%Y-%m-%d"), "start": "18:00", "end": "20:00"} for d in (3, 10, 31)]
+        CalendarEvent.objects.create(
+            user=self.staff, title="Aquarell-Kurs", category=cat, is_public=True,
+            start_at=now + timedelta(days=3), end_at=now + timedelta(days=3, hours=2),
+            recurrence_rule="custom", custom_dates_json=dates,
+        )
+        CalendarEvent.objects.create(
+            user=self.staff, title="Einzelabend", category=cat, is_public=True,
+            start_at=now + timedelta(days=5), end_at=now + timedelta(days=5, hours=2),
+        )
+        resp = self.client.get(reverse("site_kit:events_list"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "site-ev-course")
+        self.assertContains(resp, "3 Termine")
+        self.assertContains(resp, "Einzelabend")
+        self.assertEqual(resp.content.decode().count("site-ev-course-toggle collapsed"), 1)
+
+        ev = CalendarEvent.objects.get(title="Aquarell-Kurs")
+        payload = lambda s: {"event": ev, "title": ev.title, "start_at": s, "end_at": s + timedelta(hours=1), "all_day": False,
+                             "location": "", "description": "", "image_url": "", "category": None, "instructor_name": "",
+                             "allow_registration": False, "max_participants": None, "reg_count": 0, "is_full": False, "seats_left": None}
+        one = _bundle_event_items([payload(now + timedelta(days=1))], now=now)
+        self.assertFalse(one[0].get("is_course"))
+        many = _bundle_event_items([payload(now - timedelta(days=7)), payload(now + timedelta(days=2)), payload(now + timedelta(days=30))], now=now)
+        self.assertEqual(len(many), 1)
+        self.assertEqual(many[0]["total_count"], 3)
+        self.assertEqual(many[0]["upcoming_count"], 2)
+        self.assertEqual(many[0]["next_session"]["start_at"], now + timedelta(days=2))
+
     def test_redakteur_can_manage_pages_without_is_staff_and_cannot_edit_site_config(self):
         from django.contrib.auth import get_user_model
         from django.contrib.auth.models import Group

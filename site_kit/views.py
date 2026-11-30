@@ -967,6 +967,73 @@ def collection_entry_detail_view(request, pk):
     return render(request, "site_kit/entry_detail.html", ctx)
 
 
+def _bundle_event_items(items, now=None, min_sessions=2):
+    """Bündelt zusammengehörige Termin-Payloads zu Kurs-Gruppen.
+
+    Schlüssel: wiederkehrendes Event -> ``ev:<id>``; sonst Kursvorlage -> ``tpl:<id>``;
+    sonst Einzeltermin. Gruppen mit weniger als ``min_sessions`` Terminen werden als
+    normale Einzeltermine zurückgegeben. Ergebnis ist nach (nächstem) Termin sortiert.
+    """
+    now = now or timezone.now()
+    buckets = {}
+    order = []
+    for it in items:
+        ev = it["event"]
+        if getattr(ev, "recurrence_rule", "none") not in ("", "none"):
+            key = f"ev:{ev.id}"
+        elif getattr(ev, "offering_template_id", None):
+            key = f"tpl:{ev.offering_template_id}"
+        else:
+            key = None
+        if key is None:
+            order.append(("single", it))
+            continue
+        if key not in buckets:
+            buckets[key] = []
+            order.append(("bucket", key))
+        buckets[key].append(it)
+
+    result = []
+    for kind, ref in order:
+        if kind == "single":
+            result.append(ref)
+            continue
+        sessions = sorted(buckets[ref], key=lambda s: s["start_at"])
+        if len(sessions) < min_sessions:
+            result.extend(sessions)
+            continue
+        next_session = next((s for s in sessions if s["end_at"] >= now), sessions[0])
+        first = next_session["event"]
+        tpl = getattr(first, "offering_template", None) if ref.startswith("tpl:") else None
+        reg_src = next((s for s in sessions if s["end_at"] >= now and s["allow_registration"]), next_session)
+        result.append({
+            "is_course": True,
+            "key": ref.replace(":", "-"),
+            "event": first,
+            "title": tpl.title if tpl else next_session["title"],
+            "sessions": sessions,
+            "next_session": next_session,
+            "total_count": len(sessions),
+            "upcoming_count": sum(1 for s in sessions if s["end_at"] >= now),
+            "start_at": next_session["start_at"],
+            "end_at": next_session["end_at"],
+            "all_day": next_session["all_day"],
+            "location": next_session["location"],
+            "description": next_session["description"],
+            "image_url": next_session["image_url"],
+            "category": next_session["category"],
+            "instructor_name": next_session["instructor_name"],
+            "allow_registration": reg_src["allow_registration"],
+            "max_participants": reg_src["max_participants"],
+            "reg_count": reg_src["reg_count"],
+            "is_full": reg_src["is_full"],
+            "seats_left": reg_src["seats_left"],
+            "reg_event": reg_src["event"],
+        })
+    result.sort(key=lambda r: r["start_at"])
+    return result
+
+
 def _build_events_list_data(request=None) -> dict:
     events = []
     categories = []
@@ -1087,7 +1154,7 @@ def _build_events_list_data(request=None) -> dict:
                 active_calendar = ""
                 filtered = expanded
 
-            events = filtered[:80]
+            events = _bundle_event_items(filtered[:80], now=now)
 
             if getattr(cfg, "events_group_by_category", True):
                 groups_map = {}
