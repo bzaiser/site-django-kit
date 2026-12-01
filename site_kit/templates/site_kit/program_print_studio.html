@@ -1,0 +1,764 @@
+{% load static %}<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }} {{ active_year }}</title>
+<link href="{% static 'design_studio/vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+<link href="{% static 'design_studio/vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+<style id="dynamicPageRule">@page { size: A4 portrait; margin: 14mm 14mm 16mm 14mm; }</style>
+<style>
+:root {
+    --pb-accent: {{ branding.primary_color|default:'#2563eb' }};
+    --pb-ink: #0f172a;
+    --pb-muted: #475569;
+    --pb-border: #cbd5e1;
+    --pb-surface: #f8fafc;
+    --pb-paper-w: 210mm;
+    --pb-zoom: 0.88;
+    --pb-font-base: 9.8pt;
+}
+[data-scheme="editorial"] { --pb-accent: #1e293b; --pb-surface: #f8fafc; }
+[data-scheme="warm"]      { --pb-accent: #9a3412; --pb-surface: #fff7ed; --pb-border: #fed7aa; }
+[data-scheme="bw"]        { --pb-accent: #111827; --pb-ink: #111827; --pb-muted: #374151; --pb-surface: #f9fafb; --pb-border: #d1d5db; }
+[data-font="compact"]     { --pb-font-base: 8.8pt; }
+[data-font="large"]       { --pb-font-base: 10.8pt; }
+[data-layout="booklet"]   { --pb-paper-w: 297mm; }
+
+body {
+    margin: 0;
+    background: #e2e8f0;
+    color: var(--pb-ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Top bar (screen only) */
+.pb-topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #cbd5e1;
+    padding: 0.55rem 1rem;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
+}
+
+/* Workspace layout */
+.pb-workspace {
+    display: grid;
+    grid-template-columns: {% if studio_mode %}330px 1fr{% else %}1fr{% endif %};
+    min-height: calc(100vh - 54px);
+}
+.pb-sidebar {
+    background: #ffffff;
+    border-right: 1px solid #cbd5e1;
+    padding: 1rem;
+    overflow-y: auto;
+    max-height: calc(100vh - 54px);
+    position: sticky; top: 54px;
+}
+.pb-stage {
+    padding: 1.5rem 1rem 3rem;
+    overflow-x: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.pb-sheet-scaler {
+    transform: scale(var(--pb-zoom));
+    transform-origin: top center;
+    transition: transform 0.15s ease;
+}
+
+/* Paper document */
+.pb-doc {
+    width: var(--pb-paper-w);
+    background: #ffffff;
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.16);
+    border-radius: 4px;
+    padding: 15mm 15mm 18mm;
+    font-size: var(--pb-font-base);
+    line-height: 1.48;
+    color: var(--pb-ink);
+}
+[data-margins="narrow"] .pb-doc { padding: 10mm 10mm 12mm; }
+
+/* Cover Page */
+.pb-cover {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--pb-border);
+    margin-bottom: 10mm;
+    page-break-after: always;
+    break-after: page;
+}
+.pb-cover-hero {
+    background: var(--pb-accent);
+    color: #ffffff;
+    padding: 16mm 14mm 12mm;
+    position: relative;
+}
+[data-scheme="bw"] .pb-cover-hero {
+    background: #ffffff;
+    color: #111827;
+    border-bottom: 3px solid #111827;
+}
+.pb-cover-logo {
+    max-height: 54px; max-width: 140px; object-fit: contain;
+    background: #ffffff; padding: 5px 8px; border-radius: 8px;
+}
+.pb-cover-kicker { font-size: 0.85em; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; font-weight: 600; }
+.pb-cover-title { font-size: 2.35em; font-weight: 800; line-height: 1.12; margin: 0.35rem 0 0.4rem; }
+.pb-cover-year { display: inline-block; padding: 2px 12px; border-radius: 999px; background: rgba(255,255,255,0.18); font-weight: 700; font-size: 1.05em; }
+[data-scheme="bw"] .pb-cover-year { background: #111827; color: #ffffff; }
+.pb-cover-body {
+    padding: 10mm 14mm;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 12mm;
+    background: #ffffff;
+}
+.pb-foreword { flex: 1; }
+.pb-foreword h2 { font-size: 1.2em; font-weight: 700; color: var(--pb-accent); margin: 0 0 0.4rem; }
+.pb-qr-card {
+    text-align: center; padding: 8px; border: 1px solid var(--pb-border); border-radius: 8px; background: var(--pb-surface);
+    flex-shrink: 0; width: 108px;
+}
+.pb-qr-card .pb-qr-label { font-size: 0.72em; color: var(--pb-muted); margin-top: 4px; line-height: 1.2; }
+
+/* TOC */
+.pb-toc {
+    background: var(--pb-surface);
+    border: 1px solid var(--pb-border);
+    border-radius: 8px;
+    padding: 6mm 8mm;
+    margin-bottom: 8mm;
+    page-break-inside: avoid;
+}
+.pb-toc-title { font-size: 1.05em; font-weight: 700; color: var(--pb-accent); margin: 0 0 0.4rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.pb-toc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 16px; font-size: 0.88em; }
+.pb-toc-row { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--pb-border); padding: 2px 0; }
+
+/* Running header (when cover hidden) */
+.pb-mini-header {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    border-bottom: 2.5px solid var(--pb-accent);
+    padding-bottom: 4mm; margin-bottom: 6mm;
+}
+.pb-mini-header h1 { font-size: 1.55em; font-weight: 800; margin: 0; color: var(--pb-accent); }
+
+/* Category heading */
+.pb-cat-head {
+    display: flex; align-items: center; gap: 8px;
+    margin: 7mm 0 3.5mm;
+    padding-bottom: 2mm;
+    border-bottom: 2px solid var(--pb-accent);
+    page-break-after: avoid;
+    break-after: avoid;
+}
+.pb-cat-head h2 { font-size: 1.22em; font-weight: 800; margin: 0; color: var(--pb-accent); text-transform: uppercase; letter-spacing: 0.04em; }
+
+/* Cards Grid */
+.pb-cards { display: grid; grid-template-columns: 1fr; gap: 5mm; }
+[data-layout="compact"] .pb-cards { grid-template-columns: repeat(2, 1fr); gap: 4.5mm; }
+[data-layout="booklet"] .pb-cards { grid-template-columns: repeat(2, 1fr); gap: 5mm; }
+
+.pb-card {
+    border: 1px solid var(--pb-border);
+    border-top: 3px solid var(--pb-accent);
+    border-radius: 8px;
+    padding: 4.5mm 5mm;
+    background: #ffffff;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    display: flex; flex-direction: column; gap: 2.5mm;
+}
+.pb-card-top { display: flex; gap: 4.5mm; align-items: flex-start; }
+[data-layout="compact"] .pb-card-top { flex-direction: column; gap: 2.5mm; }
+.pb-card-img-wrap {
+    width: 44mm; aspect-ratio: 3 / 2; border-radius: 6px; overflow: hidden;
+    flex-shrink: 0; background: var(--pb-surface); border: 1px solid var(--pb-border);
+}
+[data-layout="compact"] .pb-card-img-wrap { width: 100%; max-height: 36mm; }
+.pb-card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pb-card-head-text { flex: 1; min-width: 0; }
+.pb-cat-badge {
+    display: inline-block; font-size: 0.72em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--pb-accent); background: var(--pb-surface); border: 1px solid var(--pb-border);
+    border-radius: 999px; padding: 1px 8px; margin-bottom: 3px;
+}
+.pb-card-title { font-size: 1.18em; font-weight: 800; margin: 0 0 2px; color: var(--pb-ink); line-height: 1.22; }
+.pb-card-inst { font-size: 0.88em; font-weight: 600; color: var(--pb-accent); }
+.pb-card-desc { font-size: 0.92em; color: var(--pb-muted); margin: 0; }
+.pb-meta-grid {
+    display: flex; flex-wrap: wrap; gap: 2.5mm 4mm; align-items: stretch;
+    background: var(--pb-surface); border-left: 3px solid var(--pb-accent);
+    border-radius: 0 6px 6px 0; padding: 2.5mm 3.5mm; font-size: 0.84em;
+}
+.pb-meta-events { flex: 1 1 55%; }
+.pb-meta-prices { flex: 1 1 35%; }
+.pb-card-foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    border-top: 1px solid #e2e8f0; padding-top: 2mm; font-size: 0.8em; color: var(--pb-muted);
+}
+.pb-mini-qr svg { display: block; border: 1px solid var(--pb-border); border-radius: 4px; }
+
+/* Poster table layout */
+.pb-poster-table { display: none; width: 100%; border-collapse: collapse; font-size: 0.88em; }
+[data-layout="poster"] .pb-cards-section { display: none !important; }
+[data-layout="poster"] .pb-poster-table { display: table; }
+.pb-poster-table th {
+    background: var(--pb-accent); color: #ffffff; text-align: left;
+    padding: 2.5mm 3mm; font-size: 0.82em; text-transform: uppercase; letter-spacing: 0.04em;
+}
+[data-scheme="bw"] .pb-poster-table th { background: #111827; }
+.pb-poster-table td { padding: 2.5mm 3mm; border-bottom: 1px solid var(--pb-border); vertical-align: top; }
+.pb-poster-table tr { page-break-inside: avoid; }
+
+/* Back / About box */
+.pb-about {
+    margin-top: 8mm; padding-top: 4mm; border-top: 1.5px solid var(--pb-border);
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm;
+    font-size: 0.84em; color: var(--pb-muted);
+    page-break-inside: avoid;
+}
+
+/* Print Footer */
+.pb-doc-footer {
+    margin-top: 6mm; padding-top: 3mm; border-top: 1px solid var(--pb-border);
+    display: flex; justify-content: space-between; font-size: 0.76em; color: var(--pb-muted);
+}
+
+/* Conditional toggles driven by data-* on #pbRoot */
+[data-show-cover="0"] .pb-cover { display: none !important; }
+[data-show-cover="1"] .pb-mini-header { display: none !important; }
+[data-show-toc="0"] .pb-toc { display: none !important; }
+[data-show-images="0"] .pb-card-img-wrap { display: none !important; }
+[data-show-desc="off"] .pb-card-desc { display: none !important; }
+[data-show-desc="short"] .pb-desc-full { display: none !important; }
+[data-show-desc="full"] .pb-desc-short { display: none !important; }
+[data-show-events="0"] .pb-meta-events { display: none !important; }
+[data-show-prices="0"] .pb-meta-prices { display: none !important; }
+[data-show-events="0"][data-show-prices="0"] .pb-meta-grid { display: none !important; }
+[data-show-instructor="0"] .pb-card-inst { display: none !important; }
+[data-show-notes="0"] .pb-card-notes { display: none !important; }
+[data-show-contact="0"] .pb-card-contact { display: none !important; }
+[data-show-qr="0"] .pb-qr-card, [data-show-qr="0"] .pb-mini-qr { display: none !important; }
+[data-show-about="0"] .pb-about { display: none !important; }
+[data-group-cat="0"] .pb-cat-head { display: none !important; }
+
+/* True Print CSS */
+@media print {
+    body { background: #ffffff !important; }
+    .no-print, .pb-topbar, .pb-sidebar { display: none !important; }
+    .pb-workspace { display: block !important; min-height: 0 !important; }
+    .pb-stage { padding: 0 !important; overflow: visible !important; display: block !important; }
+    .pb-sheet-scaler { transform: none !important; }
+    .pb-doc {
+        width: 100% !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+    }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
+</style>
+</head>
+<body>
+<div id="pbRoot"
+     data-layout="{{ print_cfg.layout }}"
+     data-scheme="{{ print_cfg.color_scheme }}"
+     data-font="{{ print_cfg.font_scale }}"
+     data-margins="{{ print_cfg.margins }}"
+     data-show-cover="{% if print_cfg.show_cover %}1{% else %}0{% endif %}"
+     data-show-toc="{% if print_cfg.show_toc %}1{% else %}0{% endif %}"
+     data-show-images="{% if print_cfg.show_images %}1{% else %}0{% endif %}"
+     data-show-desc="{{ print_cfg.show_description }}"
+     data-show-events="{% if print_cfg.show_events %}1{% else %}0{% endif %}"
+     data-show-prices="{% if print_cfg.show_prices %}1{% else %}0{% endif %}"
+     data-show-instructor="{% if print_cfg.show_instructor %}1{% else %}0{% endif %}"
+     data-show-notes="{% if print_cfg.show_notes %}1{% else %}0{% endif %}"
+     data-show-contact="{% if print_cfg.show_contact %}1{% else %}0{% endif %}"
+     data-show-qr="{% if print_cfg.show_qr %}1{% else %}0{% endif %}"
+     data-show-about="{% if print_cfg.show_about %}1{% else %}0{% endif %}"
+     data-group-cat="{% if print_cfg.group_by_category %}1{% else %}0{% endif %}">
+
+    {# Slim sticky top bar (hidden when printing) #}
+    <div class="pb-topbar no-print">
+        <div class="d-flex align-items-center gap-2">
+            <a href="{% if program_slug %}{% url 'site_kit:program_detail' program_slug %}{% else %}{% url 'site_kit:annual_program' %}{% endif %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <i class="bi bi-arrow-left me-1"></i>Zurück
+            </a>
+            <div class="fw-bold small d-none d-sm-block">
+                <i class="bi bi-book text-primary me-1"></i>
+                {% if studio_mode %}Programm-Druck-Studio{% else %}{{ program_title|default:"Jahresprogramm" }} {{ active_year }}{% endif %}
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="btn-group btn-group-sm d-none d-md-inline-flex" role="group" aria-label="Zoom">
+                <button type="button" class="btn btn-outline-secondary" data-pb-zoom="0.65">65%</button>
+                <button type="button" class="btn btn-outline-secondary active" data-pb-zoom="0.88">88%</button>
+                <button type="button" class="btn btn-outline-secondary" data-pb-zoom="1">100%</button>
+            </div>
+            {% if studio_mode %}
+            <button type="button" id="pbSaveBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                <i class="bi bi-check2-circle me-1"></i>Layout speichern
+            </button>
+            {% elif can_open_studio %}
+            <a href="{{ studio_url }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <i class="bi bi-sliders me-1"></i>Im Druck-Studio anpassen
+            </a>
+            {% endif %}
+            <a href="{{ direct_pdf_url }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3" title="Serverseitiges PDF direkt herunterladen">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Direkt-PDF
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
+                <i class="bi bi-printer me-1"></i>Drucken / Als PDF speichern
+            </button>
+        </div>
+    </div>
+
+    <div class="pb-workspace">
+        {% if studio_mode %}
+        <aside class="pb-sidebar no-print">
+            <div class="d-flex flex-column gap-3">
+                <div>
+                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-layout-wtf me-1"></i>1. Layout-Vorlage</div>
+                    <div class="d-grid gap-1">
+                        <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="magazine" class="form-check-input me-2" {% if print_cfg.layout == 'magazine' %}checked{% endif %}><strong>Magazin-Broschüre</strong> <span class="text-muted">(A4 Hoch, 1-spaltig)</span></label>
+                        <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="compact" class="form-check-input me-2" {% if print_cfg.layout == 'compact' %}checked{% endif %}><strong>Kompakt-Programm</strong> <span class="text-muted">(A4 Hoch, 2-spaltig)</span></label>
+                        <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="booklet" class="form-check-input me-2" {% if print_cfg.layout == 'booklet' %}checked{% endif %}><strong>Faltblatt / Übersicht</strong> <span class="text-muted">(A4 Quer, 2-spaltig)</span></label>
+                        <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="poster" class="form-check-input me-2" {% if print_cfg.layout == 'poster' %}checked{% endif %}><strong>Aushang / Tabelle</strong> <span class="text-muted">(Schwarzes Brett)</span></label>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-palette me-1"></i>2. Design &amp; Typografie</div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small mb-1">Farbschema</label>
+                            <select id="pbScheme" class="form-select form-select-sm">
+                                <option value="brand" {% if print_cfg.color_scheme == 'brand' %}selected{% endif %}>Vereinsfarbe</option>
+                                <option value="editorial" {% if print_cfg.color_scheme == 'editorial' %}selected{% endif %}>Editorial Anthrazit</option>
+                                <option value="warm" {% if print_cfg.color_scheme == 'warm' %}selected{% endif %}>Warm-Galerie</option>
+                                <option value="bw" {% if print_cfg.color_scheme == 'bw' %}selected{% endif %}>Drucksparend S/W</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small mb-1">Schriftgröße</label>
+                            <select id="pbFont" class="form-select form-select-sm">
+                                <option value="compact" {% if print_cfg.font_scale == 'compact' %}selected{% endif %}>Kompakt</option>
+                                <option value="normal" {% if print_cfg.font_scale == 'normal' %}selected{% endif %}>Standard</option>
+                                <option value="large" {% if print_cfg.font_scale == 'large' %}selected{% endif %}>Groß</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small mb-1">Seitenränder</label>
+                            <select id="pbMargins" class="form-select form-select-sm">
+                                <option value="normal" {% if print_cfg.margins == 'normal' %}selected{% endif %}>Normal (15 mm)</option>
+                                <option value="narrow" {% if print_cfg.margins == 'narrow' %}selected{% endif %}>Schmal (10 mm)</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small mb-1">Beschreibung</label>
+                            <select id="pbDescMode" class="form-select form-select-sm">
+                                <option value="full" {% if print_cfg.show_description == 'full' %}selected{% endif %}>Volltext</option>
+                                <option value="short" {% if print_cfg.show_description == 'short' %}selected{% endif %}>Kurz (Teaser)</option>
+                                <option value="off" {% if print_cfg.show_description == 'off' %}selected{% endif %}>Ausblenden</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-toggles me-1"></i>3. Elemente &amp; Sektionen</div>
+                    <div class="d-flex flex-column gap-1 small">
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_cover" {% if print_cfg.show_cover %}checked{% endif %}> Deckblatt mit Logo &amp; Vorwort</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_toc" {% if print_cfg.show_toc %}checked{% endif %}> Inhaltsübersicht</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="group_by_category" {% if print_cfg.group_by_category %}checked{% endif %}> Nach Kategorien gliedern</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_images" {% if print_cfg.show_images %}checked{% endif %}> Kursbilder (3:2)</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_events" {% if print_cfg.show_events %}checked{% endif %}> Termine &amp; Orte</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_prices" {% if print_cfg.show_prices %}checked{% endif %}> Gebühren / Preise</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_instructor" {% if print_cfg.show_instructor %}checked{% endif %}> Kursleitung / Dozent</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_notes" {% if print_cfg.show_notes %}checked{% endif %}> „Bitte mitbringen“ &amp; Material</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_contact" {% if print_cfg.show_contact %}checked{% endif %}> Anmeldung &amp; Kontakt</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_qr" {% if print_cfg.show_qr %}checked{% endif %}> QR-Codes (Deckblatt &amp; Kurse)</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_about" {% if print_cfg.show_about %}checked{% endif %}> Rückseite „Über uns“</label>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-pencil-square me-1"></i>4. Deckblatt &amp; Vorwort</div>
+                    <input type="text" id="pbCoverSub" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_subtitle }}" placeholder="Untertitel (z. B. Kurse, Workshops &amp; Ausstellungen)">
+                    <input type="text" id="pbForewordTitle" class="form-control form-control-sm mb-2" value="{{ print_cfg.foreword_title }}" placeholder="Vorwort-Überschrift">
+                    <textarea id="pbForewordText" rows="3" class="form-control form-control-sm" placeholder="Optionales Grußwort für das Deckblatt…">{{ print_cfg.foreword_text }}</textarea>
+                </div>
+
+                {% if all_program_items %}
+                <div>
+                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-list-check me-1"></i>5. Enthaltene Angebote ({{ all_program_items|length }})</div>
+                    <div class="border rounded-3 p-2 d-flex flex-column gap-1" style="max-height: 190px; overflow-y: auto;">
+                        {% for item in all_program_items %}
+                        <label class="form-check small mb-0">
+                            <input type="checkbox" class="form-check-input pb-offering-cb" value="{{ item.offering.id }}" {% if item.offering.id|stringformat:"s" not in print_cfg.hidden_offering_ids %}checked{% endif %}>
+                            <span class="text-truncate">{{ item.offering.title }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div id="pbSaveToast" class="alert alert-success py-1 px-2 small mb-0 d-none">
+                    <i class="bi bi-check-circle me-1"></i>Layout gespeichert – gilt sofort auch für die öffentliche Broschüre.
+                </div>
+            </div>
+        </aside>
+        {% endif %}
+
+        <main class="pb-stage">
+            <div class="pb-sheet-scaler" id="pbScaler">
+                <article class="pb-doc">
+                    {# COVER PAGE #}
+                    <section class="pb-cover">
+                        <div class="pb-cover-hero">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div>
+                                    <div class="pb-cover-kicker">{{ branding.org_name|default:site_cfg.site_name }}</div>
+                                    <h1 class="pb-cover-title">{{ program_title|default:"Jahresprogramm" }}</h1>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                        <span class="pb-cover-year">{{ active_year }}</span>
+                                        <span id="pbCoverSubPreview" class="small opacity-90">{{ print_cfg.cover_subtitle|default:branding.tagline|default:site_cfg.tagline }}</span>
+                                    </div>
+                                </div>
+                                {% if branding.logo_url %}
+                                <img src="{{ branding.logo_url }}" alt="{{ branding.org_name }}" class="pb-cover-logo">
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="pb-cover-body">
+                            <div class="pb-foreword">
+                                <h2 id="pbForewordTitlePreview">{{ print_cfg.foreword_title|default:"Herzlich willkommen" }}</h2>
+                                <div id="pbForewordTextPreview" class="small text-muted" style="white-space: pre-line;">{% if print_cfg.foreword_text %}{{ print_cfg.foreword_text }}{% elif program_description %}{{ program_description }}{% else %}Entdecken Sie unsere aktuellen Kurse, Workshops und Veranstaltungen. Alle Termine und die direkte Online-Anmeldung finden Sie jederzeit auch auf unserer Webseite.{% endif %}</div>
+                                <div class="mt-3 small text-muted">
+                                    {% if branding.website %}<span class="me-3"><i class="bi bi-globe2 me-1"></i>{{ branding.website }}</span>{% endif %}
+                                    {% if branding.email %}<span class="me-3"><i class="bi bi-envelope me-1"></i>{{ branding.email }}</span>{% endif %}
+                                    {% if branding.phone %}<span><i class="bi bi-telephone me-1"></i>{{ branding.phone }}</span>{% endif %}
+                                </div>
+                            </div>
+                            <div class="pb-qr-card">
+                                <div class="pb-qr-target" data-qr-url="{{ program_public_url }}" data-qr-size="88"></div>
+                                <div class="pb-qr-label">Online-Programm &amp; Anmeldung</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {# MINI HEADER (when cover is turned off) #}
+                    <header class="pb-mini-header">
+                        <div class="d-flex align-items-center gap-3">
+                            {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="" style="max-height: 40px; max-width: 100px; object-fit: contain;">{% endif %}
+                            <div>
+                                <h1>{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }} {{ active_year }}</h1>
+                                {% if branding.tagline or site_cfg.tagline %}<div class="small text-muted">{{ branding.tagline|default:site_cfg.tagline }}</div>{% endif %}
+                            </div>
+                        </div>
+                        <div class="text-end small text-muted">
+                            {% if branding.website %}<div>{{ branding.website }}</div>{% endif %}
+                            {% if branding.email %}<div>{{ branding.email }}</div>{% endif %}
+                            {% if branding.phone %}<div>{{ branding.phone }}</div>{% endif %}
+                        </div>
+                    </header>
+
+                    {# TABLE OF CONTENTS #}
+                    {% if program_items %}
+                    <section class="pb-toc">
+                        <div class="pb-toc-title">Programm-Übersicht</div>
+                        <div class="pb-toc-grid">
+                            {% for item in program_items %}
+                            <div class="pb-toc-row" data-pb-offering="{{ item.offering.id }}">
+                                <span class="fw-semibold text-truncate pe-2">{{ item.offering.title }}</span>
+                                <span class="text-muted text-nowrap">{% if item.events %}{{ item.events.0.event.start_at|date:"d.m.Y" }}{% elif item.offering.category %}{{ item.offering.category.name }}{% endif %}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </section>
+                    {% endif %}
+
+                    {# MAGAZINE / COMPACT / BOOKLET CARDS #}
+                    <div class="pb-cards-section">
+                        {% for grp in grouped_categories %}
+                        <div class="pb-cat-group" data-pb-cat-group="1">
+                            <div class="pb-cat-head">
+                                <h2>{{ grp.name }}</h2>
+                            </div>
+                            <div class="pb-cards">
+                                {% for item in grp.items %}
+                                {% with o=item.offering %}
+                                <div class="pb-card" data-pb-offering="{{ o.id }}">
+                                    <div class="pb-card-top">
+                                        {% if o.resolved_image_url %}
+                                        <div class="pb-card-img-wrap">
+                                            <img src="{{ o.resolved_image_url }}" alt="{{ o.title }}">
+                                        </div>
+                                        {% endif %}
+                                        <div class="pb-card-head-text">
+                                            {% if o.category %}<div class="pb-cat-badge">{{ o.category.name }}</div>{% endif %}
+                                            <h3 class="pb-card-title">{{ o.title }}</h3>
+                                            {% if o.instructor_name %}<div class="pb-card-inst">Leitung: {{ o.instructor_name }}</div>{% endif %}
+                                            {% if o.description %}
+                                            <p class="pb-card-desc mt-1">
+                                                <span class="pb-desc-full">{{ o.description|striptags|truncatechars:460|linebreaksbr }}</span>
+                                                <span class="pb-desc-short">{{ o.description|striptags|truncatechars:160 }}</span>
+                                            </p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    {% if item.events or o.fee_amount is not None or o.fee_non_member is not None %}
+                                    <div class="pb-meta-grid">
+                                        {% if item.events %}
+                                        <div class="pb-meta-events">
+                                            <strong>Termine:</strong>
+                                            {% for er in item.events %}
+                                            <div>{{ er.event.start_at|date:"D, d.m.Y · H:i" }}–{{ er.event.end_at|date:"H:i" }} Uhr{% if er.event.location %} · {{ er.event.location }}{% endif %}</div>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+                                        {% if o.fee_amount is not None or o.fee_non_member is not None %}
+                                        <div class="pb-meta-prices">
+                                            <strong>Gebühren:</strong>
+                                            {% if o.fee_amount is not None %}<div>Mitglieder: {{ o.fee_amount|floatformat:2 }} €</div>{% endif %}
+                                            {% if o.fee_non_member is not None %}<div>Gäste: {{ o.fee_non_member|floatformat:2 }} €</div>{% endif %}
+                                            {% if o.fee_reduced is not None %}<div>Ermäßigt: {{ o.fee_reduced|floatformat:2 }} €</div>{% endif %}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+
+                                    {% if o.bring_along_note or o.material_note %}
+                                    <div class="pb-card-notes small text-muted">
+                                        {% if o.bring_along_note %}<div><strong>Bitte mitbringen:</strong> {{ o.bring_along_note }}</div>{% endif %}
+                                        {% if o.material_note %}<div>{{ o.material_note }}</div>{% endif %}
+                                    </div>
+                                    {% endif %}
+
+                                    <div class="pb-card-foot">
+                                        <div class="pb-card-contact">
+                                            {% if o.responsible_name or item.responsible_person %}
+                                            <strong>Anmeldung &amp; Kontakt:</strong> {{ o.responsible_name|default:item.responsible_person.full_name }}
+                                            {% if item.responsible_person and item.responsible_person.phone %} · {{ item.responsible_person.phone }}{% endif %}
+                                            {% if item.responsible_person and item.responsible_person.email %} · {{ item.responsible_person.email }}{% endif %}
+                                            {% elif branding.email %}
+                                            <strong>Info &amp; Anmeldung:</strong> {{ branding.email }}
+                                            {% endif %}
+                                        </div>
+                                        <div class="pb-mini-qr">
+                                            <div class="pb-qr-target" data-qr-url="{% if item.events %}{{ base_public_url }}{% url 'site_kit:event_detail' item.events.0.event.id %}{% else %}{{ program_public_url }}{% endif %}" data-qr-size="44"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endwith %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-muted text-center py-5">Aktuell sind keine öffentlichen Angebote für {{ active_year }} vorhanden.</div>
+                        {% endfor %}
+                    </div>
+
+                    {# POSTER / AUSHANG TABLE #}
+                    <table class="pb-poster-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 24%;">Datum / Termine</th>
+                                <th style="width: 34%;">Kurs / Veranstaltung</th>
+                                <th style="width: 18%;">Leitung &amp; Ort</th>
+                                <th style="width: 14%;">Gebühren</th>
+                                <th style="width: 10%;" class="text-end">Info</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in program_items %}
+                            {% with o=item.offering %}
+                            <tr data-pb-offering="{{ o.id }}">
+                                <td>
+                                    {% for er in item.events %}
+                                    <div><strong>{{ er.event.start_at|date:"d.m.Y" }}</strong> {{ er.event.start_at|date:"H:i" }}–{{ er.event.end_at|date:"H:i" }}</div>
+                                    {% empty %}<span class="text-muted">nach Vereinbarung</span>{% endfor %}
+                                </td>
+                                <td>
+                                    <div class="fw-bold">{{ o.title }}</div>
+                                    {% if o.category %}<div class="text-muted" style="font-size: 0.85em;">{{ o.category.name }}</div>{% endif %}
+                                </td>
+                                <td>
+                                    {% if o.instructor_name %}<div>{{ o.instructor_name }}</div>{% endif %}
+                                    {% if item.events and item.events.0.event.location %}<div class="text-muted" style="font-size: 0.85em;">{{ item.events.0.event.location }}</div>{% endif %}
+                                </td>
+                                <td>
+                                    {% if o.fee_amount is not None %}<div>{{ o.fee_amount|floatformat:2 }} €</div>{% endif %}
+                                    {% if o.fee_non_member is not None %}<div class="text-muted" style="font-size: 0.85em;">Gast: {{ o.fee_non_member|floatformat:2 }} €</div>{% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <div class="pb-mini-qr d-inline-block"><div class="pb-qr-target" data-qr-url="{% if item.events %}{{ base_public_url }}{% url 'site_kit:event_detail' item.events.0.event.id %}{% else %}{{ program_public_url }}{% endif %}" data-qr-size="38"></div></div>
+                                </td>
+                            </tr>
+                            {% endwith %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+
+                    {# ABOUT / BACK SECTION #}
+                    {% if branding.about_short or branding.press_contact or branding.address %}
+                    <section class="pb-about">
+                        <div style="flex: 1;">
+                            {% if branding.about_short %}<div><strong>Über {{ branding.org_name }}:</strong> {{ branding.about_short }}</div>{% endif %}
+                            {% if branding.press_contact %}<div class="mt-1"><strong>Kontakt / Presse:</strong> {{ branding.press_contact }}</div>{% endif %}
+                        </div>
+                        {% if branding.address %}
+                        <div class="text-end" style="white-space: pre-line;">{{ branding.address }}</div>
+                        {% endif %}
+                    </section>
+                    {% endif %}
+
+                    <footer class="pb-doc-footer">
+                        <span>{{ branding.footer_text|default:branding.org_name }}</span>
+                        <span>{{ program_title|default:"Jahresprogramm" }} {{ active_year }}</span>
+                    </footer>
+                </article>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="{% static 'design_studio/js/qr-svg.js' %}"></script>
+<script>
+(function () {
+    var root = document.getElementById('pbRoot');
+    var pageRule = document.getElementById('dynamicPageRule');
+    var cfg = {{ print_cfg_json|safe }};
+
+    function renderQrs() {
+        if (!window.DSQrSvg) return;
+        document.querySelectorAll('.pb-qr-target').forEach(function (el) {
+            var url = el.dataset.qrUrl || window.location.href;
+            var sz = parseInt(el.dataset.qrSize || '64', 10);
+            el.innerHTML = window.DSQrSvg.toSvg(url, sz, '#0f172a');
+        });
+    }
+
+    function applyConfig() {
+        root.dataset.layout = cfg.layout;
+        root.dataset.scheme = cfg.color_scheme;
+        root.dataset.font = cfg.font_scale;
+        root.dataset.margins = cfg.margins;
+        root.dataset.showCover = cfg.show_cover ? '1' : '0';
+        root.dataset.showToc = cfg.show_toc ? '1' : '0';
+        root.dataset.showImages = cfg.show_images ? '1' : '0';
+        root.dataset.showDesc = cfg.show_description;
+        root.dataset.showEvents = cfg.show_events ? '1' : '0';
+        root.dataset.showPrices = cfg.show_prices ? '1' : '0';
+        root.dataset.showInstructor = cfg.show_instructor ? '1' : '0';
+        root.dataset.showNotes = cfg.show_notes ? '1' : '0';
+        root.dataset.showContact = cfg.show_contact ? '1' : '0';
+        root.dataset.showQr = cfg.show_qr ? '1' : '0';
+        root.dataset.showAbout = cfg.show_about ? '1' : '0';
+        root.dataset.groupCat = cfg.group_by_category ? '1' : '0';
+
+        var isLand = cfg.layout === 'booklet';
+        var m = cfg.margins === 'narrow' ? '10mm' : '14mm';
+        if (pageRule) {
+            pageRule.textContent = '@page { size: A4 ' + (isLand ? 'landscape' : 'portrait') + '; margin: ' + m + '; }';
+        }
+
+        // Hidden offerings filter
+        var hidden = new Set((cfg.hidden_offering_ids || []).map(String));
+        document.querySelectorAll('[data-pb-offering]').forEach(function (el) {
+            el.style.display = hidden.has(String(el.dataset.pbOffering)) ? 'none' : '';
+        });
+        document.querySelectorAll('[data-pb-cat-group]').forEach(function (grp) {
+            var vis = grp.querySelectorAll('.pb-card:not([style*="display: none"])').length;
+            grp.style.display = vis > 0 ? '' : 'none';
+        });
+    }
+
+    // Zoom controls
+    document.querySelectorAll('[data-pb-zoom]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.querySelectorAll('[data-pb-zoom]').forEach(function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            document.documentElement.style.setProperty('--pb-zoom', btn.dataset.pbZoom);
+        });
+    });
+
+    // Studio bindings
+    document.querySelectorAll('input[name="pb_layout"]').forEach(function (r) {
+        r.addEventListener('change', function () { cfg.layout = r.value; applyConfig(); });
+    });
+    var elScheme = document.getElementById('pbScheme');
+    if (elScheme) elScheme.addEventListener('change', function () { cfg.color_scheme = elScheme.value; applyConfig(); });
+    var elFont = document.getElementById('pbFont');
+    if (elFont) elFont.addEventListener('change', function () { cfg.font_scale = elFont.value; applyConfig(); });
+    var elMargins = document.getElementById('pbMargins');
+    if (elMargins) elMargins.addEventListener('change', function () { cfg.margins = elMargins.value; applyConfig(); });
+    var elDesc = document.getElementById('pbDescMode');
+    if (elDesc) elDesc.addEventListener('change', function () { cfg.show_description = elDesc.value; applyConfig(); });
+
+    document.querySelectorAll('[data-pb-toggle]').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+            cfg[cb.dataset.pbToggle] = cb.checked;
+            applyConfig();
+        });
+    });
+
+    var elSub = document.getElementById('pbCoverSub');
+    if (elSub) elSub.addEventListener('input', function () {
+        cfg.cover_subtitle = elSub.value;
+        var p = document.getElementById('pbCoverSubPreview');
+        if (p) p.textContent = elSub.value;
+    });
+    var elFT = document.getElementById('pbForewordTitle');
+    if (elFT) elFT.addEventListener('input', function () {
+        cfg.foreword_title = elFT.value;
+        var p = document.getElementById('pbForewordTitlePreview');
+        if (p) p.textContent = elFT.value || 'Herzlich willkommen';
+    });
+    var elFX = document.getElementById('pbForewordText');
+    if (elFX) elFX.addEventListener('input', function () {
+        cfg.foreword_text = elFX.value;
+        var p = document.getElementById('pbForewordTextPreview');
+        if (p) p.textContent = elFX.value;
+    });
+
+    document.querySelectorAll('.pb-offering-cb').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+            var hidden = [];
+            document.querySelectorAll('.pb-offering-cb').forEach(function (c) {
+                if (!c.checked) hidden.push(String(c.value));
+            });
+            cfg.hidden_offering_ids = hidden;
+            applyConfig();
+        });
+    });
+
+    var saveBtn = document.getElementById('pbSaveBtn');
+    if (saveBtn) {
+        saveBtn.addEventListener('click', function () {
+            saveBtn.disabled = true;
+            var csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+            fetch(window.location.href, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                credentials: 'same-origin',
+                body: JSON.stringify(cfg)
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                saveBtn.disabled = false;
+                if (d && d.ok) {
+                    var toast = document.getElementById('pbSaveToast');
+                    if (toast) { toast.classList.remove('d-none'); setTimeout(function () { toast.classList.add('d-none'); }, 3500); }
+                }
+            }).catch(function () { saveBtn.disabled = false; });
+        });
+    }
+
+    renderQrs();
+    applyConfig();
+})();
+</script>
+</body>
+</html>

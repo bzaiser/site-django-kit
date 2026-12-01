@@ -1851,10 +1851,57 @@ def annual_program_view(request, program_slug=None, force_standard=False):
     return render(request, "site_kit/annual_program.html", ctx)
 
 
-def annual_program_pdf_view(request, program_slug=None):
-    from io import BytesIO
-    from django.template.loader import get_template
+DEFAULT_PROGRAM_PRINT_CONFIG = {
+    "layout": "magazine",        # magazine | compact | booklet | poster
+    "color_scheme": "brand",     # brand | editorial | warm | bw
+    "font_scale": "normal",      # compact | normal | large
+    "margins": "normal",         # normal | narrow
+    "show_cover": True,
+    "show_toc": True,
+    "show_images": True,
+    "show_description": "full",  # full | short | off
+    "show_events": True,
+    "show_prices": True,
+    "show_instructor": True,
+    "show_notes": True,
+    "show_contact": True,
+    "show_qr": True,
+    "show_about": True,
+    "group_by_category": True,
+    "foreword_title": "Herzlich willkommen",
+    "foreword_text": "",
+    "cover_subtitle": "",
+    "hidden_offering_ids": [],
+}
 
+
+def _get_program_print_config(site_cfg: SiteConfig) -> dict:
+    raw = getattr(site_cfg, "program_print_config_json", None)
+    cfg = dict(DEFAULT_PROGRAM_PRINT_CONFIG)
+    if isinstance(raw, dict):
+        for k, default_v in DEFAULT_PROGRAM_PRINT_CONFIG.items():
+            if k in raw:
+                val = raw[k]
+                if isinstance(default_v, bool):
+                    cfg[k] = bool(val)
+                elif isinstance(default_v, list):
+                    cfg[k] = [str(x) for x in val] if isinstance(val, list) else []
+                else:
+                    cfg[k] = str(val) if val is not None else default_v
+    if cfg["layout"] not in ("magazine", "compact", "booklet", "poster"):
+        cfg["layout"] = "magazine"
+    if cfg["color_scheme"] not in ("brand", "editorial", "warm", "bw"):
+        cfg["color_scheme"] = "brand"
+    if cfg["font_scale"] not in ("compact", "normal", "large"):
+        cfg["font_scale"] = "normal"
+    if cfg["margins"] not in ("normal", "narrow"):
+        cfg["margins"] = "normal"
+    if cfg["show_description"] not in ("full", "short", "off"):
+        cfg["show_description"] = "full"
+    return cfg
+
+
+def _build_program_print_context(request, program_slug=None, *, studio_mode: bool = False):
     ctx = _public_base_context(request)
     year = (request.GET.get("jahr") or "").strip()
     cat_id = (request.GET.get("kategorie") or "").strip()
@@ -1867,29 +1914,154 @@ def annual_program_pdf_view(request, program_slug=None):
     )
     if prog.get("not_found"):
         raise Http404()
-    ctx.update({
-        "program_items": prog["items"],
-        "active_year": prog["year"],
-        "program_title": prog["program_title"],
-    })
+
+    print_cfg = _get_program_print_config(ctx["site_cfg"])
+    hidden_ids = set(str(x) for x in print_cfg.get("hidden_offering_ids", []))
+
+    all_items = prog["items"]
+    visible_items = [it for it in all_items if str(it["offering"].id) not in hidden_ids]
+
+    # Group items by category for structured magazine layout
+    grouped_map = {}
+    for it in (all_items if studio_mode else visible_items):
+        cat = getattr(it["offering"], "category", None)
+        cname = cat.name if cat else "Weitere Angebote"
+        grouped_map.setdefault(cname, []).append(it)
+    grouped_categories = [{"name": k, "items": v} for k, v in grouped_map.items()]
+
     try:
-        from design_studio.branding import get_branding_context, pdf_link_callback
-        ctx["branding"] = get_branding_context("pdf")
+        from design_studio.branding import get_branding_context
+        branding = get_branding_context("pdf")
     except Exception:
-        pdf_link_callback = None
-        ctx["branding"] = {"org_name": ctx["site_cfg"].site_name, "primary_color": "#2563eb", "channel": {"show_logo": True, "show_letterhead": True, "use_brand_color": True, "show_footer": True}}
-    html = get_template("site_kit/annual_program_pdf.html").render(ctx)
-    try:
-        from xhtml2pdf import pisa
-        result = BytesIO()
-        pdf = pisa.pisaDocument(BytesIO(html.encode("UTF-8")), result, link_callback=pdf_link_callback)
-        if not pdf.err:
-            resp = HttpResponse(result.getvalue(), content_type="application/pdf")
-            resp["Content-Disposition"] = f'inline; filename="programm-{prog["year"]}.pdf"'
-            return resp
-    except ImportError:
-        pass
-    return HttpResponse(html)
+        branding = {
+            "org_name": ctx["site_cfg"].site_name,
+            "tagline": ctx["site_cfg"].tagline,
+            "primary_color": "#2563eb",
+            "logo_url": ctx["site_cfg"].resolved_logo_url,
+            "email": ctx["site_cfg"].contact_email,
+            "website": "",
+            "phone": "",
+            "address": "",
+            "about_short": "",
+            "press_contact": "",
+            "footer_text": ctx["site_cfg"].footer_text,
+            "channel": {"show_logo": True, "show_letterhead": True, "use_brand_color": True, "show_footer": True},
+        }
+
+    # Available programs for switcher in studio
+    available_programs = []
+    if apps.is_installed("cal_kit"):
+        try:
+            from cal_kit.models import Program
+            available_programs = list(Program.objects.filter(is_public=True).order_by("sort_order", "title"))
+        except Exception:
+            pass
+
+    base_url = request.build_absolute_uri("/").rstrip("/")
+    program_public_url = (
+        request.build_absolute_uri(reverse("site_kit:program_detail", kwargs={"program_slug": program_slug}))
+        if program_slug
+        else request.build_absolute_uri(reverse("site_kit:annual_program"))
+    )
+    direct_pdf_url = (
+        reverse("site_kit:program_detail_pdf", kwargs={"program_slug": program_slug})
+        if program_slug
+        else reverse("site_kit:annual_program_pdf")
+    )
+    q_parts = ["format=pdf"]
+    if year:
+        q_parts.append(f"jahr={year}")
+    if cat_id:
+        q_parts.append(f"kategorie={cat_id}")
+    if inst_ref:
+        q_parts.append(f"dozent={inst_ref}")
+    direct_pdf_url = f"{direct_pdf_url}?{'&'.join(q_parts)}"
+
+    studio_url = (
+        reverse("site_kit:program_detail_print_studio", kwargs={"program_slug": program_slug})
+        if program_slug
+        else reverse("site_kit:program_print_studio")
+    )
+    if year:
+        studio_url = f"{studio_url}?jahr={year}"
+
+    ctx.update({
+        "program_items": all_items if studio_mode else visible_items,
+        "all_program_items": all_items,
+        "grouped_categories": grouped_categories,
+        "program_categories": prog["categories"],
+        "program_years": prog["years"],
+        "active_year": prog["year"],
+        "active_category": cat_id,
+        "program_title": prog["program_title"],
+        "program_description": prog.get("program_description", ""),
+        "program_slug": program_slug or "",
+        "available_programs": available_programs,
+        "branding": branding,
+        "print_cfg": print_cfg,
+        "print_cfg_json": json.dumps(print_cfg, ensure_ascii=False),
+        "studio_mode": studio_mode,
+        "can_open_studio": _has_site_editor_access(request.user),
+        "studio_url": studio_url,
+        "direct_pdf_url": direct_pdf_url,
+        "program_public_url": program_public_url,
+        "base_public_url": base_url,
+    })
+    return ctx
+
+
+@_editor_required
+def program_print_studio_view(request, program_slug=None):
+    if request.method == "POST":
+        cfg = SiteConfig.get_solo()
+        try:
+            payload = json.loads(request.body.decode("utf-8")) if request.content_type and "json" in request.content_type else None
+        except Exception:
+            payload = None
+        if payload is None:
+            raw_str = (request.POST.get("print_config_json") or "").strip()
+            try:
+                payload = json.loads(raw_str) if raw_str else {}
+            except Exception:
+                payload = {}
+        merged = dict(DEFAULT_PROGRAM_PRINT_CONFIG)
+        if isinstance(payload, dict):
+            for k, default_v in DEFAULT_PROGRAM_PRINT_CONFIG.items():
+                if k in payload:
+                    v = payload[k]
+                    if isinstance(default_v, bool):
+                        merged[k] = bool(v)
+                    elif isinstance(default_v, list):
+                        merged[k] = [str(x) for x in v] if isinstance(v, list) else []
+                    else:
+                        merged[k] = str(v)[:1200] if v is not None else default_v
+        cfg.program_print_config_json = merged
+        cfg.save(update_fields=["program_print_config_json"])
+        if request.content_type and "json" in request.content_type:
+            return JsonResponse({"ok": True, "config": merged})
+        messages.success(request, "Broschüren- & Druck-Layout gespeichert.")
+        return redirect(request.get_full_path())
+
+    ctx = _build_program_print_context(request, program_slug=program_slug, studio_mode=True)
+    return render(request, "site_kit/program_print_studio.html", ctx)
+
+
+def annual_program_pdf_view(request, program_slug=None):
+    fmt = (request.GET.get("format") or "").strip().lower()
+    want_server_pdf = fmt == "pdf" or (request.GET.get("download") or "").strip() in ("1", "true", "yes")
+    ctx = _build_program_print_context(request, program_slug=program_slug, studio_mode=False)
+
+    if want_server_pdf:
+        from design_studio.pdf import render_pdf_response
+        return render_pdf_response(
+            "site_kit/annual_program_pdf.html",
+            ctx,
+            filename=f"programm-{ctx['active_year']}.pdf",
+            request=request,
+        )
+
+    # Default (recommended): magazine-grade browser print / Save-as-PDF brochure with slim top bar
+    return render(request, "site_kit/program_print_studio.html", ctx)
 
 
 def event_registration_view(request):
