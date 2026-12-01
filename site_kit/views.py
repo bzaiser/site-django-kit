@@ -754,8 +754,25 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                     )
                     .select_related("collection__owner", "cover_media_asset")
                     .prefetch_related("images")
-                    .order_by("-is_pinned", "position", "-created_at")[:limit]
+                    .order_by("-is_pinned", "position", "-created_at")
                 )
+                filter_pid = str(cfg.get("linked_person_id") or "").strip()
+                if filter_pid.isdigit() and apps.is_installed("domain_kit"):
+                    try:
+                        from domain_kit.models import Person
+                        from django.contrib.auth import get_user_model
+                        fp = Person.objects.filter(pk=int(filter_pid), is_public=True).first()
+                        target_uid = getattr(fp, "user_id", None) if fp else None
+                        if not target_uid and fp and fp.email:
+                            u_match = get_user_model().objects.filter(email=fp.email).first()
+                            target_uid = u_match.id if u_match else None
+                        if target_uid:
+                            qs = qs.filter(collection__slug=f"meine-werke-{target_uid}")
+                        else:
+                            qs = qs.none()
+                    except Exception:
+                        pass
+                qs = qs[:limit]
                 person_by_uid = {}
                 person_by_email = {}
                 if apps.is_installed("domain_kit"):
@@ -805,6 +822,10 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 artists = []
         data["artwork_items"] = artworks
         data["artwork_artists"] = artists
+        raw_ac = cfg.get("gallery_cols")
+        data["artwork_cols"] = int(raw_ac) if str(raw_ac).isdigit() and int(raw_ac) in (2, 3, 4) else 3
+        data["artwork_show_filters"] = cfg.get("show_filters", True) is not False
+        data["artwork_show_artist"] = cfg.get("show_entry_person", True) is not False
 
     elif block.block_type == "video":
         v_url = block.resolved_video_url
@@ -2236,9 +2257,11 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if "news_image_fit" in request.POST:
         nif = (request.POST.get("news_image_fit") or "contain").strip()
         cfg["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
-    if "news_options_present" in request.POST:
+    if "news_options_present" in request.POST or "artwork_options_present" in request.POST:
         cfg["show_news_images"] = request.POST.get("show_news_images") == "on"
         cfg["show_entry_person"] = request.POST.get("show_entry_person") == "on"
+    if "artwork_options_present" in request.POST:
+        cfg["show_filters"] = request.POST.get("show_filters") == "on"
     if "quick_links_present" in request.POST:
         ll = (request.POST.get("links_layout") or "grid_3").strip()
         cfg["links_layout"] = ll if ll in ("stack", "inline", "grid_2", "grid_3", "grid_4") else "grid_3"

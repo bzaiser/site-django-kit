@@ -631,6 +631,41 @@
         </div>
         {% endif %}
 
+        {% if not b or b.block_type == 'artwork_gallery' %}
+        <div class="row g-2 g-md-3" {% if not b %}data-add-section="artwork_gallery"{% endif %}>
+            <input type="hidden" name="artwork_options_present" value="1">
+            <div class="col-12 col-md-4">
+                <label class="form-label small mb-1">Künstler / Person (optional)</label>
+                <select name="linked_person_id" class="form-select form-select-sm">
+                    <option value="">Alle öffentlichen Künstler</option>
+                    {% for pp in public_persons %}<option value="{{ pp.id }}" {% if b and b.config_json.linked_person_id == pp.id|stringformat:'s' %}selected{% endif %}>{{ pp.full_name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label small mb-1">Spalten (Raster)</label>
+                <select name="gallery_cols" class="form-select form-select-sm">
+                    <option value="2" {% if b and b.config_json.gallery_cols == 2 %}selected{% endif %}>2 Spalten (Groß)</option>
+                    <option value="3" {% if not b or b.config_json.gallery_cols == 3 or not b.config_json.gallery_cols %}selected{% endif %}>3 Spalten (Standard)</option>
+                    <option value="4" {% if b and b.config_json.gallery_cols == 4 %}selected{% endif %}>4 Spalten (Kompakt)</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label small mb-1">Max. Werke</label>
+                <input type="number" name="limit" min="1" max="120" value="{% if b %}{{ b.config_json.limit|default:24 }}{% else %}24{% endif %}" class="form-control form-control-sm">
+            </div>
+            <div class="col-12 d-flex flex-wrap gap-3">
+                <div class="form-check mb-0">
+                    <input type="checkbox" name="show_filters" id="artShowFilt-{{ uid|default:'add' }}" class="form-check-input border-secondary" {% if not b or b.config_json.show_filters|default_if_none:True %}checked{% endif %}>
+                    <label class="form-check-label small" for="artShowFilt-{{ uid|default:'add' }}">Künstler-Filter-Pills anzeigen</label>
+                </div>
+                <div class="form-check mb-0">
+                    <input type="checkbox" name="show_entry_person" id="artShowPers-{{ uid|default:'add' }}" class="form-check-input border-secondary" {% if not b or b.config_json.show_entry_person|default_if_none:True %}checked{% endif %}>
+                    <label class="form-check-label small" for="artShowPers-{{ uid|default:'add' }}">Künstler-Name &amp; Profil-Link anzeigen</label>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
         {% if not b or b.block_type == 'faq_list' %}
         <div class="row g-2 g-md-3" {% if not b %}data-add-section="faq_list"{% endif %}>
             <div class="col-12 col-md-6">
