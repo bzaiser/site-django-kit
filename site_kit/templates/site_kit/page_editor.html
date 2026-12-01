@@ -4,148 +4,296 @@
 {% block title %}Seite: {{ page.title }}{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h4 fw-bold mb-0"><i class="bi bi-layout-text-window me-2 text-primary"></i>{{ page.title }}</h1>
-    <div class="d-flex gap-2">
-        <a href="{% if page.slug == 'news' %}{% url 'site_kit:news_list' %}{% elif page.slug == 'termine' %}{% url 'site_kit:events_list' %}{% elif page.slug == 'programm' %}{% url 'site_kit:annual_program' %}{% else %}{% url 'site_kit:page_detail' page.slug %}{% endif %}" target="_blank" class="btn btn-outline-primary btn-sm">Vorschau</a>
-        <form method="post" action="{% url 'site_kit:page_delete' page.id %}" onsubmit="return confirm('Seite „{{ page.title|escapejs }}“ wirklich löschen?');">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash3 me-1"></i>Seite löschen</button>
-        </form>
-        <a href="{% url 'site_kit:manage' %}" class="btn btn-outline-secondary btn-sm">Zurück</a>
-    </div>
-</div>
+{% if page.slug == 'news' %}{% url 'site_kit:news_list' as page_live_url %}{% elif page.slug == 'termine' %}{% url 'site_kit:events_list' as page_live_url %}{% elif page.slug == 'programm' %}{% url 'site_kit:annual_program' as page_live_url %}{% else %}{% url 'site_kit:page_detail' page.slug as page_live_url %}{% endif %}
+{% url 'site_kit:manage' as page_back_url %}
 
-{% if page.slug == 'termine' %}
-<form method="post" class="card shadow-sm mb-3">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="save_events_layout">
-    <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <span class="fw-semibold small"><i class="bi bi-calendar-event me-1 text-primary"></i>Öffentliche Termine: Standard-Darstellung</span>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <select name="events_layout" class="form-select form-select-sm w-auto">
-                <option value="row" {% if site_cfg.events_layout == 'row' or not site_cfg.events_layout %}selected{% endif %}>Zeilen</option>
-                <option value="cards" {% if site_cfg.events_layout == 'cards' %}selected{% endif %}>Karten</option>
-                <option value="stacked" {% if site_cfg.events_layout == 'stacked' %}selected{% endif %}>Stapel</option>
-            </select>
-            <select name="events_image_position" class="form-select form-select-sm w-auto">
-                <option value="left" {% if site_cfg.events_image_position == 'left' or not site_cfg.events_image_position %}selected{% endif %}>Bild links</option>
-                <option value="right" {% if site_cfg.events_image_position == 'right' %}selected{% endif %}>Bild rechts</option>
-                <option value="top" {% if site_cfg.events_image_position == 'top' %}selected{% endif %}>Bild oben</option>
-            </select>
-            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Übernehmen</button>
-        </div>
-    </div>
-</form>
-{% elif page.slug == 'programm' %}
-<form method="post" class="card shadow-sm mb-3">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="save_program_layout">
-    <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <span class="fw-semibold small"><i class="bi bi-journal-richtext me-1 text-primary"></i>Jahresprogramm: Kartenhöhe der Angebote</span>
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <select name="program_card_mode" class="form-select form-select-sm w-auto">
-                <option value="equal_max" {% if site_cfg.program_card_mode == 'equal_max' or not site_cfg.program_card_mode %}selected{% endif %}>Alle gleich hoch (am größten orientiert)</option>
-                <option value="compact_uniform" {% if site_cfg.program_card_mode == 'compact_uniform' %}selected{% endif %}>Einheitlich kompakt (+ „Mehr lesen“)</option>
-                <option value="auto" {% if site_cfg.program_card_mode == 'auto' %}selected{% endif %}>Nach Inhalt (pro Zeile gleich)</option>
-            </select>
-            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Übernehmen</button>
-        </div>
-    </div>
-</form>
-{% endif %}
+<div class="ds-cte-shell ds-cte-inspector-collapsed" data-cte-shell="1" id="sitePageCteShell">
+    {% include "design_studio/components/cte_toolbar.html" with back_url=page_back_url back_label="Seiten" status_target="#id_is_pub" is_published=page.is_published pub_label="Veröffentlicht" draft_label="Entwurf" show_card_sizes=False live_url=page_live_url %}
 
-<div class="row g-4">
-    <div class="col-lg-7">
-        <div class="card shadow-sm mb-3">
-            <div class="card-header fw-bold">Aktive Inhaltsblöcke</div>
-            <div class="card-body p-3 d-flex flex-column gap-2">
-                {% for b in blocks %}
-                <div class="border rounded-3 p-2 d-flex flex-wrap justify-content-between align-items-center gap-2 bg-body-tertiary">
-                    <div>
-                        <span class="badge text-bg-primary me-1">{{ b.get_block_type_display }}</span>
-                        <span class="badge text-bg-secondary me-1">{{ b.col_span }}/12</span>
-                        <span class="badge bg-body-secondary text-body border me-1">{{ b.style_variant }}</span>
-                        {% if b.role_filter %}<span class="badge text-bg-info me-1">Ämter / Tätigkeiten: {{ b.role_filter }}</span>{% endif %}
-                        {% if b.category_filter %}<span class="badge text-bg-info me-1">Personengruppe: {{ b.category_filter }}</span>{% endif %}
-                        <strong>{{ b.title|default:"(ohne Titel)" }}</strong>
+    <div class="ds-cte-workspace">
+        {# Zone 2: Live Click-to-Edit Page Canvas #}
+        <div class="ds-cte-canvas-col">
+            <div class="ds-cte-viewport" data-cte-viewport="1" data-device="desktop">
+                <div class="w-100">
+                    <div class="row g-4">
+                        {% for b in blocks %}
+                        <div class="{{ b.grid_col_class }}">
+                            <div class="ds-cte-block-wrap" data-cte-block-id="{{ b.id }}">
+                                {# Floating Block Action Bar (hover/active) #}
+                                <div class="ds-cte-block-bar">
+                                    <span class="badge text-bg-primary">{{ b.get_block_type_display }}</span>
+                                    <span class="badge bg-body-secondary text-body border">{{ b.col_span }}/12</span>
+                                    <form method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="move_block">
+                                        <input type="hidden" name="block_id" value="{{ b.id }}">
+                                        <input type="hidden" name="direction" value="up">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-1 border-0" title="Nach oben" {% if forloop.first %}disabled{% endif %}><i class="bi bi-arrow-up"></i></button>
+                                    </form>
+                                    <form method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="move_block">
+                                        <input type="hidden" name="block_id" value="{{ b.id }}">
+                                        <input type="hidden" name="direction" value="down">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-1 border-0" title="Nach unten" {% if forloop.last %}disabled{% endif %}><i class="bi bi-arrow-down"></i></button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1 border-0" data-bs-toggle="modal" data-bs-target="#editBlockModal-{{ b.id }}" title="Alle Block-Optionen & Layout"><i class="bi bi-sliders"></i></button>
+                                    {% if b.block_type != 'rich_html' or is_admin %}
+                                    <form method="post" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="duplicate_block">
+                                        <input type="hidden" name="block_id" value="{{ b.id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-1 border-0" title="Duplizieren"><i class="bi bi-copy"></i></button>
+                                    </form>
+                                    <form method="post" class="d-inline" onsubmit="return confirm('Block wirklich entfernen?');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete_block">
+                                        <input type="hidden" name="block_id" value="{{ b.id }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1 border-0" title="Löschen"><i class="bi bi-trash3"></i></button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+
+                                {# Inline Click-to-Edit Form for this Block #}
+                                <form method="post" class="site-cte-block-form" data-block-id="{{ b.id }}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="inline_edit_block">
+                                    <input type="hidden" name="block_id" value="{{ b.id }}">
+                                    <input type="hidden" name="media_asset_id" id="cteBlkAsset-{{ b.id }}" value="{% if b.media_asset_id %}{{ b.media_asset_id }}{% endif %}">
+                                    <input type="hidden" name="remove_image" id="cteBlkRemImg-{{ b.id }}" value="0">
+                                    <input type="hidden" name="image_aspect" id="cteBlkAspect-{{ b.id }}" value="{{ b.config_json.image_aspect|default:'landscape' }}">
+
+                                    <section class="{{ b.card_wrapper_class }}" {% if b.card_wrapper_style %}style="{{ b.card_wrapper_style }}"{% endif %}>
+                                        <div class="{% if b.block_type == 'hero' %}card-body p-4 p-md-5{% else %}{{ b.block_padding_class }}{% endif %}">
+                                            {% if b.block_type == 'hero' or b.block_type == 'text_image' %}
+                                            <div class="row g-4 align-items-center">
+                                                <div class="col-12 col-md-7 d-flex flex-column gap-2">
+                                                    <div class="ds-cte-field">
+                                                        <textarea name="title" rows="1" maxlength="180" data-cte-max="80"
+                                                                  class="ds-cte-input {% if b.block_type == 'hero' %}display-6{% else %}h4{% endif %} fw-bold mb-0"
+                                                                  placeholder="Hier Überschrift eingeben…">{{ b.title }}</textarea>
+                                                        <span class="ds-cte-counter" data-max="80"></span>
+                                                    </div>
+                                                    <div class="ds-cte-field">
+                                                        <textarea name="subtitle" rows="1" maxlength="255" data-cte-max="160"
+                                                                  class="ds-cte-input {% if b.block_type == 'hero' %}lead{% endif %} {% if b.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-0"
+                                                                  placeholder="Kurzer Untertitel / Teaser…">{{ b.subtitle }}</textarea>
+                                                        <span class="ds-cte-counter" data-max="160"></span>
+                                                    </div>
+                                                    <div class="ds-cte-field">
+                                                        <textarea name="body" rows="3" data-cte-max="800"
+                                                                  class="ds-cte-input mb-0"
+                                                                  placeholder="Textinhalt für diesen Abschnitt…">{{ b.body }}</textarea>
+                                                        <span class="ds-cte-counter" data-max="800"></span>
+                                                    </div>
+                                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                                        <div class="ds-cte-field">
+                                                            <input type="text" name="cta_label" maxlength="80" data-cte-max="32" value="{{ b.cta_label }}"
+                                                                   class="ds-cte-input btn {% if b.is_dark_surface %}btn-light{% else %}btn-primary{% endif %} btn-sm rounded-pill px-4 text-center"
+                                                                   style="width: auto; min-width: 140px;"
+                                                                   placeholder="Button-Text…">
+                                                            <span class="ds-cte-counter" data-max="32"></span>
+                                                        </div>
+                                                        <input type="text" name="cta_url" maxlength="255" value="{{ b.cta_url }}"
+                                                               class="form-control form-control-sm w-auto ds-cte-edit-only"
+                                                               style="min-width: 180px;"
+                                                               placeholder="Link-Ziel (z. B. /termine/)">
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-5">
+                                                    {% with bid=b.id|stringformat:"s" %}
+                                                    {% with tid="#cteBlkAsset-"|add:bid rfid="#cteBlkRemImg-"|add:bid aid="#cteBlkAspect-"|add:bid %}
+                                                    {% if b.block_type == 'hero' %}
+                                                    {% include "design_studio/components/cte_image_slot.html" with slot_id=bid category="hero" orientation=b.config_json.image_aspect|default:"landscape" size="lg" image_url=b.resolved_image_url image_alt=b.title target_id=tid remove_flag=rfid aspect_input=aid placeholder_label="Hero-Bild auswählen / hochladen" %}
+                                                    {% else %}
+                                                    {% include "design_studio/components/cte_image_slot.html" with slot_id=bid category="cards" orientation=b.config_json.image_aspect|default:"landscape" size="m" image_url=b.resolved_image_url image_alt=b.title target_id=tid remove_flag=rfid aspect_input=aid placeholder_label="Bild auswählen / hochladen" %}
+                                                    {% endif %}
+                                                    {% endwith %}
+                                                    {% endwith %}
+                                                </div>
+                                            </div>
+                                            {% elif b.block_type == 'rich_html' %}
+                                            <div class="d-flex flex-column gap-2" data-cte-rich-wrap="1">
+                                                <div class="ds-cte-field">
+                                                    <textarea name="title" rows="1" maxlength="180" data-cte-max="80" class="ds-cte-input h4 fw-bold mb-0" placeholder="Überschrift (optional)…">{{ b.title }}</textarea>
+                                                    <span class="ds-cte-counter" data-max="80"></span>
+                                                </div>
+                                                <div class="ds-cte-field">
+                                                    <div class="btn-toolbar gap-1 mb-1 ds-cte-rich-bar ds-cte-edit-only" role="toolbar">
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-cte-rich-cmd="bold" title="Fett"><strong>B</strong></button>
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-cte-rich-cmd="italic" title="Kursiv"><em>I</em></button>
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-cte-rich-cmd="insertUnorderedList" title="Aufzählung"><i class="bi bi-list-ul"></i></button>
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-cte-rich-cmd="createLink" title="Link"><i class="bi bi-link-45deg"></i></button>
+                                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-cte-rich-cmd="removeFormat" title="Formatierung entfernen"><i class="bi bi-eraser"></i></button>
+                                                    </div>
+                                                    <div contenteditable="true" class="ds-cte-rich-editable" data-cte-rich-target="#cteRichBody-{{ b.id }}" data-placeholder="Hier freien Inhalt schreiben…">{{ b.body|safe }}</div>
+                                                    <textarea name="body" id="cteRichBody-{{ b.id }}" class="d-none">{{ b.body }}</textarea>
+                                                </div>
+                                            </div>
+                                            {% else %}
+                                            <div class="d-flex flex-column gap-2">
+                                                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                                    <div class="flex-grow-1 min-w-0 d-flex flex-column gap-1">
+                                                        <div class="ds-cte-field">
+                                                            <textarea name="title" rows="1" maxlength="180" data-cte-max="80" class="ds-cte-input h4 fw-bold mb-0" placeholder="Abschnitts-Überschrift…">{{ b.title }}</textarea>
+                                                            <span class="ds-cte-counter" data-max="80"></span>
+                                                        </div>
+                                                        <div class="ds-cte-field">
+                                                            <textarea name="subtitle" rows="1" maxlength="255" data-cte-max="160" class="ds-cte-input small text-muted mb-0" placeholder="Untertitel (optional)…">{{ b.subtitle }}</textarea>
+                                                            <span class="ds-cte-counter" data-max="160"></span>
+                                                        </div>
+                                                    </div>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 ds-cte-edit-only" data-bs-toggle="modal" data-bs-target="#editBlockModal-{{ b.id }}">
+                                                        <i class="bi bi-sliders me-1"></i>Daten &amp; Filter
+                                                    </button>
+                                                </div>
+                                                <div class="ds-cte-field">
+                                                    <textarea name="body" rows="2" class="ds-cte-input small text-muted mb-0" placeholder="Optionaler Einleitungstext über dem dynamischen Modul…">{{ b.body }}</textarea>
+                                                </div>
+                                                <div class="rounded-3 border bg-body-tertiary p-3 text-center text-muted small">
+                                                    <i class="bi bi-grid-1x2 text-primary fs-4 d-block mb-1"></i>
+                                                    <strong>Dynamisches Modul: {{ b.get_block_type_display }}</strong>
+                                                    {% if b.role_filter %}<span class="badge text-bg-info ms-1">{{ b.role_filter }}</span>{% endif %}
+                                                    {% if b.category_filter %}<span class="badge text-bg-info ms-1">{{ b.category_filter }}</span>{% endif %}
+                                                    <div class="mt-1">Wird auf der Live-Webseite automatisch aus aktuellen Daten befüllt.</div>
+                                                </div>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </section>
+                                </form>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12">
+                            <div class="card border-2 border-dashed text-center p-5 bg-body-tertiary">
+                                <i class="bi bi-layout-text-window fs-1 text-primary opacity-75 d-block mb-2"></i>
+                                <div class="fw-semibold mb-1">Diese Seite hat noch keine Inhaltsblöcke.</div>
+                                <div class="small text-muted mb-3">Füge deinen ersten Hero-, Text-Bild- oder News-Block hinzu.</div>
+                                <div>
+                                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addBlockModal">
+                                        <i class="bi bi-plus-circle me-1"></i>Ersten Block hinzufügen
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
                     </div>
-                    <div class="d-flex align-items-center gap-1">
-                        <form method="post" class="d-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="move_block">
-                            <input type="hidden" name="block_id" value="{{ b.id }}">
-                            <input type="hidden" name="direction" value="up">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Nach oben" {% if forloop.first %}disabled{% endif %}><i class="bi bi-arrow-up"></i></button>
-                        </form>
-                        <form method="post" class="d-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="move_block">
-                            <input type="hidden" name="block_id" value="{{ b.id }}">
-                            <input type="hidden" name="direction" value="down">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Nach unten" {% if forloop.last %}disabled{% endif %}><i class="bi bi-arrow-down"></i></button>
-                        </form>
-                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-bs-toggle="modal" data-bs-target="#editBlockModal-{{ b.id }}" title="Bearbeiten"><i class="bi bi-pencil"></i></button>
-                        {% if b.block_type != 'rich_html' or is_admin %}
-                        <form method="post" class="d-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="duplicate_block">
-                            <input type="hidden" name="block_id" value="{{ b.id }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Duplizieren"><i class="bi bi-copy"></i></button>
-                        </form>
-                        <form method="post" class="d-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="delete_block">
-                            <input type="hidden" name="block_id" value="{{ b.id }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Löschen"><i class="bi bi-trash3"></i></button>
-                        </form>
-                        {% endif %}
+
+                    {# Add Block Insertion Bar (hidden in preview mode) #}
+                    <div class="text-center mt-4 ds-cte-edit-only">
+                        <button type="button" class="btn btn-outline-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addBlockModal">
+                            <i class="bi bi-plus-circle me-1"></i>Inhaltsblock hinzufügen
+                        </button>
                     </div>
                 </div>
-                {% empty %}
-                <div class="text-muted small">Noch keine Blöcke hinzugefügt.</div>
-                {% endfor %}
             </div>
         </div>
 
-        <div class="card shadow-sm">
-            <div class="card-header fw-bold">Block hinzufügen</div>
-            <div class="card-body p-3">
-                <form method="post" enctype="multipart/form-data" class="d-flex flex-column gap-2" id="addBlockForm">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="add_block">
-                    {% include "site_kit/partials/_block_form_fields.html" with uid="add" %}
-                    <button type="submit" class="btn btn-primary btn-sm rounded-pill align-self-end px-3">Block hinzufügen</button>
-                </form>
+        {# Zone 3: Collapsible Right-Hand Page Meta-Inspector #}
+        <aside class="ds-cte-inspector card shadow-sm" data-cte-inspector="1">
+            <div class="card-header py-2 px-3">
+                <span class="small fw-semibold"><i class="bi bi-sliders2 me-1"></i>{% trans "Seiteneinstellungen & SEO" %}</span>
             </div>
-        </div>
-    </div>
-
-    <div class="col-lg-5">
-        <div class="card shadow-sm">
-            <div class="card-header fw-bold">Seiteneinstellungen</div>
-            <div class="card-body p-3">
-                <form method="post" class="d-flex flex-column gap-2">
+            <div class="card-body p-3 d-flex flex-column gap-3 small">
+                <form method="post" data-cte-form="1" id="sitePageMetaForm" class="d-flex flex-column gap-2">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="save_page">
-                    <div><label class="form-label small fw-semibold mb-1">Titel</label><input type="text" name="title" class="form-control form-control-sm" value="{{ page.title }}"></div>
-                    <div><label class="form-label small fw-semibold mb-1">Meta-Beschreibung</label><input type="text" name="meta_description" class="form-control form-control-sm" value="{{ page.meta_description }}"></div>
-                    <div class="form-check"><input class="form-check-input" type="checkbox" name="is_home" id="id_is_home" {% if page.is_home %}checked{% endif %}><label class="form-check-label small" for="id_is_home">Startseite</label></div>
-                    <div class="ds-risk-public"><div class="form-check m-0"><input class="form-check-input" type="checkbox" name="is_published" id="id_is_pub" {% if page.is_published %}checked{% endif %}><label class="form-check-label small fw-semibold" for="id_is_pub"><i class="bi bi-globe2 me-1 text-warning-emphasis"></i>Veröffentlicht <span class="badge text-bg-warning ms-1">Öffentlich im Internet</span></label></div></div>
+                    <div>
+                        <label class="form-label fw-semibold mb-1">Seitentitel</label>
+                        <input type="text" name="title" class="form-control form-control-sm" value="{{ page.title }}" required>
+                    </div>
+                    <div class="ds-cte-field p-0 m-0 border-0">
+                        <label class="form-label fw-semibold mb-1">SEO Meta-Beschreibung</label>
+                        <textarea name="meta_description" rows="2" maxlength="255" data-cte-max="160" class="form-control form-control-sm ds-cte-input border p-2 rounded-2" placeholder="Kurze Beschreibung für Suchmaschinen…">{{ page.meta_description }}</textarea>
+                        <span class="ds-cte-counter" data-max="160"></span>
+                    </div>
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" name="is_home" id="id_is_home" {% if page.is_home %}checked{% endif %}>
+                        <label class="form-check-label" for="id_is_home">Als Startseite festlegen</label>
+                    </div>
+                    <div class="ds-risk-public">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="checkbox" name="is_published" id="id_is_pub" {% if page.is_published %}checked{% endif %}>
+                            <label class="form-check-label fw-semibold" for="id_is_pub"><i class="bi bi-globe2 me-1 text-warning-emphasis"></i>Veröffentlicht <span class="badge text-bg-warning ms-1">Öffentlich</span></label>
+                        </div>
+                    </div>
                     {% if page.slug == 'news' or page.slug == 'termine' or page.slug == 'programm' %}
                     <div class="alert alert-info py-2 px-3 small mb-0">
-                        <i class="bi bi-info-circle me-1"></i>System-Seite (<strong>{% if page.slug == 'news' %}/news/{% elif page.slug == 'programm' %}/programm/{% else %}/termine/{% endif %}</strong>): Steht automatisch im Menü. Alle Bausteine links erscheinen direkt auf dieser Seite.
+                        <i class="bi bi-info-circle me-1"></i>System-Seite (<strong>{% if page.slug == 'news' %}/news/{% elif page.slug == 'programm' %}/programm/{% else %}/termine/{% endif %}</strong>): Steht automatisch im Menü.
                     </div>
                     {% else %}
-                    <div class="form-check"><input class="form-check-input" type="checkbox" name="show_in_nav" id="id_show_nav" {% if page.show_in_nav %}checked{% endif %}><label class="form-check-label small" for="id_show_nav">Im öffentlichen Menü anzeigen</label></div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="show_in_nav" id="id_show_nav" {% if page.show_in_nav %}checked{% endif %}>
+                        <label class="form-check-label" for="id_show_nav">Im öffentlichen Menü anzeigen</label>
+                    </div>
                     {% endif %}
-                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 align-self-end mt-1">Speichern</button>
                 </form>
+
+                {% if page.slug == 'termine' %}
+                <form method="post" class="border-top pt-3 d-flex flex-column gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_events_layout">
+                    <div class="fw-semibold"><i class="bi bi-calendar-event me-1 text-primary"></i>Termine: Standard-Darstellung</div>
+                    <select name="events_layout" class="form-select form-select-sm">
+                        <option value="row" {% if site_cfg.events_layout == 'row' or not site_cfg.events_layout %}selected{% endif %}>Zeilen</option>
+                        <option value="cards" {% if site_cfg.events_layout == 'cards' %}selected{% endif %}>Karten</option>
+                        <option value="stacked" {% if site_cfg.events_layout == 'stacked' %}selected{% endif %}>Stapel</option>
+                    </select>
+                    <select name="events_image_position" class="form-select form-select-sm">
+                        <option value="left" {% if site_cfg.events_image_position == 'left' or not site_cfg.events_image_position %}selected{% endif %}>Bild links</option>
+                        <option value="right" {% if site_cfg.events_image_position == 'right' %}selected{% endif %}>Bild rechts</option>
+                        <option value="top" {% if site_cfg.events_image_position == 'top' %}selected{% endif %}>Bild oben</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill">Darstellung übernehmen</button>
+                </form>
+                {% elif page.slug == 'programm' %}
+                <form method="post" class="border-top pt-3 d-flex flex-column gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_program_layout">
+                    <div class="fw-semibold"><i class="bi bi-journal-richtext me-1 text-primary"></i>Jahresprogramm: Kartenhöhe</div>
+                    <select name="program_card_mode" class="form-select form-select-sm">
+                        <option value="equal_max" {% if site_cfg.program_card_mode == 'equal_max' or not site_cfg.program_card_mode %}selected{% endif %}>Alle gleich hoch</option>
+                        <option value="compact_uniform" {% if site_cfg.program_card_mode == 'compact_uniform' %}selected{% endif %}>Einheitlich kompakt (+ Mehr lesen)</option>
+                        <option value="auto" {% if site_cfg.program_card_mode == 'auto' %}selected{% endif %}>Nach Inhalt</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill">Darstellung übernehmen</button>
+                </form>
+                {% endif %}
+
+                <div class="border-top pt-3">
+                    <form method="post" action="{% url 'site_kit:page_delete' page.id %}" onsubmit="return confirm('Seite „{{ page.title|escapejs }}“ wirklich löschen?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm w-100 rounded-pill"><i class="bi bi-trash3 me-1"></i>Seite löschen</button>
+                    </form>
+                </div>
             </div>
-        </div>
+        </aside>
     </div>
 </div>
 
+{# Add Block Modal #}
+<div class="modal fade" id="addBlockModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <form method="post" enctype="multipart/form-data" class="modal-content" id="addBlockForm">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_block">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold"><i class="bi bi-plus-circle text-primary me-1"></i>Inhaltsblock hinzufügen</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body d-flex flex-column gap-2">
+                {% include "site_kit/partials/_block_form_fields.html" with uid="add" %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Abbrechen</button>
+                <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">Block hinzufügen</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{# Full Block Settings Modals (Advanced Layout, Filters, Background Image, Video) #}
 {% for b in blocks %}
 <div class="modal fade" id="editBlockModal-{{ b.id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -155,7 +303,7 @@
             <input type="hidden" name="block_id" value="{{ b.id }}">
             <input type="hidden" name="layout_fields_present" value="1">
             <div class="modal-header">
-                <h5 class="modal-title">Block bearbeiten: {{ b.get_block_type_display }}</h5>
+                <h5 class="modal-title">Block-Optionen: {{ b.get_block_type_display }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body d-flex flex-column gap-2">
@@ -175,7 +323,7 @@
                 {% endif %}
             </div>
             <div class="modal-footer">
-                <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">Speichern</button>
+                <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4">Übernehmen</button>
             </div>
         </form>
     </div>
@@ -191,6 +339,53 @@
 </datalist>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+    // Track dirty inline block forms and save them together with page settings
+    var shell = document.getElementById("sitePageCteShell");
+    var dirtyBlocks = new Set();
+    if (shell) {
+        shell.querySelectorAll(".site-cte-block-form").forEach(function (bf) {
+            var bid = bf.dataset.blockId;
+            var wrap = bf.closest(".ds-cte-block-wrap");
+            bf.addEventListener("input", function () { dirtyBlocks.add(bf); });
+            bf.addEventListener("change", function () { dirtyBlocks.add(bf); });
+            bf.addEventListener("focusin", function () {
+                shell.querySelectorAll(".ds-cte-block-wrap.ds-cte-block-active").forEach(function (w) { w.classList.remove("ds-cte-block-active"); });
+                if (wrap) wrap.classList.add("ds-cte-block-active");
+            });
+            // Mark dirty when image slot changes inside this block
+            var modalEl = document.getElementById("dsMediaPickerModal");
+            if (modalEl) {
+                modalEl.addEventListener("ds:media-selected", function (ev) {
+                    if (ev.detail && ev.detail.trigger && bf.contains(ev.detail.trigger)) {
+                        dirtyBlocks.add(bf);
+                    }
+                });
+            }
+        });
+        shell.addEventListener("ds:cte-saved", function () {
+            if (!dirtyBlocks.size) return;
+            var csrf = (shell.querySelector('input[name="csrfmiddlewaretoken"]') || {}).value || "";
+            var promises = [];
+            dirtyBlocks.forEach(function (bf) {
+                bf.querySelectorAll(".ds-cte-rich-editable").forEach(function (ed) {
+                    var tgt = ed.dataset.cteRichTarget ? bf.querySelector(ed.dataset.cteRichTarget) : null;
+                    if (tgt) tgt.value = ed.innerHTML;
+                });
+                promises.push(fetch(window.location.href, {
+                    method: "POST",
+                    headers: { "X-CSRFToken": csrf, "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
+                    credentials: "same-origin",
+                    body: new FormData(bf)
+                }));
+            });
+            Promise.all(promises).then(function () {
+                dirtyBlocks.clear();
+            }).catch(function () {
+                if (window.DSClickToEdit) window.DSClickToEdit.toast("Ein Block konnte nicht gespeichert werden.", "danger");
+            });
+        });
+    }
+
     try {
         const params = new URLSearchParams(window.location.search);
         const eb = params.get("edit_block");
@@ -204,10 +399,9 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
     } catch (e) {}
+
     const typeSel = document.getElementById("addBlockTypeSelect");
-    const wysiWrap = document.getElementById("addWysiwygWrap");
     const addBody = document.getElementById("addBlockBody");
-    const addImg = document.getElementById("addImageFields");
     const addEditor = document.getElementById("addWysiwygEditor");
 
     function syncAddType() {
@@ -219,18 +413,14 @@ document.addEventListener("DOMContentLoaded", function () {
             const types = (el.dataset.addSection || "").split(",").map(function (s) { return s.trim(); });
             const show = types.includes(bt);
             el.classList.toggle("d-none", !show);
-            el.querySelectorAll("input, select, textarea, button").forEach(function (ctrl) {
-                ctrl.disabled = !show;
-            });
+            el.querySelectorAll("input, select, textarea, button").forEach(function (ctrl) { ctrl.disabled = !show; });
         });
         form.querySelectorAll("[data-add-hide-for]").forEach(function (el) {
             const hideFor = (el.dataset.addHideFor || "").split(",").map(function (s) { return s.trim(); });
             const hide = hideFor.includes(bt);
             el.classList.toggle("d-none", hide);
             el.disabled = hide;
-            el.querySelectorAll("input, select, textarea, button").forEach(function (ctrl) {
-                ctrl.disabled = hide;
-            });
+            el.querySelectorAll("input, select, textarea, button").forEach(function (ctrl) { ctrl.disabled = hide; });
         });
     }
     if (typeSel) {
@@ -301,9 +491,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (form) {
             form.addEventListener("submit", function () {
                 if (key === "addWysiwyg" && typeSel && typeSel.value !== "rich_html") return;
-                if (!editor.classList.contains("d-none")) {
-                    ta.value = editor.innerHTML;
-                }
+                if (!editor.classList.contains("d-none")) ta.value = editor.innerHTML;
             });
         }
     });

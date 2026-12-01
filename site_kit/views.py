@@ -9,7 +9,7 @@ escape = html.escape
 from django.apps import apps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpResponse, HttpResponseForbidden
+from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -2645,7 +2645,39 @@ def page_edit_view(request, pk):
     page = get_object_or_404(PublicPage, pk=pk)
     is_admin = bool(getattr(request.user, "is_staff", False) or getattr(request.user, "is_superuser", False))
     if request.method == "POST":
+        is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest" or "application/json" in (request.headers.get("Accept") or "")
         action = request.POST.get("action") or "save_page"
+        if action == "inline_edit_block":
+            block = get_object_or_404(PageBlock, pk=request.POST.get("block_id"), page=page)
+            if "title" in request.POST:
+                block.title = (request.POST.get("title") or "").strip()[:180]
+            if "subtitle" in request.POST:
+                block.subtitle = (request.POST.get("subtitle") or "").strip()[:255]
+            if "body" in request.POST:
+                raw_body = (request.POST.get("body") or "").strip()
+                block.body = _sanitize_rich_html(raw_body) if block.block_type == "rich_html" else raw_body
+            if block.block_type != "rich_html" or is_admin:
+                if "cta_label" in request.POST:
+                    block.cta_label = (request.POST.get("cta_label") or "").strip()[:80]
+                if "cta_url" in request.POST:
+                    block.cta_url = _sanitize_safe_url(request.POST.get("cta_url") or "")[:255]
+                if "media_asset_id" in request.POST:
+                    block.media_asset = _resolve_ds_media_asset(request.POST.get("media_asset_id"))
+                if request.POST.get("remove_image") == "1":
+                    block.image = None
+                    block.image_url = ""
+                    block.media_asset = None
+                if "image_aspect" in request.POST:
+                    asp = (request.POST.get("image_aspect") or "").strip().lower()
+                    if asp in ("landscape", "portrait", "square", "auto"):
+                        cfg = dict(block.config_json or {})
+                        cfg["image_aspect"] = asp
+                        block.config_json = cfg
+            block.save()
+            if is_ajax:
+                return JsonResponse({"ok": True, "block_id": block.id, "message": "Block gespeichert."})
+            messages.success(request, "Inhaltsblock aktualisiert.")
+            return redirect("site_kit:page_edit", pk=page.id)
         if action == "save_events_layout" and page.slug == "termine":
             sc = SiteConfig.get_solo()
             el = (request.POST.get("events_layout") or "row").strip()
@@ -2818,6 +2850,8 @@ def page_edit_view(request, pk):
             page.genre = (request.POST.get("genre") or "").strip()[:40]
             page.meta_description = (request.POST.get("meta_description") or "").strip()[:255]
             page.save()
+            if is_ajax:
+                return JsonResponse({"ok": True, "pk": page.id, "message": "Seite gespeichert."})
             messages.success(request, "Seiteneinstellungen gespeichert.")
             _warn_if_reserved_nav_page(request, page)
         return redirect("site_kit:page_edit", pk=page.id)
