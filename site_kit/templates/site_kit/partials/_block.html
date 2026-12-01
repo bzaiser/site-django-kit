@@ -767,6 +767,21 @@
                         </div>
                         {% endif %}
                         {% if e.notes %}<div class="small text-muted mt-1">{{ e.notes|striptags|truncatechars:120 }}</div>{% endif %}
+                        {% if e.images.count > 0 %}
+                        <div class="d-flex flex-wrap gap-1 mt-2">
+                            {% for img in e.images.all|slice:":4" %}
+                            {% if img.resolved_url %}
+                            <img src="{{ img.resolved_url }}" class="rounded-2 object-fit-cover" style="width:40px;height:40px;cursor:pointer;" alt="{{ img.caption|default:e.title }}"
+                                 onclick="openSiteGalleryLightbox(this)"
+                                 data-gal-group="art-{{ item.block.id }}-{{ e.id }}"
+                                 data-gal-idx="{{ forloop.counter0 }}"
+                                 data-gal-src="{{ img.resolved_url }}"
+                                 data-gal-caption="{{ e.title }}{% if img.caption %} – {{ img.caption }}{% endif %}">
+                            {% endif %}
+                            {% endfor %}
+                            {% if e.images.count > 4 %}<span class="badge bg-body-secondary text-body border align-self-center small">+{{ e.images.count|add:"-4" }}</span>{% endif %}
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>

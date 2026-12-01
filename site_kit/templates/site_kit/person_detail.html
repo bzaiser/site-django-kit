@@ -104,7 +104,7 @@
         <div class="col-12 col-sm-6 col-lg-4">
             <div class="card shadow-sm h-100 mw-artwork-card">
                 {% if entry.cover_media_asset or entry.cover_image or entry.images.all %}
-                {% with aw_url=entry.cover_media_asset.url|default:entry.cover_image.url|default:entry.images.all.0.image.url %}
+                {% with aw_url=entry.cover_media_asset.url|default:entry.cover_image.url|default:entry.images.all.0.resolved_url %}
                 <div class="ratio ratio-4x3 overflow-hidden bg-body-tertiary" style="cursor: pointer;"
                      onclick="openSiteGalleryLightbox(this)"
                      data-gal-group="person-art-{{ person.id }}"
@@ -127,7 +127,7 @@
                     {% if entry.images.count > 1 %}
                     <div class="d-flex flex-wrap gap-1 mt-2">
                         {% for img in entry.images.all|slice:"1:4" %}
-                        <img src="{{ img.image.url }}" class="rounded-2 object-fit-cover" style="width:40px;height:40px;" alt="">
+                        <img src="{{ img.resolved_url }}" class="rounded-2 object-fit-cover" style="width:40px;height:40px;" alt="">
                         {% endfor %}
                         {% if entry.images.count > 4 %}<span class="badge bg-body-secondary text-body border align-self-center small">+{{ entry.images.count|add:"-4" }}</span>{% endif %}
                     </div>

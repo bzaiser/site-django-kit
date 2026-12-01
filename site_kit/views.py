@@ -807,7 +807,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                         except Exception:
                             img_url = ""
                     elif e.images.all():
-                        img_url = e.images.all()[0].image.url
+                        img_url = e.images.all()[0].resolved_url
                     if artist_name and artist_name not in seen_artists:
                         seen_artists[artist_name] = artist_person.id if artist_person else ""
                     artworks.append({
