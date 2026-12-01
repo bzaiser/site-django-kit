@@ -437,6 +437,17 @@ body {
                         <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_terms" {% if print_cfg.show_terms %}checked{% endif %}> Seite „Teilnahmebedingungen“</label>
                         <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_terms_online" {% if print_cfg.show_terms_online %}checked{% endif %}> Teilnahmebedingungen auch auf Webseite</label>
                         <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_about" {% if print_cfg.show_about %}checked{% endif %}> Rückseite „Über uns“</label>
+                        {% url 'design_studio:branding' as ds_branding_url %}
+                        {% if ds_branding_url %}
+                        <div class="ps-4 mt-1" style="font-size: 0.78rem;">
+                            <a href="{{ ds_branding_url }}" target="_blank" class="text-decoration-none">
+                                <i class="bi bi-pencil me-1"></i>Text, Presse &amp; Adresse bearbeiten &rarr;
+                            </a>
+                            {% if not branding.about_short %}
+                            <div class="text-warning-emphasis mt-1"><i class="bi bi-info-circle me-1"></i>Noch kein „Über uns“-Kurztext hinterlegt.</div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
 
