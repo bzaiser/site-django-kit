@@ -1,0 +1,25 @@
+{% comment %}Unified PageBlock header partial.
+Params:
+  placement: 'top' (edge-to-edge .card-header when header_style=='bar' and style_variant!='flat')
+             or 'body' (inline header inside block_padding_class otherwise)
+  title: heading text (optional; if empty & no subtitle/action, renders nothing)
+  subtitle: optional subtitle text
+  body_intro: optional plain intro text (linebreaksbr) shown in body below header
+  icon: Bootstrap Icons class e.g. 'bi-calendar-event' (optional)
+  action_url: optional right-side button href
+  action_label: optional right-side button label
+  item: resolved block dict (contains item.block, item.header_style)
+{% endcomment %}{% with hs=item.header_style|default:'clean' sv=item.block.style_variant|default:'card' dark=item.block.is_dark_surface %}{% if title or subtitle or action_url %}{% if placement == 'top' %}{% if hs == 'bar' and sv != 'flat' %}<div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 px-md-4{% if dark %} border-light border-opacity-25 bg-black bg-opacity-25 text-white{% endif %}">
+    <div>
+        {% if title %}<h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2">{% if icon %}<i class="bi {{ icon }} {% if dark %}text-white{% else %}text-primary{% endif %}"></i>{% endif %}<span>{{ title }}</span></h2>{% endif %}
+        {% if subtitle %}<div class="{% if dark %}opacity-75{% else %}text-muted{% endif %} small mt-1">{{ subtitle }}</div>{% endif %}
+    </div>
+    {% if action_url and action_label %}<a href="{{ action_url }}" class="btn btn-sm {% if dark %}btn-outline-light{% else %}btn-outline-primary{% endif %} rounded-pill px-3">{{ action_label }}</a>{% endif %}
+</div>{% endif %}{% else %}{% if hs != 'bar' or sv == 'flat' %}<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3{% if hs == 'divider' %} pb-2 border-bottom{% if dark %} border-light border-opacity-25{% endif %}{% endif %}">
+    <div>
+        {% if title %}<h2 class="h4 fw-bold mb-0 d-flex align-items-center gap-2">{% if icon %}<i class="bi {{ icon }} {% if dark %}text-white{% else %}text-primary{% endif %}"></i>{% endif %}<span>{{ title }}</span></h2>{% endif %}
+        {% if subtitle %}<div class="{% if dark %}opacity-75{% else %}text-muted{% endif %} small mt-1">{{ subtitle }}</div>{% endif %}
+        {% if body_intro %}<div class="small {% if dark %}opacity-75{% else %}text-muted{% endif %} mt-1 text-break">{{ body_intro|linebreaksbr }}</div>{% endif %}
+    </div>
+    {% if action_url and action_label %}<a href="{{ action_url }}" class="btn btn-sm {% if dark %}btn-outline-light{% else %}btn-outline-primary{% endif %} rounded-pill px-3">{{ action_label }}</a>{% endif %}
+</div>{% elif body_intro %}<div class="small {% if dark %}opacity-75{% else %}text-muted{% endif %} mb-3 text-break">{{ body_intro|linebreaksbr }}</div>{% endif %}{% endif %}{% endif %}{% endwith %}

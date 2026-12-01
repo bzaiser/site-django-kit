@@ -466,6 +466,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         "image_size": isz if isz in ("sm", "md", "lg", "xl", "full") else "md",
         "image_wrap": bool(cfg.get("image_wrap", False)),
         "full_footer": bool(cfg.get("full_footer", False)),
+        "header_style": (SiteConfig.get_solo().block_header_style or "clean"),
     }
 
     if block.block_type == "news_feed" and apps.is_installed("list_kit"):
@@ -2532,6 +2533,9 @@ def manage_view(request):
         pm = (request.POST.get("page_margin") or cfg.page_margin or "normal").strip()
         if pm in ("minimal", "compact", "normal", "wide"):
             cfg.page_margin = pm
+        bhs = (request.POST.get("block_header_style") or cfg.block_header_style or "clean").strip()
+        if bhs in ("clean", "divider", "bar"):
+            cfg.block_header_style = bhs
         hnm = (request.POST.get("home_nav_mode") or cfg.home_nav_mode or "icon_text").strip()
         if hnm in ("icon_text", "icon", "off"):
             cfg.home_nav_mode = hnm
@@ -2564,6 +2568,7 @@ def manage_view(request):
             "can_edit_site_config": can_edit_config,
             "container_width_choices": SiteConfig.CONTAINER_WIDTH_CHOICES,
             "page_margin_choices": SiteConfig.PAGE_MARGIN_CHOICES,
+            "block_header_style_choices": SiteConfig.BLOCK_HEADER_STYLE_CHOICES,
             "home_nav_mode_choices": SiteConfig.HOME_NAV_MODE_CHOICES,
             "program_hub_layout_choices": SiteConfig.PROGRAM_HUB_LAYOUT_CHOICES,
         },

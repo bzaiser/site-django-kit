@@ -26,6 +26,11 @@ class SiteConfig(models.Model):
         ("compact", "Kompaktliste"),
         ("carousel", "Karussell / Slider"),
     ]
+    BLOCK_HEADER_STYLE_CHOICES = [
+        ("clean", "Schlicht im Inhalt (Standard)"),
+        ("divider", "Dezent mit Trennlinie"),
+        ("bar", "Abgesetzte Kopfzeile"),
+    ]
 
     site_name = models.CharField(max_length=140, default="Mein Verein")
     tagline = models.CharField(max_length=220, blank=True, default="")
@@ -49,6 +54,7 @@ class SiteConfig(models.Model):
     events_group_by_category = models.BooleanField(default=True)
     program_card_mode = models.CharField(max_length=24, default="equal_max")
     program_hub_layout = models.CharField(max_length=24, choices=PROGRAM_HUB_LAYOUT_CHOICES, default="cards_large")
+    block_header_style = models.CharField(max_length=16, choices=BLOCK_HEADER_STYLE_CHOICES, default="clean")
     website_theme_locked = models.BooleanField(default=False)
     website_theme_json = models.JSONField(default=dict, blank=True)
 

@@ -248,7 +248,15 @@
                         </div>
                     </div>
                     <div class="row g-2">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold mb-1">Block-Überschriften (Header-Stil)</label>
+                            <select name="block_header_style" class="form-select form-select-sm">
+                                {% for bhs_k, bhs_l in block_header_style_choices %}
+                                <option value="{{ bhs_k }}" {% if site_cfg.block_header_style == bhs_k %}selected{% endif %}>{{ bhs_l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
                             <label class="form-label small fw-semibold mb-1">Home-Button im Menü</label>
                             <select name="home_nav_mode" class="form-select form-select-sm">
                                 {% for hn_k, hn_l in home_nav_mode_choices %}
@@ -256,7 +264,7 @@
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label small fw-semibold mb-1">Home-Button Text</label>
                             <input type="text" name="home_nav_label" class="form-control form-control-sm" value="{{ site_cfg.home_nav_label|default:'Start' }}" maxlength="40" placeholder="Start">
                         </div>
