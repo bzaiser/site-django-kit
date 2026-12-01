@@ -182,6 +182,8 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
     logo_shape = (nav_cfg.get("logo_shape") or "rounded").strip()
     logo_bg = (nav_cfg.get("logo_bg") or "none").strip()
     nav_padding = (nav_cfg.get("nav_padding") or "normal").strip()
+    sticky_mode = (nav_cfg.get("sticky_mode") or "smart").strip()
+    cta_style = (nav_cfg.get("cta_style") or "primary").strip()
     style_cfg = {
         "style": style if style in ("inherit", "glass", "gradient", "flat", "solid") else "inherit",
         "align": align if align in ("left", "center", "right") else "left",
@@ -194,6 +196,10 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
         "logo_shape": logo_shape if logo_shape in ("rounded", "square", "circle", "pill") else "rounded",
         "logo_bg": logo_bg if logo_bg in ("none", "light_badge", "glass_badge") else "none",
         "nav_padding": nav_padding if nav_padding in ("normal", "compact", "flush", "flush_edge") else "normal",
+        "sticky_mode": sticky_mode if sticky_mode in ("smart", "always", "off") else "smart",
+        "cta_label": str(nav_cfg.get("cta_label") or "").strip()[:40],
+        "cta_url": str(nav_cfg.get("cta_url") or "").strip()[:160],
+        "cta_style": cta_style if cta_style in ("primary", "gradient", "outline") else "primary",
     }
     return resolved, style_cfg
 
@@ -250,6 +256,8 @@ def save_web_menu_config(payload: dict) -> None:
     logo_shape = (payload.get("logo_shape") or "rounded").strip()
     logo_bg = (payload.get("logo_bg") or "none").strip()
     nav_padding = (payload.get("nav_padding") or "normal").strip()
+    sticky_mode = (payload.get("sticky_mode") or "smart").strip()
+    cta_style = (payload.get("cta_style") or "primary").strip()
     cfg.nav_config_json = {
         "style": style if style in ("inherit", "glass", "gradient", "flat", "solid") else "inherit",
         "align": align if align in ("left", "center", "right") else "left",
@@ -262,6 +270,10 @@ def save_web_menu_config(payload: dict) -> None:
         "logo_shape": logo_shape if logo_shape in ("rounded", "square", "circle", "pill") else "rounded",
         "logo_bg": logo_bg if logo_bg in ("none", "light_badge", "glass_badge") else "none",
         "nav_padding": nav_padding if nav_padding in ("normal", "compact", "flush", "flush_edge") else "normal",
+        "sticky_mode": sticky_mode if sticky_mode in ("smart", "always", "off") else "smart",
+        "cta_label": str(payload.get("cta_label") or "").strip()[:40],
+        "cta_url": str(payload.get("cta_url") or "").strip()[:160],
+        "cta_style": cta_style if cta_style in ("primary", "gradient", "outline") else "primary",
         "items": clean_items,
     }
     home_ov = clean_items.get("home")
@@ -696,6 +708,16 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["program_slug"] = (p_slug if p_slug != "__all__" else "") or ""
         data["program_layout"] = pl if pl in ("cards", "compact", "carousel") else "cards"
         data["program_has_more"] = has_more or (lim > 0)
+        eff_print = _get_program_print_config(SiteConfig.get_solo(), program_slug=data["program_slug"])
+        data["program_print_cfg"] = eff_print
+        data["program_has_terms"] = bool(
+            eff_print.get("terms_general")
+            or eff_print.get("terms_registration")
+            or eff_print.get("terms_contacts")
+            or eff_print.get("terms_bank")
+        )
+        data["program_show_terms_online"] = bool(eff_print.get("show_terms_online", True) and data["program_has_terms"])
+        data["program_auto_contacts"] = _collect_program_contacts(prog["items"])
         data["show_pdf_button"] = cfg.get("show_pdf_button", True)
         show_filters = cfg.get("show_filters", is_prog_page)
         if show_filters:
@@ -1885,6 +1907,7 @@ def annual_program_view(request, program_slug=None, force_standard=False):
 
 DEFAULT_PROGRAM_PRINT_CONFIG = {
     "layout": "magazine",        # magazine | compact | booklet | poster
+    "cover_style": "gallery",    # gallery | hero_band
     "color_scheme": "brand",     # brand | editorial | warm | bw
     "font_scale": "normal",      # compact | normal | large
     "margins": "normal",         # normal | narrow
@@ -1899,15 +1922,38 @@ DEFAULT_PROGRAM_PRINT_CONFIG = {
     "show_contact": True,
     "show_qr": True,
     "show_about": True,
+    "show_terms": True,
+    "show_terms_online": True,
     "group_by_category": True,
+    "cover_image_url": "",
+    "cover_motto": "",
     "foreword_title": "Herzlich willkommen",
     "foreword_text": "",
     "cover_subtitle": "",
+    "terms_general": "",
+    "terms_registration": "",
+    "terms_contacts": "",
+    "terms_bank": "",
     "hidden_offering_ids": [],
 }
 
 
-def _get_program_print_config(site_cfg: SiteConfig) -> dict:
+def _collect_program_contacts(items: list[dict]) -> list[dict]:
+    seen = set()
+    out = []
+    for it in items or []:
+        p = it.get("responsible_person")
+        o = it.get("offering")
+        name = (getattr(o, "responsible_name", "") or (p.full_name if p else "")).strip()
+        phone = (getattr(p, "phone", "") or "").strip() if p else ""
+        email = (getattr(p, "email", "") or "").strip() if p else ""
+        if name and name.lower() not in seen:
+            seen.add(name.lower())
+            out.append({"name": name, "phone": phone, "email": email})
+    return out
+
+
+def _get_program_print_config(site_cfg: SiteConfig, program_slug: str = "") -> dict:
     raw = getattr(site_cfg, "program_print_config_json", None)
     cfg = dict(DEFAULT_PROGRAM_PRINT_CONFIG)
     if isinstance(raw, dict):
@@ -1920,8 +1966,27 @@ def _get_program_print_config(site_cfg: SiteConfig) -> dict:
                     cfg[k] = [str(x) for x in val] if isinstance(val, list) else []
                 else:
                     cfg[k] = str(val) if val is not None else default_v
+        # Per-program override (empty strings inherit global default!)
+        slug_key = (program_slug or "").strip()
+        overrides = raw.get("program_overrides") if isinstance(raw.get("program_overrides"), dict) else {}
+        ov = overrides.get(slug_key) if slug_key and isinstance(overrides.get(slug_key), dict) else None
+        if ov:
+            for k, default_v in DEFAULT_PROGRAM_PRINT_CONFIG.items():
+                if k not in ov:
+                    continue
+                val = ov[k]
+                if isinstance(default_v, bool):
+                    cfg[k] = bool(val)
+                elif isinstance(default_v, list):
+                    cfg[k] = [str(x) for x in val] if isinstance(val, list) else []
+                else:
+                    sval = str(val) if val is not None else ""
+                    if sval.strip():
+                        cfg[k] = sval
     if cfg["layout"] not in ("magazine", "compact", "booklet", "poster"):
         cfg["layout"] = "magazine"
+    if cfg["cover_style"] not in ("gallery", "hero_band"):
+        cfg["cover_style"] = "gallery"
     if cfg["color_scheme"] not in ("brand", "editorial", "warm", "bw"):
         cfg["color_scheme"] = "brand"
     if cfg["font_scale"] not in ("compact", "normal", "large"):
@@ -1947,11 +2012,12 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
     if prog.get("not_found"):
         raise Http404()
 
-    print_cfg = _get_program_print_config(ctx["site_cfg"])
+    print_cfg = _get_program_print_config(ctx["site_cfg"], program_slug=program_slug or "")
     hidden_ids = set(str(x) for x in print_cfg.get("hidden_offering_ids", []))
 
     all_items = prog["items"]
     visible_items = [it for it in all_items if str(it["offering"].id) not in hidden_ids]
+    auto_contacts = _collect_program_contacts(all_items)
 
     # Group items by category for structured magazine layout
     grouped_map = {}
@@ -2017,6 +2083,20 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
     if year:
         studio_url = f"{studio_url}?jahr={year}"
 
+    terms_url = (
+        reverse("site_kit:program_detail_terms", kwargs={"program_slug": program_slug})
+        if program_slug
+        else reverse("site_kit:program_terms")
+    )
+
+    has_terms = bool(
+        print_cfg.get("terms_general")
+        or print_cfg.get("terms_registration")
+        or print_cfg.get("terms_contacts")
+        or print_cfg.get("terms_bank")
+        or auto_contacts
+    )
+
     ctx.update({
         "program_items": all_items if studio_mode else visible_items,
         "all_program_items": all_items,
@@ -2032,6 +2112,9 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
         "branding": branding,
         "print_cfg": print_cfg,
         "print_cfg_json": json.dumps(print_cfg, ensure_ascii=False),
+        "auto_contacts": auto_contacts,
+        "has_terms": has_terms,
+        "terms_url": terms_url,
         "studio_mode": studio_mode,
         "can_open_studio": _has_site_editor_access(request.user),
         "studio_url": studio_url,
@@ -2040,6 +2123,11 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
         "base_public_url": base_url,
     })
     return ctx
+
+
+def program_terms_view(request, program_slug=None):
+    ctx = _build_program_print_context(request, program_slug=program_slug, studio_mode=False)
+    return render(request, "site_kit/program_terms.html", ctx)
 
 
 @_editor_required
@@ -2056,22 +2144,38 @@ def program_print_studio_view(request, program_slug=None):
                 payload = json.loads(raw_str) if raw_str else {}
             except Exception:
                 payload = {}
-        merged = dict(DEFAULT_PROGRAM_PRINT_CONFIG)
+
+        save_scope = (payload.get("_save_scope") or ("program" if program_slug else "global")).strip() if isinstance(payload, dict) else "global"
+        raw_existing = dict(cfg.program_print_config_json) if isinstance(cfg.program_print_config_json, dict) else {}
+        clean_block = {}
         if isinstance(payload, dict):
             for k, default_v in DEFAULT_PROGRAM_PRINT_CONFIG.items():
                 if k in payload:
                     v = payload[k]
                     if isinstance(default_v, bool):
-                        merged[k] = bool(v)
+                        clean_block[k] = bool(v)
                     elif isinstance(default_v, list):
-                        merged[k] = [str(x) for x in v] if isinstance(v, list) else []
+                        clean_block[k] = [str(x) for x in v] if isinstance(v, list) else []
                     else:
-                        merged[k] = str(v)[:1200] if v is not None else default_v
-        cfg.program_print_config_json = merged
+                        clean_block[k] = str(v)[:3000] if v is not None else default_v
+
+        if save_scope == "program" and program_slug:
+            overrides = dict(raw_existing.get("program_overrides") or {}) if isinstance(raw_existing.get("program_overrides"), dict) else {}
+            overrides[program_slug] = clean_block
+            raw_existing["program_overrides"] = overrides
+            cfg.program_print_config_json = raw_existing
+        else:
+            existing_overrides = raw_existing.get("program_overrides") if isinstance(raw_existing.get("program_overrides"), dict) else {}
+            merged = dict(DEFAULT_PROGRAM_PRINT_CONFIG)
+            merged.update(clean_block)
+            if existing_overrides:
+                merged["program_overrides"] = existing_overrides
+            cfg.program_print_config_json = merged
+
         cfg.save(update_fields=["program_print_config_json"])
         if request.content_type and "json" in request.content_type:
-            return JsonResponse({"ok": True, "config": merged})
-        messages.success(request, "Broschüren- & Druck-Layout gespeichert.")
+            return JsonResponse({"ok": True, "scope": save_scope})
+        messages.success(request, "Broschüren- & Teilnahmebedingungen gespeichert.")
         return redirect(request.get_full_path())
 
     ctx = _build_program_print_context(request, program_slug=program_slug, studio_mode=True)

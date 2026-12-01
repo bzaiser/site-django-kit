@@ -196,6 +196,18 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
 {% endfor %}
 {% endfor %}
 
+{% if print_cfg.show_terms %}
+{% if print_cfg.terms_general or print_cfg.terms_registration or print_cfg.terms_contacts or print_cfg.terms_bank %}
+<div class="card-wrap" style="page-break-before: always;">
+    <h2 class="title" style="margin-bottom: 6px;">Teilnahmebedingungen &amp; Anmeldung</h2>
+    {% if print_cfg.terms_general %}<div class="desc">{{ print_cfg.terms_general|linebreaksbr }}</div>{% endif %}
+    {% if print_cfg.terms_contacts %}<div class="box"><strong>Anmeldung &amp; Ansprechpartner:</strong><br>{{ print_cfg.terms_contacts|linebreaksbr }}</div>{% endif %}
+    {% if print_cfg.terms_registration %}<div class="box"><strong>Anmeldungen &amp; Rücktritt:</strong><br>{{ print_cfg.terms_registration|linebreaksbr }}</div>{% endif %}
+    {% if print_cfg.terms_bank %}<div class="box"><strong>Bankverbindungen:</strong><br>{{ print_cfg.terms_bank|linebreaksbr }}</div>{% endif %}
+</div>
+{% endif %}
+{% endif %}
+
 {% if print_cfg.show_about %}
     {% if branding.about_short or branding.press_contact %}
     <div class="about-box">

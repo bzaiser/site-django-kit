@@ -82,7 +82,7 @@ body {
 }
 [data-margins="narrow"] .pb-doc { padding: 10mm 10mm 12mm; }
 
-/* Cover Page */
+/* Cover Page (Gallery & Hero Band styles) */
 .pb-cover {
     border-radius: 10px;
     overflow: hidden;
@@ -90,6 +90,33 @@ body {
     margin-bottom: 10mm;
     page-break-after: always;
     break-after: page;
+    background: #ffffff;
+}
+.pb-cover-gallery {
+    padding: 14mm 15mm 12mm;
+    display: flex; flex-direction: column; min-height: 240mm; justify-content: space-between;
+}
+[data-layout="booklet"] .pb-cover-gallery { min-height: 160mm; padding: 10mm 14mm; }
+.pb-gal-top {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding-bottom: 5mm; border-bottom: 1.5px solid var(--pb-border);
+}
+.pb-gal-motto {
+    font-style: italic; color: var(--pb-accent); font-size: 1.08em; font-weight: 500; text-align: right;
+}
+.pb-gal-center { text-align: center; padding: 8mm 0; }
+.pb-gal-title { font-size: 2.4em; font-weight: 300; letter-spacing: 0.03em; color: var(--pb-ink); margin: 0 0 6mm; }
+.pb-gal-title strong { font-weight: 700; color: var(--pb-accent); }
+.pb-gal-artwork {
+    display: inline-block; padding: 4mm; background: #ffffff;
+    border: 1px solid var(--pb-border); border-radius: 6px;
+    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.09);
+    max-width: 110mm;
+}
+.pb-gal-artwork img { max-width: 100%; max-height: 105mm; object-fit: contain; display: block; border-radius: 3px; }
+.pb-gal-bottom {
+    border-top: 1px solid var(--pb-border); padding-top: 6mm;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 10mm;
 }
 .pb-cover-hero {
     background: var(--pb-accent);
@@ -102,6 +129,31 @@ body {
     color: #111827;
     border-bottom: 3px solid #111827;
 }
+[data-cover-style="gallery"] .pb-cover-hero-wrap { display: none !important; }
+[data-cover-style="hero_band"] .pb-cover-gallery { display: none !important; }
+
+/* Terms & Registration page */
+.pb-terms-page {
+    border: 1px solid var(--pb-border);
+    border-radius: 8px;
+    padding: 9mm 11mm;
+    margin-top: 8mm;
+    background: #ffffff;
+    page-break-before: always;
+    break-before: page;
+}
+.pb-terms-page h2 {
+    font-size: 1.45em; font-weight: 700; color: var(--pb-accent);
+    margin: 0 0 5mm; padding-bottom: 2.5mm; border-bottom: 2px solid var(--pb-accent);
+}
+.pb-terms-row {
+    display: grid; grid-template-columns: 42mm 1fr; gap: 4mm 6mm;
+    padding: 3.5mm 0; border-bottom: 1px solid #e2e8f0; font-size: 0.92em;
+}
+.pb-terms-row:last-child { border-bottom: none; }
+.pb-terms-label { font-weight: 700; color: var(--pb-ink); }
+.pb-terms-val { color: var(--pb-muted); white-space: pre-line; }
+[data-show-terms="0"] .pb-terms-page { display: none !important; }
 .pb-cover-logo {
     max-height: 54px; max-width: 140px; object-fit: contain;
     background: #ffffff; padding: 5px 8px; border-radius: 8px;
@@ -264,6 +316,7 @@ body {
 <body>
 <div id="pbRoot"
      data-layout="{{ print_cfg.layout }}"
+     data-cover-style="{{ print_cfg.cover_style|default:'gallery' }}"
      data-scheme="{{ print_cfg.color_scheme }}"
      data-font="{{ print_cfg.font_scale }}"
      data-margins="{{ print_cfg.margins }}"
@@ -277,6 +330,7 @@ body {
      data-show-notes="{% if print_cfg.show_notes %}1{% else %}0{% endif %}"
      data-show-contact="{% if print_cfg.show_contact %}1{% else %}0{% endif %}"
      data-show-qr="{% if print_cfg.show_qr %}1{% else %}0{% endif %}"
+     data-show-terms="{% if print_cfg.show_terms %}1{% else %}0{% endif %}"
      data-show-about="{% if print_cfg.show_about %}1{% else %}0{% endif %}"
      data-group-cat="{% if print_cfg.group_by_category %}1{% else %}0{% endif %}">
 
@@ -379,16 +433,41 @@ body {
                         <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_instructor" {% if print_cfg.show_instructor %}checked{% endif %}> Kursleitung / Dozent</label>
                         <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_notes" {% if print_cfg.show_notes %}checked{% endif %}> „Bitte mitbringen“ &amp; Material</label>
                         <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_contact" {% if print_cfg.show_contact %}checked{% endif %}> Anmeldung &amp; Kontakt</label>
-                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_qr" {% if print_cfg.show_qr %}checked{% endif %}> QR-Codes (Deckblatt &amp; Kurse)</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_qr" {% if print_cfg.show_qr %}checked{% endif %}> QR-Code (nur in der Einleitung)</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_terms" {% if print_cfg.show_terms %}checked{% endif %}> Seite „Teilnahmebedingungen“</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_terms_online" {% if print_cfg.show_terms_online %}checked{% endif %}> Teilnahmebedingungen auch auf Webseite</label>
                         <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_about" {% if print_cfg.show_about %}checked{% endif %}> Rückseite „Über uns“</label>
                     </div>
                 </div>
 
                 <div>
                     <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-pencil-square me-1"></i>4. Deckblatt &amp; Vorwort</div>
+                    <select id="pbCoverStyle" class="form-select form-select-sm mb-2">
+                        <option value="gallery" {% if print_cfg.cover_style == 'gallery' %}selected{% endif %}>Galerie-Deckblatt (Weiß + Titel-Kunstwerk)</option>
+                        <option value="hero_band" {% if print_cfg.cover_style == 'hero_band' %}selected{% endif %}>Farbiges Kopfbalken-Deckblatt</option>
+                    </select>
+                    <input type="url" id="pbCoverImg" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_image_url }}" placeholder="Titelbild-URL (z. B. /media/…)">
+                    <input type="text" id="pbCoverMotto" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_motto }}" placeholder="Motto (z. B. Jeder Mensch ist schöpferisch)">
                     <input type="text" id="pbCoverSub" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_subtitle }}" placeholder="Untertitel (z. B. Kurse, Workshops &amp; Ausstellungen)">
                     <input type="text" id="pbForewordTitle" class="form-control form-control-sm mb-2" value="{{ print_cfg.foreword_title }}" placeholder="Vorwort-Überschrift">
-                    <textarea id="pbForewordText" rows="3" class="form-control form-control-sm" placeholder="Optionales Grußwort für das Deckblatt…">{{ print_cfg.foreword_text }}</textarea>
+                    <textarea id="pbForewordText" rows="2" class="form-control form-control-sm" placeholder="Optionales Grußwort für das Deckblatt…">{{ print_cfg.foreword_text }}</textarea>
+                </div>
+
+                <div>
+                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-file-earmark-text me-1"></i>5. Teilnahmebedingungen &amp; Bank</div>
+                    {% if program_slug %}
+                    <select id="pbSaveScope" class="form-select form-select-sm mb-2">
+                        <option value="program" selected>Speichern für: Nur „{{ program_title }}“</option>
+                        <option value="global">Speichern für: Vereins-Standard (alle Programme)</option>
+                    </select>
+                    {% endif %}
+                    <textarea id="pbTermsGeneral" rows="3" class="form-control form-control-sm mb-2" placeholder="Allgemeine Teilnahmebedingungen (Mindestteilnehmer, Ort, Versicherung, Hausordnung…)">{{ print_cfg.terms_general }}</textarea>
+                    <textarea id="pbTermsReg" rows="3" class="form-control form-control-sm mb-2" placeholder="Anmeldungen &amp; Rücktritt / Stornoregeln (z. B. 2 Wochen vor Kursbeginn…)">{{ print_cfg.terms_registration }}</textarea>
+                    <textarea id="pbTermsContacts" rows="2" class="form-control form-control-sm mb-2" placeholder="Ansprechpartner (leer = automatisch aus Kurs-Verantwortlichen)">{{ print_cfg.terms_contacts }}</textarea>
+                    <textarea id="pbTermsBank" rows="3" class="form-control form-control-sm" placeholder="Bankverbindungen (Bankname, IBAN, BIC)">{{ print_cfg.terms_bank }}</textarea>
+                    <div class="mt-1">
+                        <a href="{{ terms_url }}" target="_blank" class="small text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Öffentliche Seite „Teilnahmebedingungen“ öffnen</a>
+                    </div>
                 </div>
 
                 {% if all_program_items %}
@@ -417,34 +496,70 @@ body {
                 <article class="pb-doc">
                     {# COVER PAGE #}
                     <section class="pb-cover">
-                        <div class="pb-cover-hero">
-                            <div class="d-flex justify-content-between align-items-start gap-3">
-                                <div>
-                                    <div class="pb-cover-kicker">{{ branding.org_name|default:site_cfg.site_name }}</div>
-                                    <h1 class="pb-cover-title">{{ program_title|default:"Jahresprogramm" }}</h1>
-                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-                                        <span class="pb-cover-year">{{ active_year }}</span>
-                                        <span id="pbCoverSubPreview" class="small opacity-90">{{ print_cfg.cover_subtitle|default:branding.tagline|default:site_cfg.tagline }}</span>
+                        {# Modern Gallery Cover (default) #}
+                        <div class="pb-cover-gallery">
+                            <div class="pb-gal-top">
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="{{ branding.org_name }}" class="pb-cover-logo" style="padding:0;">{% endif %}
+                                    <span class="fw-bold small text-uppercase" style="letter-spacing:0.06em;">{{ branding.org_name|default:site_cfg.site_name }}</span>
+                                </div>
+                                <div id="pbCoverMottoPreview" class="pb-gal-motto">{{ print_cfg.cover_motto|default:branding.tagline|default:site_cfg.tagline }}</div>
+                            </div>
+                            <div class="pb-gal-center">
+                                <h1 class="pb-gal-title">{{ program_title|default:"Jahresprogramm" }} <strong>{{ active_year }}</strong></h1>
+                                <div id="pbCoverSubPreviewGal" class="small text-muted mb-3">{{ print_cfg.cover_subtitle }}</div>
+                                <div id="pbCoverArtworkWrap" class="pb-gal-artwork {% if not print_cfg.cover_image_url %}d-none{% endif %}">
+                                    <img id="pbCoverArtworkImg" src="{{ print_cfg.cover_image_url }}" alt="{{ program_title }}">
+                                </div>
+                            </div>
+                            <div class="pb-gal-bottom">
+                                <div class="pb-foreword">
+                                    <h2 id="pbForewordTitlePreviewGal">{{ print_cfg.foreword_title|default:"Herzlich willkommen" }}</h2>
+                                    <div id="pbForewordTextPreviewGal" class="small text-muted" style="white-space: pre-line;">{% if print_cfg.foreword_text %}{{ print_cfg.foreword_text }}{% elif program_description %}{{ program_description }}{% else %}Entdecken Sie unsere aktuellen Kurse, Workshops und Veranstaltungen.{% endif %}</div>
+                                    <div class="mt-2 small text-muted">
+                                        <strong>{{ branding.org_name|default:site_cfg.site_name }}</strong>
+                                        {% if branding.address %} · {{ branding.address|linebreaksbr }}{% endif %}
+                                        {% if branding.website %} · {{ branding.website }}{% endif %}
                                     </div>
                                 </div>
-                                {% if branding.logo_url %}
-                                <img src="{{ branding.logo_url }}" alt="{{ branding.org_name }}" class="pb-cover-logo">
-                                {% endif %}
-                            </div>
-                        </div>
-                        <div class="pb-cover-body">
-                            <div class="pb-foreword">
-                                <h2 id="pbForewordTitlePreview">{{ print_cfg.foreword_title|default:"Herzlich willkommen" }}</h2>
-                                <div id="pbForewordTextPreview" class="small text-muted" style="white-space: pre-line;">{% if print_cfg.foreword_text %}{{ print_cfg.foreword_text }}{% elif program_description %}{{ program_description }}{% else %}Entdecken Sie unsere aktuellen Kurse, Workshops und Veranstaltungen. Alle Termine und die direkte Online-Anmeldung finden Sie jederzeit auch auf unserer Webseite.{% endif %}</div>
-                                <div class="mt-3 small text-muted">
-                                    {% if branding.website %}<span class="me-3"><i class="bi bi-globe2 me-1"></i>{{ branding.website }}</span>{% endif %}
-                                    {% if branding.email %}<span class="me-3"><i class="bi bi-envelope me-1"></i>{{ branding.email }}</span>{% endif %}
-                                    {% if branding.phone %}<span><i class="bi bi-telephone me-1"></i>{{ branding.phone }}</span>{% endif %}
+                                <div class="pb-qr-card">
+                                    <div class="pb-qr-target" data-qr-url="{{ program_public_url }}" data-qr-size="88"></div>
+                                    <div class="pb-qr-label">Online-Programm &amp; Anmeldung</div>
                                 </div>
                             </div>
-                            <div class="pb-qr-card">
-                                <div class="pb-qr-target" data-qr-url="{{ program_public_url }}" data-qr-size="88"></div>
-                                <div class="pb-qr-label">Online-Programm &amp; Anmeldung</div>
+                        </div>
+
+                        {# Classic Colored Hero Band Cover #}
+                        <div class="pb-cover-hero-wrap">
+                            <div class="pb-cover-hero">
+                                <div class="d-flex justify-content-between align-items-start gap-3">
+                                    <div>
+                                        <div class="pb-cover-kicker">{{ branding.org_name|default:site_cfg.site_name }}</div>
+                                        <h1 class="pb-cover-title">{{ program_title|default:"Jahresprogramm" }}</h1>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                            <span class="pb-cover-year">{{ active_year }}</span>
+                                            <span id="pbCoverSubPreview" class="small opacity-90">{{ print_cfg.cover_subtitle|default:branding.tagline|default:site_cfg.tagline }}</span>
+                                        </div>
+                                    </div>
+                                    {% if branding.logo_url %}
+                                    <img src="{{ branding.logo_url }}" alt="{{ branding.org_name }}" class="pb-cover-logo">
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="pb-cover-body">
+                                <div class="pb-foreword">
+                                    <h2 id="pbForewordTitlePreview">{{ print_cfg.foreword_title|default:"Herzlich willkommen" }}</h2>
+                                    <div id="pbForewordTextPreview" class="small text-muted" style="white-space: pre-line;">{% if print_cfg.foreword_text %}{{ print_cfg.foreword_text }}{% elif program_description %}{{ program_description }}{% else %}Entdecken Sie unsere aktuellen Kurse, Workshops und Veranstaltungen. Alle Termine und die direkte Online-Anmeldung finden Sie jederzeit auch auf unserer Webseite.{% endif %}</div>
+                                    <div class="mt-3 small text-muted">
+                                        {% if branding.website %}<span class="me-3"><i class="bi bi-globe2 me-1"></i>{{ branding.website }}</span>{% endif %}
+                                        {% if branding.email %}<span class="me-3"><i class="bi bi-envelope me-1"></i>{{ branding.email }}</span>{% endif %}
+                                        {% if branding.phone %}<span><i class="bi bi-telephone me-1"></i>{{ branding.phone }}</span>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="pb-qr-card">
+                                    <div class="pb-qr-target" data-qr-url="{{ program_public_url }}" data-qr-size="88"></div>
+                                    <div class="pb-qr-label">Online-Programm &amp; Anmeldung</div>
+                                </div>
                             </div>
                         </div>
                     </section>
@@ -548,9 +663,6 @@ body {
                                             <strong>Info &amp; Anmeldung:</strong> {{ branding.email }}
                                             {% endif %}
                                         </div>
-                                        <div class="pb-mini-qr">
-                                            <div class="pb-qr-target" data-qr-url="{% if item.events %}{{ base_public_url }}{% url 'site_kit:event_detail' item.events.0.event.id %}{% else %}{{ program_public_url }}{% endif %}" data-qr-size="44"></div>
-                                        </div>
                                     </div>
                                 </div>
                                 {% endwith %}
@@ -567,10 +679,9 @@ body {
                         <thead>
                             <tr>
                                 <th style="width: 24%;">Datum / Termine</th>
-                                <th style="width: 34%;">Kurs / Veranstaltung</th>
-                                <th style="width: 18%;">Leitung &amp; Ort</th>
-                                <th style="width: 14%;">Gebühren</th>
-                                <th style="width: 10%;" class="text-end">Info</th>
+                                <th style="width: 38%;">Kurs / Veranstaltung</th>
+                                <th style="width: 22%;">Leitung &amp; Ort</th>
+                                <th style="width: 16%;">Gebühren</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -594,14 +705,39 @@ body {
                                     {% if o.fee_amount is not None %}<div>{{ o.fee_amount|floatformat:2 }} €</div>{% endif %}
                                     {% if o.fee_non_member is not None %}<div class="text-muted" style="font-size: 0.85em;">Gast: {{ o.fee_non_member|floatformat:2 }} €</div>{% endif %}
                                 </td>
-                                <td class="text-end">
-                                    <div class="pb-mini-qr d-inline-block"><div class="pb-qr-target" data-qr-url="{% if item.events %}{{ base_public_url }}{% url 'site_kit:event_detail' item.events.0.event.id %}{% else %}{{ program_public_url }}{% endif %}" data-qr-size="38"></div></div>
-                                </td>
                             </tr>
                             {% endwith %}
                             {% endfor %}
                         </tbody>
                     </table>
+
+                    {# TERMS & REGISTRATION PAGE #}
+                    <section class="pb-terms-page" id="pbTermsSection">
+                        <h2>Teilnahmebedingungen</h2>
+                        <div class="pb-terms-row" id="pbTermsGeneralRow" {% if not print_cfg.terms_general %}style="display:none;"{% endif %}>
+                            <div class="pb-terms-label">Allgemein</div>
+                            <div class="pb-terms-val" id="pbTermsGeneralPreview">{{ print_cfg.terms_general }}</div>
+                        </div>
+                        <div class="pb-terms-row" id="pbTermsContactsRow" {% if not print_cfg.terms_contacts and not auto_contacts %}style="display:none;"{% endif %}>
+                            <div class="pb-terms-label">Anmeldung &amp; Ansprechpartner</div>
+                            <div class="pb-terms-val" id="pbTermsContactsPreview">{% if print_cfg.terms_contacts %}{{ print_cfg.terms_contacts }}{% else %}{% for c in auto_contacts %}{{ c.name }}{% if c.phone %} · {{ c.phone }}{% endif %}{% if c.email %} · {{ c.email }}{% endif %}{% if not forloop.last %}
+{% endif %}{% endfor %}{% endif %}</div>
+                        </div>
+                        <div class="pb-terms-row" id="pbTermsRegRow" {% if not print_cfg.terms_registration %}style="display:none;"{% endif %}>
+                            <div class="pb-terms-label">Anmeldungen &amp; Rücktritt</div>
+                            <div class="pb-terms-val" id="pbTermsRegPreview">{{ print_cfg.terms_registration }}</div>
+                        </div>
+                        <div class="pb-terms-row" id="pbTermsBankRow" {% if not print_cfg.terms_bank %}style="display:none;"{% endif %}>
+                            <div class="pb-terms-label">Bankverbindungen</div>
+                            <div class="pb-terms-val font-monospace" id="pbTermsBankPreview">{{ print_cfg.terms_bank }}</div>
+                        </div>
+                        <div class="pb-terms-row">
+                            <div class="pb-terms-label">Kontakt</div>
+                            <div class="pb-terms-val"><strong>{{ branding.org_name|default:site_cfg.site_name }}</strong>{% if branding.address %}
+{{ branding.address }}{% endif %}{% if branding.email %}
+{{ branding.email }}{% endif %}{% if branding.website %} · {{ branding.website }}{% endif %}</div>
+                        </div>
+                    </section>
 
                     {# ABOUT / BACK SECTION #}
                     {% if branding.about_short or branding.press_contact or branding.address %}
@@ -644,6 +780,7 @@ body {
 
     function applyConfig() {
         root.dataset.layout = cfg.layout;
+        root.dataset.coverStyle = cfg.cover_style || 'gallery';
         root.dataset.scheme = cfg.color_scheme;
         root.dataset.font = cfg.font_scale;
         root.dataset.margins = cfg.margins;
@@ -657,6 +794,7 @@ body {
         root.dataset.showNotes = cfg.show_notes ? '1' : '0';
         root.dataset.showContact = cfg.show_contact ? '1' : '0';
         root.dataset.showQr = cfg.show_qr ? '1' : '0';
+        root.dataset.showTerms = cfg.show_terms ? '1' : '0';
         root.dataset.showAbout = cfg.show_about ? '1' : '0';
         root.dataset.groupCat = cfg.group_by_category ? '1' : '0';
 
@@ -706,24 +844,62 @@ body {
         });
     });
 
+    var elCoverStyle = document.getElementById('pbCoverStyle');
+    if (elCoverStyle) elCoverStyle.addEventListener('change', function () { cfg.cover_style = elCoverStyle.value; applyConfig(); });
+    var elCoverImg = document.getElementById('pbCoverImg');
+    if (elCoverImg) elCoverImg.addEventListener('input', function () {
+        cfg.cover_image_url = elCoverImg.value.trim();
+        var w = document.getElementById('pbCoverArtworkWrap');
+        var im = document.getElementById('pbCoverArtworkImg');
+        if (im) im.src = cfg.cover_image_url;
+        if (w) w.classList.toggle('d-none', !cfg.cover_image_url);
+    });
+    var elMotto = document.getElementById('pbCoverMotto');
+    if (elMotto) elMotto.addEventListener('input', function () {
+        cfg.cover_motto = elMotto.value;
+        var p = document.getElementById('pbCoverMottoPreview');
+        if (p) p.textContent = elMotto.value;
+    });
     var elSub = document.getElementById('pbCoverSub');
     if (elSub) elSub.addEventListener('input', function () {
         cfg.cover_subtitle = elSub.value;
         var p = document.getElementById('pbCoverSubPreview');
+        var pg = document.getElementById('pbCoverSubPreviewGal');
         if (p) p.textContent = elSub.value;
+        if (pg) pg.textContent = elSub.value;
     });
     var elFT = document.getElementById('pbForewordTitle');
     if (elFT) elFT.addEventListener('input', function () {
         cfg.foreword_title = elFT.value;
         var p = document.getElementById('pbForewordTitlePreview');
+        var pg = document.getElementById('pbForewordTitlePreviewGal');
         if (p) p.textContent = elFT.value || 'Herzlich willkommen';
+        if (pg) pg.textContent = elFT.value || 'Herzlich willkommen';
     });
     var elFX = document.getElementById('pbForewordText');
     if (elFX) elFX.addEventListener('input', function () {
         cfg.foreword_text = elFX.value;
         var p = document.getElementById('pbForewordTextPreview');
+        var pg = document.getElementById('pbForewordTextPreviewGal');
         if (p) p.textContent = elFX.value;
+        if (pg) pg.textContent = elFX.value;
     });
+
+    function bindTerms(inpId, key, rowId, prevId) {
+        var inp = document.getElementById(inpId);
+        if (!inp) return;
+        inp.addEventListener('input', function () {
+            cfg[key] = inp.value;
+            var r = document.getElementById(rowId);
+            var p = document.getElementById(prevId);
+            if (p) p.textContent = inp.value;
+            if (r) r.style.display = inp.value.trim() ? '' : 'none';
+        });
+    }
+    bindTerms('pbTermsGeneral', 'terms_general', 'pbTermsGeneralRow', 'pbTermsGeneralPreview');
+    bindTerms('pbTermsReg', 'terms_registration', 'pbTermsRegRow', 'pbTermsRegPreview');
+    bindTerms('pbTermsContacts', 'terms_contacts', 'pbTermsContactsRow', 'pbTermsContactsPreview');
+    bindTerms('pbTermsBank', 'terms_bank', 'pbTermsBankRow', 'pbTermsBankPreview');
 
     document.querySelectorAll('.pb-offering-cb').forEach(function (cb) {
         cb.addEventListener('change', function () {
@@ -741,11 +917,13 @@ body {
         saveBtn.addEventListener('click', function () {
             saveBtn.disabled = true;
             var csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+            var scopeEl = document.getElementById('pbSaveScope');
+            var payload = Object.assign({}, cfg, { _save_scope: scopeEl ? scopeEl.value : 'global' });
             fetch(window.location.href, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
                 credentials: 'same-origin',
-                body: JSON.stringify(cfg)
+                body: JSON.stringify(payload)
             }).then(function (r) { return r.json(); }).then(function (d) {
                 saveBtn.disabled = false;
                 if (d && d.ok) {

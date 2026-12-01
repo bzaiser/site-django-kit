@@ -577,6 +577,11 @@
                 {% if item.block.body %}<div class="small text-muted mt-1 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
             </div>
         <div class="d-flex flex-wrap gap-2">
+            {% if item.program_slug %}
+            <a href="{% url 'site_kit:program_detail_terms' item.program_slug %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3"><i class="bi bi-file-earmark-text me-1"></i>Teilnahmebedingungen</a>
+            {% else %}
+            <a href="{% url 'site_kit:program_terms' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3"><i class="bi bi-file-earmark-text me-1"></i>Teilnahmebedingungen</a>
+            {% endif %}
             {% if item.show_pdf_button|default_if_none:True %}
                 {% if item.program_slug %}
                 <a href="{% url 'site_kit:program_detail_pdf' item.program_slug %}?jahr={{ item.program_year }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3"><i class="bi bi-file-earmark-pdf me-1"></i>PDF / Broschüre</a>
