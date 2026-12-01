@@ -1,7 +1,7 @@
 {% extends "site_kit/layouts/public.html" %}
 {% load i18n design_studio_media %}
 
-{% block title %}{{ person.display_name|default:person.first_name }} {{ person.last_name }} – {{ site_cfg.site_name }}{% endblock %}
+{% block title %}{{ person.full_name }} – {{ site_cfg.site_name }}{% endblock %}
 
 {% block content %}
 <div class="{{ site_cfg.container_class|default:'container' }} py-3">
@@ -102,11 +102,12 @@
     <div class="row g-3">
         {% for entry in artwork_entries %}
         <div class="col-12 col-sm-6 col-lg-4">
-            <div class="card shadow-sm h-100 mw-artwork-card">
+            <div class="card shadow-sm h-100 mw-artwork-card"{% if entry.images.count > 0 %} data-ds-photos='[{% if entry.cover_media_asset %}{"src":"{{ entry.cover_media_asset.url|escapejs }}","thumb":"{{ entry.cover_media_asset.thumb_url|default:entry.cover_media_asset.url|escapejs }}","title":"{{ entry.title|escapejs }}","caption":"{{ entry.title|escapejs }}","notes":"{{ entry.resolved_subtitle|default:''|escapejs }}"},{% elif entry.cover_image %}{"src":"{{ entry.cover_image.url|escapejs }}","title":"{{ entry.title|escapejs }}","caption":"{{ entry.title|escapejs }}","notes":"{{ entry.resolved_subtitle|default:''|escapejs }}"},{% endif %}{% for img in entry.images.all %}{% if img.resolved_url %}{"src":"{{ img.resolved_url|escapejs }}","title":"{{ entry.title|escapejs }}","caption":"{{ entry.title|escapejs }}{% if img.caption %} – {{ img.caption|escapejs }}{% endif %}","notes":"{{ entry.resolved_subtitle|default:''|escapejs }}"}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}]'{% endif %}>
                 {% if entry.cover_media_asset or entry.cover_image or entry.images.all %}
                 {% with aw_url=entry.cover_media_asset.url|default:entry.cover_image.url|default:entry.images.all.0.resolved_url %}
                 <div class="ratio ratio-4x3 overflow-hidden bg-body-tertiary" style="cursor: pointer;"
                      onclick="openSiteGalleryLightbox(this)"
+                     data-ds-idx="0"
                      data-gal-group="person-art-{{ person.id }}"
                      data-gal-idx="{{ forloop.counter0 }}"
                      data-gal-src="{{ aw_url }}"
@@ -124,12 +125,20 @@
                     <div class="fw-semibold text-break">{{ entry.title }}</div>
                     {% if entry.resolved_subtitle %}<div class="small text-muted mt-1">{{ entry.resolved_subtitle }}</div>{% endif %}
                     {% if entry.notes %}<div class="small text-muted mt-2">{{ entry.notes|striptags|truncatechars:120 }}</div>{% endif %}
-                    {% if entry.images.count > 1 %}
+                    {% if entry.images.count > 0 %}
                     <div class="d-flex flex-wrap gap-1 mt-2">
-                        {% for img in entry.images.all|slice:"1:4" %}
-                        <img src="{{ img.resolved_url }}" class="rounded-2 object-fit-cover" style="width:40px;height:40px;" alt="">
+                        {% for img in entry.images.all|slice:":4" %}
+                        {% if img.resolved_url %}
+                        <img src="{{ img.resolved_url }}" class="rounded-2 object-fit-cover" style="width:40px;height:40px;cursor:pointer;" alt="{{ img.caption|default:entry.title }}"
+                             onclick="openSiteGalleryLightbox(this)"
+                             data-ds-idx="{% if entry.cover_media_asset or entry.cover_image %}{{ forloop.counter }}{% else %}{{ forloop.counter0 }}{% endif %}">
+                        {% endif %}
                         {% endfor %}
-                        {% if entry.images.count > 4 %}<span class="badge bg-body-secondary text-body border align-self-center small">+{{ entry.images.count|add:"-4" }}</span>{% endif %}
+                        {% if entry.images.count > 4 %}
+                        <button type="button" class="badge bg-body-secondary text-body border align-self-center small" style="cursor:pointer;"
+                                onclick="openSiteGalleryLightbox(this)"
+                                data-ds-idx="{% if entry.cover_media_asset or entry.cover_image %}5{% else %}4{% endif %}">+{{ entry.images.count|add:"-4" }}</button>
+                        {% endif %}
                     </div>
                     {% endif %}
                 </div>

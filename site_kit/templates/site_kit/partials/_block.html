@@ -302,7 +302,7 @@
                         {% endif %}
                         <div class="flex-grow-1 min-w-0">
                     {% endif %}
-                            <a href="{% url 'site_kit:person_detail' p.id %}" class="fw-bold text-decoration-none text-reset stretched-link">{{ p.display_name|default:p.first_name }} {{ p.last_name }}</a>
+                            <a href="{% url 'site_kit:person_detail' p.id %}" class="fw-bold text-decoration-none text-reset stretched-link">{{ p.full_name }}</a>
                             {% if p.job_title %}<div class="small text-primary">{{ p.job_title }}</div>{% endif %}
                             {% if p.email %}<div class="small text-muted {% if not item.block.is_compact %}mt-1{% endif %}"><i class="bi bi-envelope me-1"></i>{{ p.email }}</div>{% endif %}
                             {% if not item.block.is_compact and not item.full_footer and p.website %}<div class="small mt-1"><a href="{{ p.website }}" target="_blank" rel="noopener" class="text-decoration-none position-relative" style="z-index:2;"><i class="bi bi-globe2 me-1"></i>Webseite</a></div>{% endif %}
@@ -738,10 +738,11 @@
             {% for aw in item.artwork_items %}
             {% with e=aw.entry %}
             <div class="{% if item.artwork_cols == 2 %}col-12 col-md-6{% elif item.artwork_cols == 4 %}col-6 col-md-4 col-lg-3{% else %}col-12 col-sm-6 col-lg-4{% endif %} site-art-item" data-artist="{{ aw.artist_name }}">
-                <div class="card shadow-sm h-100 mw-artwork-card">
+                <div class="card shadow-sm h-100 mw-artwork-card"{% if e.images.count > 0 %} data-ds-photos='[{% if aw.img_url %}{"src":"{{ aw.full_img_url|default:aw.img_url|escapejs }}","thumb":"{{ aw.img_url|escapejs }}","title":"{{ e.title|escapejs }}","caption":"{{ e.title|escapejs }}{% if aw.artist_name %} – {{ aw.artist_name|escapejs }}{% endif %}","notes":"{{ e.resolved_subtitle|default:''|escapejs }}"},{% endif %}{% for img in e.images.all %}{% if img.resolved_url %}{"src":"{{ img.resolved_url|escapejs }}","title":"{{ e.title|escapejs }}","caption":"{{ e.title|escapejs }}{% if img.caption %} – {{ img.caption|escapejs }}{% endif %}","notes":"{{ e.resolved_subtitle|default:''|escapejs }}"}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}]'{% endif %}>
                     {% if aw.img_url %}
                     <div class="ratio ratio-4x3 overflow-hidden bg-body-tertiary" style="cursor: pointer;"
                          onclick="openSiteGalleryLightbox(this)"
+                         data-ds-idx="0"
                          data-gal-group="art-{{ item.block.id }}"
                          data-gal-idx="{{ forloop.counter0 }}"
                          data-gal-src="{{ aw.full_img_url|default:aw.img_url }}"
@@ -773,13 +774,18 @@
                             {% if img.resolved_url %}
                             <img src="{{ img.resolved_url }}" class="rounded-2 object-fit-cover" style="width:40px;height:40px;cursor:pointer;" alt="{{ img.caption|default:e.title }}"
                                  onclick="openSiteGalleryLightbox(this)"
+                                 data-ds-idx="{% if aw.img_url %}{{ forloop.counter }}{% else %}{{ forloop.counter0 }}{% endif %}"
                                  data-gal-group="art-{{ item.block.id }}-{{ e.id }}"
                                  data-gal-idx="{{ forloop.counter0 }}"
                                  data-gal-src="{{ img.resolved_url }}"
                                  data-gal-caption="{{ e.title }}{% if img.caption %} – {{ img.caption }}{% endif %}">
                             {% endif %}
                             {% endfor %}
-                            {% if e.images.count > 4 %}<span class="badge bg-body-secondary text-body border align-self-center small">+{{ e.images.count|add:"-4" }}</span>{% endif %}
+                            {% if e.images.count > 4 %}
+                            <button type="button" class="badge bg-body-secondary text-body border align-self-center small" style="cursor:pointer;"
+                                    onclick="openSiteGalleryLightbox(this)"
+                                    data-ds-idx="{% if aw.img_url %}5{% else %}4{% endif %}">+{{ e.images.count|add:"-4" }}</button>
+                            {% endif %}
                         </div>
                         {% endif %}
                     </div>
