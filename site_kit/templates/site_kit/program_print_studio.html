@@ -588,7 +588,7 @@ body {
                             {% for item in program_items %}
                             <div class="pb-toc-row" data-pb-offering="{{ item.offering.id }}">
                                 <span class="fw-semibold text-truncate pe-2">{{ item.offering.title }}</span>
-                                <span class="text-muted text-nowrap">{% if item.events %}{{ item.events.0.event.start_at|date:"d.m.Y" }}{% elif item.offering.category %}{{ item.offering.category.name }}{% endif %}</span>
+                                <span class="text-muted text-nowrap">{% if item.events %}{{ item.events.0.event.start_at|date:"d.m.Y" }}{% else %}Termin folgt{% endif %}</span>
                             </div>
                             {% endfor %}
                         </div>
