@@ -744,7 +744,7 @@
                          onclick="openSiteGalleryLightbox(this)"
                          data-gal-group="art-{{ item.block.id }}"
                          data-gal-idx="{{ forloop.counter0 }}"
-                         data-gal-src="{{ aw.img_url }}"
+                         data-gal-src="{{ aw.full_img_url|default:aw.img_url }}"
                          data-gal-caption="{{ e.title }}{% if aw.artist_name %} – {{ aw.artist_name }}{% endif %}"
                          data-gal-notes="{{ e.resolved_subtitle|default:'' }}">
                         {% if e.cover_media_asset %}

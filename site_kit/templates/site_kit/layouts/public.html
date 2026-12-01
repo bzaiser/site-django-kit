@@ -340,6 +340,7 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
         </div>
     </div>
 </footer>
+{% include "design_studio/components/lightbox_modal.html" %}
 <div class="modal fade" id="siteGalleryLightbox" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content bg-dark text-white border-0 rounded-4 overflow-hidden">
@@ -407,6 +408,10 @@ window.loadPrivacyVideo = function (btn) {
         }
     }
     window.openSiteGalleryLightbox = function (el) {
+        if (window.DSLightbox) {
+            window.DSLightbox.openFromTrigger(el);
+            return;
+        }
         var grp = el.getAttribute('data-gal-group');
         var nodes = document.querySelectorAll('[data-gal-group="' + grp + '"]');
         list = Array.from(nodes).map(function (n) {

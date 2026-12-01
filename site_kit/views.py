@@ -799,15 +799,19 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                         else (owner.get_full_name() or owner.username if owner else "")
                     )
                     img_url = ""
+                    full_img_url = ""
                     if e.cover_media_asset_id and e.cover_media_asset:
                         img_url = e.cover_media_asset.get_variant("md").get("url") or e.cover_media_asset.url
+                        full_img_url = e.cover_media_asset.url or img_url
                     elif e.cover_image:
                         try:
                             img_url = e.cover_image.url
+                            full_img_url = img_url
                         except Exception:
                             img_url = ""
                     elif e.images.all():
                         img_url = e.images.all()[0].resolved_url
+                        full_img_url = img_url
                     if artist_name and artist_name not in seen_artists:
                         seen_artists[artist_name] = artist_person.id if artist_person else ""
                     artworks.append({
@@ -815,6 +819,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                         "artist_name": artist_name,
                         "artist_person": artist_person,
                         "img_url": img_url,
+                        "full_img_url": full_img_url,
                     })
                 artists = [{"name": k, "person_id": v} for k, v in sorted(seen_artists.items())]
             except Exception:
