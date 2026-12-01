@@ -4,14 +4,17 @@
 {% block title %}{% trans "Webseite verwalten" %}{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
         <h1 class="h3 fw-bold mb-1"><i class="bi bi-globe me-2 text-primary"></i>{% trans "Öffentliche Webseite" %}</h1>
-        <p class="text-muted small mb-0">{% trans "Seiten-Bausteine, Impressum, Datenschutz und öffentliche Navigation pflegen." %}</p>
+        <p class="text-muted small mb-0">{% trans "Seiten-Bausteine, Programme, Termine, Impressum, Datenschutz und Navigation zentral pflegen." %}</p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         <a href="{% url 'site_kit:cockpit' %}" class="btn btn-primary btn-sm rounded-pill px-3">
             <i class="bi bi-pencil-square me-1"></i>{% trans "Redaktions-Cockpit" %}
+        </a>
+        <a href="{% url 'design_studio:studio' %}#dsWebMenuAccordion" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-list-ul me-1"></i>{% trans "Webmenü-Studio" %}
         </a>
         <a href="{% url 'site_kit:home' %}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3">
             <i class="bi bi-box-arrow-up-right me-1"></i>{% trans "Webseite öffnen" %}
@@ -19,54 +22,93 @@
     </div>
 </div>
 
-<div class="row g-4 align-items-start">
-    <div class="col-lg-6">
+<ul class="nav folder-tabs-bar mb-0" id="siteManageTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="tab-pages-btn" data-bs-toggle="tab" data-bs-target="#pane-pages" type="button" role="tab" aria-controls="pane-pages" aria-selected="true">
+            <i class="bi bi-file-earmark-richtext me-1"></i>{% trans "Seiten" %}
+            <span class="badge bg-body-secondary text-body border ms-1">{{ pages|length }}</span>
+        </button>
+    </li>
+    {% if program_card_mode_choices %}
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-programs-btn" data-bs-toggle="tab" data-bs-target="#pane-programs" type="button" role="tab" aria-controls="pane-programs" aria-selected="false">
+            <i class="bi bi-journals me-1"></i>{% trans "Programme & Angebote" %}
+            <span class="badge bg-body-secondary text-body border ms-1">{{ programs|length }}</span>
+        </button>
+    </li>
+    {% endif %}
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-feeds-btn" data-bs-toggle="tab" data-bs-target="#pane-feeds" type="button" role="tab" aria-controls="pane-feeds" aria-selected="false">
+            <i class="bi bi-calendar-event me-1"></i>{% trans "Termine & News" %}
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-settings-btn" data-bs-toggle="tab" data-bs-target="#pane-settings" type="button" role="tab" aria-controls="pane-settings" aria-selected="false">
+            <i class="bi bi-sliders me-1"></i>{% trans "Einstellungen & Rechtliches" %}
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content ds-tab-panel p-3 p-md-4" id="siteManageTabContent">
+
+    {# TAB 1: SEITEN #}
+    <div class="tab-pane fade show active" id="pane-pages" role="tabpanel" aria-labelledby="tab-pages-btn">
         <div class="card shadow-sm">
-            <div class="card-header fw-bold"><i class="bi bi-file-earmark-richtext me-1"></i> {% trans "Seiten" %}</div>
-            <div class="card-body p-0 d-flex flex-column">
-                <form method="post" action="{% url 'site_kit:page_create' %}" class="d-flex gap-2 p-3 border-bottom">
+            <div class="card-header fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-file-earmark-richtext me-1"></i> {% trans "Alle Seiten" %}</span>
+                <form method="post" action="{% url 'site_kit:page_create' %}" class="d-flex gap-2">
                     {% csrf_token %}
-                    <input type="text" name="title" class="form-control form-control-sm" placeholder="Neue Seite (z.B. Über uns)" required>
+                    <input type="text" name="title" class="form-control form-control-sm" style="min-width: 220px;" placeholder="Neue Seite (z. B. Über uns)" required>
                     <input type="hidden" name="is_published" value="on">
                     <input type="hidden" name="show_in_nav" value="on">
-                    <button type="submit" class="btn btn-primary btn-sm flex-shrink-0">Anlegen</button>
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 flex-shrink-0"><i class="bi bi-plus-lg me-1"></i>Anlegen</button>
                 </form>
-                <div class="list-group list-group-flush flex-grow-1">
-                    {% for p in pages %}
-                    <div class="list-group-item d-flex justify-content-between align-items-center px-3 py-2">
-                        <div>
-                            <div class="fw-semibold">{{ p.title }} {% if p.is_home %}<span class="badge text-bg-primary">Start</span>{% endif %}</div>
-                            <div class="small text-muted">{% if p.slug == 'news' %}/news/{% elif p.slug == 'termine' %}/termine/{% elif p.slug == 'programm' %}/programm/{% elif p.slug|slice:":9" == 'programm-' %}/programm/{{ p.slug|slice:"9:" }}/{% else %}/seite/{{ p.slug }}/{% endif %}</div>
-                        </div>
-                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                            <a href="{% url 'site_kit:page_edit' p.id %}" class="btn btn-sm btn-outline-primary">Blöcke bearbeiten</a>
-                            <form method="post" action="{% url 'site_kit:page_delete' p.id %}" onsubmit="return confirm('Seite „{{ p.title|escapejs }}“ wirklich löschen?');">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Seite löschen"><i class="bi bi-trash3"></i></button>
-                            </form>
-                        </div>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for p in pages %}
+                <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2">
+                    <div>
+                        <div class="fw-semibold">{{ p.title }} {% if p.is_home %}<span class="badge text-bg-primary ms-1">Start</span>{% endif %}</div>
+                        <div class="small text-muted font-monospace">{% if p.slug == 'news' %}/news/{% elif p.slug == 'termine' %}/termine/{% elif p.slug == 'programm' %}/programm/{% elif p.slug|slice:":9" == 'programm-' %}/programm/{{ p.slug|slice:"9:" }}/{% else %}/seite/{{ p.slug }}/{% endif %}</div>
                     </div>
-                    {% endfor %}
-                </div>
-                <div class="border-top p-3">
-                    <div class="d-flex flex-wrap gap-2">
-                        <a href="/calendar/offerings/" class="btn btn-sm btn-outline-primary rounded-pill px-3"><i class="bi bi-collection me-1"></i>Angebote &amp; Reihenfolge</a>
-                        <a href="{% url 'design_studio:studio' %}#dsWebMenuAccordion" class="btn btn-sm btn-outline-primary rounded-pill px-3"><i class="bi bi-list-ul me-1"></i>Webmenü im Menü-Studio gestalten &rarr;</a>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <a href="{% url 'site_kit:page_edit' p.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                            <i class="bi bi-grid-1x2 me-1"></i>Blöcke bearbeiten
+                        </a>
+                        <form method="post" action="{% url 'site_kit:page_delete' p.id %}" onsubmit="return confirm('Seite „{{ p.title|escapejs }}“ wirklich löschen?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Seite löschen"><i class="bi bi-trash3"></i></button>
+                        </form>
                     </div>
                 </div>
+                {% empty %}
+                <div class="p-3 text-muted small">Noch keine Seiten vorhanden.</div>
+                {% endfor %}
             </div>
         </div>
-        {% if program_card_mode_choices %}
-        <div class="card shadow-sm mt-3">
-            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+    </div>
+
+    {# TAB 2: PROGRAMME & ANGEBOTE (VOLLE BREITE) #}
+    {% if program_card_mode_choices %}
+    <div class="tab-pane fade" id="pane-programs" role="tabpanel" aria-labelledby="tab-programs-btn">
+        <div class="card shadow-sm mb-3">
+            <div class="card-header fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span><i class="bi bi-journals me-1"></i> Angebote &amp; Programme (auf der Webseite)</span>
-                <span class="badge bg-body-secondary text-body border">Hub: /programm/</span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a href="/calendar/offerings/" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                        <i class="bi bi-collection me-1"></i>Angebots-Vorlagen &amp; Reihenfolge
+                    </a>
+                    <a href="{% url 'site_kit:program_print_studio' %}" class="btn btn-sm btn-primary rounded-pill px-3">
+                        <i class="bi bi-printer me-1"></i>Druck-Studio / PDF-Builder
+                    </a>
+                    <span class="badge bg-body-secondary text-body border">Hub: /programm/</span>
+                </div>
             </div>
             <div class="card-body p-3">
                 <form method="post" action="{% url 'site_kit:program_manage' %}" class="row g-2 align-items-end mb-3 pb-3 border-bottom">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="set_hub_layout">
-                    <div class="col-md-8">
+                    <div class="col-md-8 col-lg-9">
                         <label class="form-label small fw-semibold mb-1">Darstellung der Übersichtsseite (/programm/)</label>
                         <select name="program_hub_layout" class="form-select form-select-sm">
                             {% for hl_k, hl_l in program_hub_layout_choices %}
@@ -74,12 +116,12 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="col-md-4 text-end">
+                    <div class="col-md-4 col-lg-3 text-end">
                         <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3 w-100">Darstellung speichern</button>
                     </div>
                 </form>
 
-                <form method="post" action="{% url 'site_kit:program_manage' %}" class="row g-2 align-items-end mb-3 pb-3 border-bottom">
+                <form method="post" action="{% url 'site_kit:program_manage' %}" class="row g-2 align-items-end mb-4 pb-3 border-bottom">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="create">
                     <div class="col-md-4">
@@ -98,197 +140,256 @@
                         <label class="form-label small fw-semibold mb-1">Reihenfolge</label>
                         <input type="number" name="position" value="10" class="form-control form-control-sm">
                     </div>
-                    <div class="col-md-3 small">
-                        <div class="form-check">
-                            <input type="checkbox" name="is_featured" id="newProgFeat" class="form-check-input">
-                            <label class="form-check-label fw-semibold" for="newProgFeat">Oben hervorheben</label>
-                        </div>
-                        <div class="form-check">
-                            <input type="checkbox" name="show_in_nav" id="newProgNav" class="form-check-input" checked>
-                            <label class="form-check-label" for="newProgNav">Im Untermenü</label>
-                        </div>
-                        <div class="form-check">
-                            <input type="checkbox" name="is_public" id="newProgPub" class="form-check-input" checked>
-                            <label class="form-check-label" for="newProgPub">Öffentlich</label>
-                        </div>
+                    <div class="col-md-3 small d-flex flex-wrap gap-3 align-items-center pb-1">
+                        <label class="form-check-label fw-semibold"><input type="checkbox" name="is_featured" id="newProgFeat" class="form-check-input me-1">Oben hervorheben</label>
+                        <label class="form-check-label"><input type="checkbox" name="show_in_nav" id="newProgNav" class="form-check-input me-1" checked>Im Untermenü</label>
+                        <label class="form-check-label"><input type="checkbox" name="is_public" id="newProgPub" class="form-check-input me-1" checked>Öffentlich</label>
                     </div>
                     <div class="col-md-9">
                         <input type="text" name="description" class="form-control form-control-sm" placeholder="Kurzbeschreibung für die Programm-Kopfzeile (optional)">
                     </div>
                     <div class="col-md-3 text-end">
-                        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 w-100"><i class="bi bi-plus-lg me-1"></i>Anlegen</button>
+                        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 w-100"><i class="bi bi-plus-lg me-1"></i>Programm anlegen</button>
                     </div>
                 </form>
 
+                <div class="d-flex flex-column gap-3">
                 {% for prog in programs %}
-                <div class="border rounded p-2 mb-2">
+                <div class="border rounded-3 p-3 bg-body-tertiary bg-opacity-50">
                     <form method="post" action="{% url 'site_kit:program_manage' %}" class="row g-2 align-items-center">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="update">
                         <input type="hidden" name="program_id" value="{{ prog.id }}">
-                        <div class="col-md-4">
+                        <div class="col-lg-4">
+                            <label class="form-label small text-muted mb-1">Titel &amp; URL</label>
                             <input type="text" name="title" value="{{ prog.title }}" class="form-control form-control-sm fw-semibold" required>
                             <div class="input-group input-group-sm mt-1">
-                                <span class="input-group-text py-0 px-1 small text-muted">/programm/</span>
-                                <input type="text" name="slug" value="{{ prog.slug }}" class="form-control form-control-sm py-0" placeholder="url-slug" title="URL-Slug (leer lassen zum automatischen Erzeugen aus Titel)">
+                                <span class="input-group-text py-0 px-2 small text-muted">/programm/</span>
+                                <input type="text" name="slug" value="{{ prog.slug }}" class="form-control form-control-sm py-0" placeholder="url-slug" title="URL-Slug">
                                 <a href="{% url 'site_kit:program_detail' prog.slug %}" target="_blank" class="btn btn-outline-secondary py-0 px-2" title="Öffnen"><i class="bi bi-box-arrow-up-right"></i></a>
                             </div>
                         </div>
-                        <div class="col-md-2">
+                        <div class="col-md-4 col-lg-2">
+                            <label class="form-label small text-muted mb-1">Detail-Karten</label>
                             <select name="card_mode" class="form-select form-select-sm" title="Detail-Karten">
                                 {% for cm_k, cm_l in program_card_mode_choices %}
                                 <option value="{{ cm_k }}" {% if prog.card_mode == cm_k %}selected{% endif %}>{{ cm_l }}</option>
                                 {% endfor %}
                             </select>
                         </div>
-                        <div class="col-md-1">
+                        <div class="col-md-2 col-lg-1">
+                            <label class="form-label small text-muted mb-1">Pos.</label>
                             <input type="number" name="position" value="{{ prog.position }}" class="form-control form-control-sm" title="Reihenfolge">
                         </div>
-                        <div class="col-md-3 small">
+                        <div class="col-md-6 col-lg-3 small pt-lg-3">
                             <label class="form-check-label d-block fw-semibold"><input type="checkbox" name="is_featured" class="form-check-input me-1" {% if prog.is_featured %}checked{% endif %}>Oben hervorheben</label>
                             <label class="form-check-label d-block"><input type="checkbox" name="show_in_nav" class="form-check-input me-1" {% if prog.show_in_nav %}checked{% endif %}>Im Untermenü</label>
                             <label class="form-check-label d-block"><input type="checkbox" name="is_public" class="form-check-input me-1" {% if prog.is_public %}checked{% endif %}>Öffentlich</label>
                         </div>
-                        <div class="col-md-2 text-end">
-                            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-2" title="Speichern"><i class="bi bi-check-lg"></i></button>
+                        <div class="col-lg-2 d-flex flex-wrap justify-content-lg-end gap-1 pt-lg-3">
+                            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3" title="Speichern"><i class="bi bi-check-lg me-1"></i>Speichern</button>
                             <a href="{% url 'site_kit:program_blocks_edit' prog.id %}" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Blöcke bearbeiten"><i class="bi bi-grid-1x2"></i></a>
+                            <a href="{% url 'site_kit:program_detail_print_studio' prog.slug %}" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Druck-Studio / PDF"><i class="bi bi-printer"></i></a>
                         </div>
-                        <div class="col-md-12">
+                        <div class="col-12">
                             <input type="text" name="description" value="{{ prog.description }}" class="form-control form-control-sm" placeholder="Kurzbeschreibung (optional)">
                         </div>
                     </form>
-                    <form method="post" action="{% url 'site_kit:program_manage' %}" class="text-end mt-1" onsubmit="return confirm('Programm „{{ prog.title|escapejs }}“ wirklich löschen? Zugeordnete Angebote bleiben im Standard-Programm.');">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="delete">
-                        <input type="hidden" name="program_id" value="{{ prog.id }}">
-                        <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none"><i class="bi bi-trash3 me-1"></i>Löschen</button>
-                    </form>
+                    <div class="text-end mt-1">
+                        <form method="post" action="{% url 'site_kit:program_manage' %}" class="d-inline" onsubmit="return confirm('Programm „{{ prog.title|escapejs }}“ wirklich löschen? Zugeordnete Angebote bleiben im Standard-Programm.');">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="program_id" value="{{ prog.id }}">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none"><i class="bi bi-trash3 me-1"></i>Löschen</button>
+                        </form>
+                    </div>
                 </div>
                 {% empty %}
                 <div class="text-muted small">Noch keine weiteren Programme angelegt. Alle Angebote ohne Zuweisung erscheinen unter <code>/programm/</code>.</div>
                 {% endfor %}
+                </div>
             </div>
         </div>
-        {% endif %}
-        <div class="card shadow-sm mt-3">
-            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-calendar-event me-1"></i> Terminseite (/termine/) gestalten</span>
-                <a href="{% url 'site_kit:events_list' %}" target="_blank" class="small text-decoration-none">Öffnen <i class="bi bi-box-arrow-up-right"></i></a>
+    </div>
+    {% endif %}
+
+    {# TAB 3: TERMINE & NEWS #}
+    <div class="tab-pane fade" id="pane-feeds" role="tabpanel" aria-labelledby="tab-feeds-btn">
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-calendar-event me-1"></i> Terminseite (/termine/) gestalten</span>
+                        <a href="{% url 'site_kit:events_list' %}" target="_blank" class="small text-decoration-none">Öffnen <i class="bi bi-box-arrow-up-right"></i></a>
+                    </div>
+                    <div class="card-body p-3">
+                        <form method="post" class="row g-2 align-items-end">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="save_events_settings">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Darstellung</label>
+                                <select name="events_layout" class="form-select form-select-sm">
+                                    <option value="row" {% if site_cfg.events_layout == 'row' or not site_cfg.events_layout %}selected{% endif %}>Zeilen (kompakt)</option>
+                                    <option value="cards" {% if site_cfg.events_layout == 'cards' %}selected{% endif %}>Karten (Grid)</option>
+                                    <option value="stacked" {% if site_cfg.events_layout == 'stacked' %}selected{% endif %}>Stapel (breit)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1">Bilder</label>
+                                <select name="events_image_position" class="form-select form-select-sm">
+                                    <option value="left" {% if site_cfg.events_image_position == 'left' or not site_cfg.events_image_position %}selected{% endif %}>Links</option>
+                                    <option value="right" {% if site_cfg.events_image_position == 'right' %}selected{% endif %}>Rechts</option>
+                                    <option value="top" {% if site_cfg.events_image_position == 'top' %}selected{% endif %}>Oben</option>
+                                    <option value="none" {% if site_cfg.events_image_position == 'none' %}selected{% endif %}>Keine Bilder (ausblenden)</option>
+                                </select>
+                            </div>
+                            <div class="col-12 small mt-2">
+                                <label class="form-check-label d-block"><input type="checkbox" name="events_show_description" class="form-check-input me-1" {% if site_cfg.events_show_description %}checked{% endif %}>Kurzbeschreibung direkt in Terminliste anzeigen</label>
+                                <label class="form-check-label d-block"><input type="checkbox" name="events_group_by_category" class="form-check-input me-1" {% if site_cfg.events_group_by_category %}checked{% endif %}>Nach Kalender-Kategorie gruppieren</label>
+                            </div>
+                            <div class="col-12 d-flex justify-content-between align-items-center mt-3">
+                                <a href="{% url 'site_kit:system_page_edit' 'termine' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-grid-1x2 me-1"></i>Blöcke oberhalb bearbeiten</a>
+                                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Speichern</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </div>
-            <div class="card-body p-3">
-                <form method="post" class="row g-2 align-items-end">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="save_events_settings">
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold mb-1">Darstellung</label>
-                        <select name="events_layout" class="form-select form-select-sm">
-                            <option value="row" {% if site_cfg.events_layout == 'row' or not site_cfg.events_layout %}selected{% endif %}>Zeilen (kompakt)</option>
-                            <option value="cards" {% if site_cfg.events_layout == 'cards' %}selected{% endif %}>Karten (Grid)</option>
-                            <option value="stacked" {% if site_cfg.events_layout == 'stacked' %}selected{% endif %}>Stapel (breit)</option>
-                        </select>
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-newspaper me-1"></i> Newsseite (/news/) &amp; Archiv</span>
+                        <a href="{% url 'site_kit:news_list' %}" target="_blank" class="small text-decoration-none">Öffnen <i class="bi bi-box-arrow-up-right"></i></a>
                     </div>
-                    <div class="col-md-6">
-                        <label class="form-label small fw-semibold mb-1">Bilder</label>
-                        <select name="events_image_position" class="form-select form-select-sm">
-                            <option value="left" {% if site_cfg.events_image_position == 'left' or not site_cfg.events_image_position %}selected{% endif %}>Links</option>
-                            <option value="right" {% if site_cfg.events_image_position == 'right' %}selected{% endif %}>Rechts</option>
-                            <option value="top" {% if site_cfg.events_image_position == 'top' %}selected{% endif %}>Oben</option>
-                            <option value="none" {% if site_cfg.events_image_position == 'none' %}selected{% endif %}>Keine Bilder (ausblenden)</option>
-                        </select>
+                    <div class="card-body p-3 d-flex flex-column justify-content-between gap-3">
+                        <p class="small text-muted mb-0">
+                            Verwalten Sie Blöcke oberhalb der News-Liste oder öffnen Sie direkt das Redaktions-Cockpit zum Schreiben und Archivieren von Beiträgen.
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'site_kit:system_page_edit' 'news' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-grid-1x2 me-1"></i>Blöcke oberhalb bearbeiten</a>
+                            <a href="{% url 'site_kit:cockpit' %}" class="btn btn-sm btn-outline-primary rounded-pill px-3"><i class="bi bi-pencil-square me-1"></i>Redaktions-Cockpit</a>
+                        </div>
                     </div>
-                    <div class="col-12 small">
-                        <label class="form-check-label d-block"><input type="checkbox" name="events_show_description" class="form-check-input me-1" {% if site_cfg.events_show_description %}checked{% endif %}>Kurzbeschreibung direkt in Terminliste anzeigen</label>
-                        <label class="form-check-label d-block"><input type="checkbox" name="events_group_by_category" class="form-check-input me-1" {% if site_cfg.events_group_by_category %}checked{% endif %}>Nach Kalender-Kategorie gruppieren</label>
-                    </div>
-                    <div class="col-12 d-flex justify-content-between align-items-center mt-2">
-                        <a href="{% url 'site_kit:system_page_edit' 'termine' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-grid-1x2 me-1"></i>Blöcke oberhalb bearbeiten</a>
-                        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Speichern</button>
-                    </div>
-                </form>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-header fw-bold"><i class="bi bi-sliders me-1"></i> {% trans "Webseiten-Einstellungen" %}</div>
-            <div class="card-body p-3">
-                {% if can_edit_site_config %}
-                <form method="post" enctype="multipart/form-data" class="d-flex flex-column gap-2">
-                    {% csrf_token %}
-                    <div><label class="form-label small fw-semibold mb-1">Seitenname</label><input type="text" name="site_name" class="form-control form-control-sm" value="{{ site_cfg.site_name }}"></div>
-                    <div><label class="form-label small fw-semibold mb-1">Untertitel / Tagline</label><input type="text" name="tagline" class="form-control form-control-sm" value="{{ site_cfg.tagline }}"></div>
-                    <div class="row g-2">
-                        <div class="col-md-6">
-                            <label class="form-label small fw-semibold mb-1">Logo hochladen</label>
-                            <input type="file" name="logo" accept="image/*" class="form-control form-control-sm">
-                            {% if site_cfg.resolved_logo_url %}
-                            <div class="d-flex align-items-center gap-2 mt-1">
-                                <img src="{{ site_cfg.resolved_logo_url }}" alt="Logo" height="24" class="rounded">
-                                <label class="form-check-label small"><input type="checkbox" name="remove_logo" value="1" class="form-check-input me-1">Logo entfernen</label>
+    {# TAB 4: EINSTELLUNGEN & RECHTLICHES #}
+    <div class="tab-pane fade" id="pane-settings" role="tabpanel" aria-labelledby="tab-settings-btn">
+        {% if can_edit_site_config %}
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header fw-bold"><i class="bi bi-sliders me-1"></i> {% trans "Allgemein, Layout & Menü" %}</div>
+                        <div class="card-body p-3 d-flex flex-column gap-2">
+                            <div><label class="form-label small fw-semibold mb-1">Seitenname</label><input type="text" name="site_name" class="form-control form-control-sm" value="{{ site_cfg.site_name }}"></div>
+                            <div><label class="form-label small fw-semibold mb-1">Untertitel / Tagline</label><input type="text" name="tagline" class="form-control form-control-sm" value="{{ site_cfg.tagline }}"></div>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold mb-1">Logo hochladen</label>
+                                    <input type="file" name="logo" accept="image/*" class="form-control form-control-sm">
+                                    {% if site_cfg.resolved_logo_url %}
+                                    <div class="d-flex align-items-center gap-2 mt-1">
+                                        <img src="{{ site_cfg.resolved_logo_url }}" alt="Logo" height="24" class="rounded">
+                                        <label class="form-check-label small"><input type="checkbox" name="remove_logo" value="1" class="form-check-input me-1">Logo entfernen</label>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold mb-1">Breite (Desktop)</label>
+                                    <select name="container_width" class="form-select form-select-sm">
+                                        {% for cw_k, cw_l in container_width_choices %}
+                                        <option value="{{ cw_k }}" {% if site_cfg.container_width == cw_k %}selected{% endif %}>{{ cw_l }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small fw-semibold mb-1">Außenrand</label>
+                                    <select name="page_margin" class="form-select form-select-sm" title="Am Smartphone wird automatisch ein minimaler Rand verwendet.">
+                                        {% for pm_k, pm_l in page_margin_choices %}
+                                        <option value="{{ pm_k }}" {% if site_cfg.page_margin == pm_k %}selected{% endif %}>{{ pm_l }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
                             </div>
-                            {% endif %}
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label small fw-semibold mb-1">Seitenbreite (Desktop)</label>
-                            <select name="container_width" class="form-select form-select-sm">
-                                {% for cw_k, cw_l in container_width_choices %}
-                                <option value="{{ cw_k }}" {% if site_cfg.container_width == cw_k %}selected{% endif %}>{{ cw_l }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label small fw-semibold mb-1">Außenrand (Desktop)</label>
-                            <select name="page_margin" class="form-select form-select-sm" title="Am Smartphone wird automatisch ein minimaler Rand verwendet.">
-                                {% for pm_k, pm_l in page_margin_choices %}
-                                <option value="{{ pm_k }}" {% if site_cfg.page_margin == pm_k %}selected{% endif %}>{{ pm_l }}</option>
-                                {% endfor %}
-                            </select>
-                            <div class="form-text" style="font-size:0.7rem;">Smartphone immer minimal</div>
-                        </div>
-                    </div>
-                    <div class="row g-2">
-                        <div class="col-md-4">
-                            <label class="form-label small fw-semibold mb-1">Block-Überschriften (Header-Stil)</label>
-                            <select name="block_header_style" class="form-select form-select-sm">
-                                {% for bhs_k, bhs_l in block_header_style_choices %}
-                                <option value="{{ bhs_k }}" {% if site_cfg.block_header_style == bhs_k %}selected{% endif %}>{{ bhs_l }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small fw-semibold mb-1">Home-Button im Menü</label>
-                            <select name="home_nav_mode" class="form-select form-select-sm">
-                                {% for hn_k, hn_l in home_nav_mode_choices %}
-                                <option value="{{ hn_k }}" {% if site_cfg.home_nav_mode == hn_k %}selected{% endif %}>{{ hn_l }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <label class="form-label small fw-semibold mb-1">Home-Button Text</label>
-                            <input type="text" name="home_nav_label" class="form-control form-control-sm" value="{{ site_cfg.home_nav_label|default:'Start' }}" maxlength="40" placeholder="Start">
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold mb-1">Block-Header</label>
+                                    <select name="block_header_style" class="form-select form-select-sm">
+                                        {% for bhs_k, bhs_l in block_header_style_choices %}
+                                        <option value="{{ bhs_k }}" {% if site_cfg.block_header_style == bhs_k %}selected{% endif %}>{{ bhs_l }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold mb-1">Home-Button</label>
+                                    <select name="home_nav_mode" class="form-select form-select-sm">
+                                        {% for hn_k, hn_l in home_nav_mode_choices %}
+                                        <option value="{{ hn_k }}" {% if site_cfg.home_nav_mode == hn_k %}selected{% endif %}>{{ hn_l }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-semibold mb-1">Home-Text</label>
+                                    <input type="text" name="home_nav_label" class="form-control form-control-sm" value="{{ site_cfg.home_nav_label|default:'Start' }}" maxlength="40" placeholder="Start">
+                                </div>
+                            </div>
+                            <div><label class="form-label small fw-semibold mb-1">Kontakt-E-Mail</label><input type="email" name="contact_email" class="form-control form-control-sm" value="{{ site_cfg.contact_email }}"></div>
+                            <div><label class="form-label small fw-semibold mb-1">Footer-Text</label><input type="text" name="footer_text" class="form-control form-control-sm" value="{{ site_cfg.footer_text }}"></div>
                         </div>
                     </div>
-                    <div><label class="form-label small fw-semibold mb-1">Kontakt-E-Mail</label><input type="email" name="contact_email" class="form-control form-control-sm" value="{{ site_cfg.contact_email }}"></div>
-                    <div><label class="form-label small fw-semibold mb-1">Footer-Text</label><input type="text" name="footer_text" class="form-control form-control-sm" value="{{ site_cfg.footer_text }}"></div>
-                    <div><label class="form-label small fw-semibold mb-1">Impressum</label><textarea name="imprint_text" rows="4" class="form-control form-control-sm">{{ site_cfg.imprint_text }}</textarea></div>
-                    <div>
-                        <label class="form-label small fw-semibold mb-1">Datenschutz</label>
-                        <textarea name="privacy_text" rows="4" class="form-control form-control-sm">{{ site_cfg.privacy_text }}</textarea>
-                        <div class="form-text" style="font-size:0.72rem;">Dynamische Platzhalter (aktualisieren sich automatisch bei Vorstands-/Adressänderung): <code>{% templatetag openvariable %} vereinsname {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_name {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_liste {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} adresse {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} telefon {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} email {% templatetag closevariable %}</code></div>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center mt-1 gap-2">
-                        <button type="submit" name="action" value="reset_legal_defaults" formnovalidate onclick="return confirm('Vorhandene Texte für Impressum & Datenschutz wirklich mit den dynamischen Standard-Vorlagen überschreiben?');" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Standard-Vorlagen laden</button>
-                        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3">Speichern</button>
-                    </div>
-                </form>
-                {% else %}
-                <div class="alert alert-light border small mb-0">
-                    Globale Seiteneinstellungen (Seitenname, Impressum, Datenschutz) können nur von der Leitung oder Administratoren geändert werden. Seiten, Blöcke, News und Termine können Sie frei bearbeiten.
                 </div>
-                {% endif %}
+                <div class="col-lg-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header fw-bold"><i class="bi bi-shield-check me-1"></i> {% trans "Impressum & Datenschutz" %}</div>
+                        <div class="card-body p-3 d-flex flex-column gap-2">
+                            <div><label class="form-label small fw-semibold mb-1">Impressum</label><textarea name="imprint_text" rows="5" class="form-control form-control-sm">{{ site_cfg.imprint_text }}</textarea></div>
+                            <div>
+                                <label class="form-label small fw-semibold mb-1">Datenschutz</label>
+                                <textarea name="privacy_text" rows="5" class="form-control form-control-sm">{{ site_cfg.privacy_text }}</textarea>
+                                <div class="form-text" style="font-size:0.72rem;">Platzhalter: <code>{% templatetag openvariable %} vereinsname {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_name {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_liste {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} adresse {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} telefon {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} email {% templatetag closevariable %}</code></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-auto pt-2 gap-2">
+                                <button type="submit" name="action" value="reset_legal_defaults" formnovalidate onclick="return confirm('Vorhandene Texte für Impressum & Datenschutz wirklich mit den dynamischen Standard-Vorlagen überschreiben?');" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Standard-Vorlagen laden</button>
+                                <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold"><i class="bi bi-save me-1"></i>Speichern</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
+        </form>
+        {% else %}
+        <div class="alert alert-light border small mb-0">
+            Globale Seiteneinstellungen (Seitenname, Impressum, Datenschutz) können nur von der Leitung oder Administratoren geändert werden. Seiten, Blöcke, News und Termine können Sie frei bearbeiten.
         </div>
+        {% endif %}
     </div>
+
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('#siteManageTabs button[data-bs-toggle="tab"]').forEach(function (btn) {
+        btn.addEventListener('shown.bs.tab', function (ev) {
+            var m = (ev.target.id || '').match(/^tab-(.+)-btn$/);
+            if (m && window.history && window.history.replaceState) {
+                var url = new URL(window.location.href);
+                if (m[1] === 'pages') url.searchParams.delete('tab');
+                else url.searchParams.set('tab', m[1]);
+                window.history.replaceState(null, '', url.toString());
+            }
+        });
+    });
+    var tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab) {
+        var btn = document.getElementById('tab-' + tab + '-btn');
+        if (btn && window.bootstrap && bootstrap.Tab) {
+            bootstrap.Tab.getOrCreateInstance(btn).show();
+        }
+    }
+});
+</script>
 {% endblock %}
