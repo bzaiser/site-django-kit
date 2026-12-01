@@ -454,8 +454,8 @@
 {% endif %}
 
 {# === GRUPPE 4: SPEZIFISCHE ANGABEN === #}
-{% if not b or b.block_type == 'people_grid' or b.block_type == 'news_feed' or b.block_type == 'collection_list' or b.block_type == 'upcoming_events' or b.block_type == 'annual_program' or b.block_type == 'public_form' or b.block_type == 'quick_links' or b.block_type == 'photo_gallery' or b.block_type == 'downloads' or b.block_type == 'faq_list' %}
-<div class="card border shadow-none" {% if not b %}data-add-section="people_grid,news_feed,collection_list,upcoming_events,annual_program,public_form,quick_links,photo_gallery,downloads,faq_list"{% endif %}>
+{% if not b or b.block_type == 'people_grid' or b.block_type == 'news_feed' or b.block_type == 'collection_list' or b.block_type == 'upcoming_events' or b.block_type == 'annual_program' or b.block_type == 'public_form' or b.block_type == 'quick_links' or b.block_type == 'photo_gallery' or b.block_type == 'artwork_gallery' or b.block_type == 'downloads' or b.block_type == 'faq_list' %}
+<div class="card border shadow-none" {% if not b %}data-add-section="people_grid,news_feed,collection_list,upcoming_events,annual_program,public_form,quick_links,photo_gallery,artwork_gallery,downloads,faq_list"{% endif %}>
     <div class="card-header py-2 px-3 bg-body-tertiary fw-semibold small d-flex align-items-center gap-2">
         <i class="bi bi-sliders text-primary"></i>
         <span>4. Spezifische Angaben</span>

@@ -740,6 +740,72 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["linked_event"] = linked_event
         data["linked_person"] = linked_person
 
+    elif block.block_type == "artwork_gallery":
+        artworks = []
+        artists = []
+        if apps.is_installed("list_kit"):
+            try:
+                from list_kit.models import Entry as ListEntry
+                limit = max(1, min(120, int(cfg.get("limit") or 48)))
+                qs = (
+                    ListEntry.objects.filter(
+                        collection__template__slug="meine-werke-tpl",
+                        visibility="public",
+                    )
+                    .select_related("collection__owner", "cover_media_asset")
+                    .prefetch_related("images")
+                    .order_by("-is_pinned", "position", "-created_at")[:limit]
+                )
+                person_by_uid = {}
+                person_by_email = {}
+                if apps.is_installed("domain_kit"):
+                    try:
+                        from domain_kit.models import Person
+                        for p in Person.objects.filter(is_public=True):
+                            if getattr(p, "user_id", None):
+                                person_by_uid[p.user_id] = p
+                            if p.email:
+                                person_by_email[p.email.lower()] = p
+                    except Exception:
+                        pass
+                seen_artists = {}
+                for e in qs:
+                    owner = getattr(e.collection, "owner", None)
+                    artist_person = None
+                    if owner:
+                        artist_person = person_by_uid.get(owner.id)
+                        if not artist_person and owner.email:
+                            artist_person = person_by_email.get(owner.email.lower())
+                    artist_name = (
+                        artist_person.full_name
+                        if artist_person
+                        else (owner.get_full_name() or owner.username if owner else "")
+                    )
+                    img_url = ""
+                    if e.cover_media_asset_id and e.cover_media_asset:
+                        img_url = e.cover_media_asset.get_variant("md").get("url") or e.cover_media_asset.url
+                    elif e.cover_image:
+                        try:
+                            img_url = e.cover_image.url
+                        except Exception:
+                            img_url = ""
+                    elif e.images.all():
+                        img_url = e.images.all()[0].image.url
+                    if artist_name and artist_name not in seen_artists:
+                        seen_artists[artist_name] = artist_person.id if artist_person else ""
+                    artworks.append({
+                        "entry": e,
+                        "artist_name": artist_name,
+                        "artist_person": artist_person,
+                        "img_url": img_url,
+                    })
+                artists = [{"name": k, "person_id": v} for k, v in sorted(seen_artists.items())]
+            except Exception:
+                artworks = []
+                artists = []
+        data["artwork_items"] = artworks
+        data["artwork_artists"] = artists
+
     elif block.block_type == "video":
         v_url = block.resolved_video_url
         provider, embed_url = _parse_video_embed(v_url)
@@ -1385,14 +1451,14 @@ def person_detail_view(request, pk):
     if apps.is_installed("list_kit"):
         try:
             from list_kit.models import Collection as ListCollection, Entry as ListEntry
-            mw_slug = None
-            # Verknüpfung über User: Person hat möglicherweise einen verknüpften User
             linked_user = None
             try:
                 from django.contrib.auth import get_user_model
                 User = get_user_model()
-                # Suche User mit gleicher E-Mail wie Person
-                if person_obj.email:
+                uid = getattr(person_obj, "user_id", None)
+                if uid:
+                    linked_user = User.objects.filter(pk=uid).first()
+                if not linked_user and person_obj.email:
                     linked_user = User.objects.filter(email=person_obj.email).first()
             except Exception:
                 pass
@@ -1404,7 +1470,7 @@ def person_detail_view(request, pk):
                         ListEntry.objects.filter(
                             collection=col,
                             visibility="public",
-                        ).prefetch_related("images").order_by("position", "-created_at")
+                        ).select_related("cover_media_asset").prefetch_related("images").order_by("position", "-created_at")
                     )
         except Exception:
             pass

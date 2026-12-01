@@ -129,6 +129,7 @@ class PageBlock(models.Model):
         ("program_hub", "Programme-Übersicht / Hub (cal_kit)"),
         ("annual_program", "Jahresprogramm / Angebotskatalog (cal_kit)"),
         ("photo_gallery", "Bildergalerie / Impressionen (list_kit)"),
+        ("artwork_gallery", "Mitglieder-Werke / Künstler-Galerie (list_kit)"),
         ("video", "Video (Upload / YouTube / Vimeo)"),
         ("stats_bar", "Kennzahlen-Leiste"),
         ("rich_html", "HTML / WYSIWYG (Admin-Layout)"),
