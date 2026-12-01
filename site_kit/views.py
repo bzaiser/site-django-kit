@@ -183,6 +183,7 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
     logo_bg = (nav_cfg.get("logo_bg") or "none").strip()
     nav_padding = (nav_cfg.get("nav_padding") or "normal").strip()
     sticky_mode = (nav_cfg.get("sticky_mode") or "smart").strip()
+    user_style = (nav_cfg.get("user_style") or "split").strip()
     cta_style = (nav_cfg.get("cta_style") or "primary").strip()
     style_cfg = {
         "style": style if style in ("inherit", "glass", "gradient", "flat", "solid") else "inherit",
@@ -197,6 +198,7 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
         "logo_bg": logo_bg if logo_bg in ("none", "light_badge", "glass_badge") else "none",
         "nav_padding": nav_padding if nav_padding in ("normal", "compact", "flush", "flush_edge") else "normal",
         "sticky_mode": sticky_mode if sticky_mode in ("smart", "always", "off") else "smart",
+        "user_style": user_style if user_style in ("split", "avatar") else "split",
         "cta_label": str(nav_cfg.get("cta_label") or "").strip()[:40],
         "cta_url": str(nav_cfg.get("cta_url") or "").strip()[:160],
         "cta_style": cta_style if cta_style in ("primary", "gradient", "outline") else "primary",
@@ -257,6 +259,7 @@ def save_web_menu_config(payload: dict) -> None:
     logo_bg = (payload.get("logo_bg") or "none").strip()
     nav_padding = (payload.get("nav_padding") or "normal").strip()
     sticky_mode = (payload.get("sticky_mode") or "smart").strip()
+    user_style = (payload.get("user_style") or "split").strip()
     cta_style = (payload.get("cta_style") or "primary").strip()
     cfg.nav_config_json = {
         "style": style if style in ("inherit", "glass", "gradient", "flat", "solid") else "inherit",
@@ -271,6 +274,7 @@ def save_web_menu_config(payload: dict) -> None:
         "logo_bg": logo_bg if logo_bg in ("none", "light_badge", "glass_badge") else "none",
         "nav_padding": nav_padding if nav_padding in ("normal", "compact", "flush", "flush_edge") else "normal",
         "sticky_mode": sticky_mode if sticky_mode in ("smart", "always", "off") else "smart",
+        "user_style": user_style if user_style in ("split", "avatar") else "split",
         "cta_label": str(payload.get("cta_label") or "").strip()[:40],
         "cta_url": str(payload.get("cta_url") or "").strip()[:160],
         "cta_style": cta_style if cta_style in ("primary", "gradient", "outline") else "primary",
