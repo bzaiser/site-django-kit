@@ -1,4 +1,5 @@
 {% extends "site_kit/layouts/public.html" %}
+{% load design_studio_media %}
 
 {% block title %}{{ entry.title }} – {{ site_cfg.site_name }}{% endblock %}
 
@@ -40,12 +41,16 @@
                 {% endif %}
             {% endif %}
             {% endwith %}
-            {% if entry.collection.template.use_cover_image and entry.cover_image %}
+            {% if entry.collection.template.use_cover_image and entry.cover_media_asset or entry.collection.template.use_cover_image and entry.cover_image %}
             {% with ccfg=entry.collection.template.ui_style_json.cover_image %}
             <div class="d-flex flex-column flex-md-row gap-4 mb-4 {% if ccfg.position == 'right' %}flex-md-row-reverse{% elif ccfg.position == 'top' %}flex-md-column{% elif ccfg.position == 'bottom' %}flex-md-column-reverse{% endif %}">
-                <img src="{{ entry.cover_image.url }}" alt="{{ entry.title }}"
+                {% if entry.cover_media_asset %}
+                {% ds_picture entry.cover_media_asset category="cards" size="lg" alt=entry.title css_class="object-fit-cover shadow-sm flex-shrink-0 rounded-4 img-fluid" style="max-width: 420px; height: auto;" %}
+                {% else %}
+                <img src="{{ entry.cover_image.url }}" alt="{{ entry.title }}" loading="lazy" decoding="async"
                      class="object-fit-cover shadow-sm flex-shrink-0 {% if ccfg.shape == 'circle' %}rounded-circle{% elif ccfg.shape == 'square' %}rounded-0{% else %}rounded-4{% endif %}"
                      style="{% if ccfg.position == 'top' or ccfg.position == 'bottom' %}width:100%;max-height:{% if ccfg.size == 'sm' %}280px{% elif ccfg.size == 'lg' %}520px{% else %}400px{% endif %};{% else %}width:100%;max-width:{% if ccfg.size == 'sm' %}200px{% elif ccfg.size == 'lg' %}380px{% else %}280px{% endif %};{% endif %}{% if ccfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif ccfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif ccfg.aspect == 'square' or ccfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
+                {% endif %}
                 <div class="flex-grow-1 min-w-0 text-break">{{ rendered_body|safe }}</div>
             </div>
             {% endwith %}

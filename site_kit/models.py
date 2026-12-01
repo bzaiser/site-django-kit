@@ -150,7 +150,21 @@ class PageBlock(models.Model):
     body = models.TextField(blank=True, default="")
     image = models.FileField(upload_to="site_kit/blocks/%Y/%m/", blank=True, null=True)
     image_url = models.URLField(blank=True, default="")
+    media_asset = models.ForeignKey(
+        "design_studio.MediaAsset",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
     bg_image = models.FileField(upload_to="site_kit/block_bg/%Y/%m/", blank=True, null=True)
+    bg_media_asset = models.ForeignKey(
+        "design_studio.MediaAsset",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
     video_file = models.FileField(upload_to="site_kit/videos/%Y/%m/", blank=True, null=True)
     cta_label = models.CharField(max_length=80, blank=True, default="")
     cta_url = models.CharField(max_length=255, blank=True, default="")
@@ -166,6 +180,12 @@ class PageBlock(models.Model):
 
     @property
     def resolved_image_url(self) -> str:
+        if self.media_asset_id:
+            try:
+                if self.media_asset and self.media_asset.url:
+                    return self.media_asset.url
+            except Exception:
+                pass
         if self.image:
             try:
                 return self.image.url
@@ -195,6 +215,12 @@ class PageBlock(models.Model):
 
     @property
     def resolved_bg_image_url(self) -> str:
+        if self.bg_media_asset_id:
+            try:
+                if self.bg_media_asset and self.bg_media_asset.url:
+                    return self.bg_media_asset.url
+            except Exception:
+                pass
         if self.bg_image:
             try:
                 return self.bg_image.url

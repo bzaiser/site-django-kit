@@ -2272,7 +2272,7 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["collection_category"] = (request.POST.get("collection_category") or "").strip()[:60]
     if "image_size" in request.POST:
         isz = (request.POST.get("image_size") or "md").strip()
-        cfg["image_size"] = isz if isz in ("sm", "md", "lg", "xl", "full") else "md"
+        cfg["image_size"] = isz if isz in ("xs", "s", "sm", "m", "md", "l", "lg", "xl", "full") else "md"
     if "image_options_present" in request.POST or "news_options_present" in request.POST or "people_layout_present" in request.POST:
         cfg["image_wrap"] = request.POST.get("image_wrap") == "on"
         cfg["full_footer"] = request.POST.get("full_footer") == "on"
@@ -2615,11 +2615,25 @@ def page_delete_view(request, pk):
     return redirect("site_kit:manage")
 
 
+def _resolve_ds_media_asset(raw_id: str | None):
+    val = (raw_id or "").strip()
+    if not val:
+        return None
+    try:
+        from design_studio.models import MediaAsset
+        return MediaAsset.objects.filter(pk=val).first()
+    except Exception:
+        return None
+
+
 def _apply_block_bg_image(request, block: PageBlock) -> None:
+    if "bg_media_asset_id" in request.POST:
+        block.bg_media_asset = _resolve_ds_media_asset(request.POST.get("bg_media_asset_id"))
     if request.FILES.get("bg_image"):
         block.bg_image = request.FILES["bg_image"]
     elif request.POST.get("remove_bg_image") == "1":
         block.bg_image = None
+        block.bg_media_asset = None
         if isinstance(block.config_json, dict) and block.config_json.get("bg_image_url"):
             cfg = dict(block.config_json)
             cfg["bg_image_url"] = ""
@@ -2666,7 +2680,9 @@ def page_edit_view(request, pk):
                     body=raw_body,
                     image=request.FILES.get("image"),
                     image_url=(request.POST.get("image_url") or "").strip()[:200],
+                    media_asset=_resolve_ds_media_asset(request.POST.get("media_asset_id")),
                     bg_image=request.FILES.get("bg_image"),
+                    bg_media_asset=_resolve_ds_media_asset(request.POST.get("bg_media_asset_id")),
                     video_file=request.FILES.get("video_file"),
                     cta_label=(request.POST.get("cta_label") or "").strip()[:80],
                     cta_url=_sanitize_safe_url(request.POST.get("cta_url") or "")[:255],
@@ -2686,10 +2702,13 @@ def page_edit_view(request, pk):
                     block.config_json = _parse_block_layout_config(request, block.config_json)
                     if "image_url" in request.POST:
                         block.image_url = (request.POST.get("image_url") or "").strip()[:200]
+                    if "media_asset_id" in request.POST:
+                        block.media_asset = _resolve_ds_media_asset(request.POST.get("media_asset_id"))
                     if request.FILES.get("image"):
                         block.image = request.FILES["image"]
                     elif request.POST.get("remove_image") == "1":
                         block.image = None
+                        block.media_asset = None
                     _apply_block_bg_image(request, block)
                 else:
                     # Redakteure können bei Admin-HTML-Blöcken nur Text/Inhalt ändern, nicht Layout/Struktur
@@ -2700,11 +2719,14 @@ def page_edit_view(request, pk):
                 block.config_json = _parse_block_layout_config(request, block.config_json)
                 if "image_url" in request.POST:
                     block.image_url = (request.POST.get("image_url") or "").strip()[:200]
+                if "media_asset_id" in request.POST:
+                    block.media_asset = _resolve_ds_media_asset(request.POST.get("media_asset_id"))
                 if request.FILES.get("image"):
                     block.image = request.FILES["image"]
                 elif request.POST.get("remove_image") == "1":
                     block.image = None
                     block.image_url = ""
+                    block.media_asset = None
                 _apply_block_bg_image(request, block)
                 if request.FILES.get("video_file"):
                     block.video_file = request.FILES["video_file"]

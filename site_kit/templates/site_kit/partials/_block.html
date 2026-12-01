@@ -1,4 +1,4 @@
-{% load i18n %}{% if item.block.block_type == 'hero' %}
+{% load i18n design_studio_media %}{% if item.block.block_type == 'hero' %}
 {% with ip=item.image_pos_norm|default:'middle-right' %}
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{% if item.block.style_variant == 'flat' %}{% elif item.block.block_padding == 'normal' and not item.block.is_compact %}card-body p-4 p-md-5{% else %}{{ item.block.block_padding_class }}{% endif %}">
@@ -13,7 +13,13 @@
             </div>
             {% if item.block.resolved_image_url %}
             <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}col-lg-5{% else %}col-12{% endif %} {% if ip == 'top-left' or ip == 'bottom-left' %}text-start{% elif ip == 'top-right' or ip == 'bottom-right' %}text-end{% else %}text-center{% endif %}">
-                <img src="{{ item.block.resolved_image_url }}" alt="{{ item.block.title }}" class="img-fluid {{ item.block.image_shape_class }}" style="{% if item.image_size == 'sm' %}max-width:140px;{% elif item.image_size == 'lg' %}max-width:360px;{% elif item.image_size == 'xl' %}max-width:480px;{% elif item.image_size == 'full' %}width:100%;{% endif %}{{ item.block.image_aspect_style }}">
+                {% with hero_cls="img-fluid "|add:item.block.image_shape_class %}
+                {% if item.block.media_asset %}
+                {% ds_picture item.block.media_asset category="hero" alt=item.block.title css_class=hero_cls style=item.block.image_aspect_style %}
+                {% else %}
+                {% ds_picture item.block.resolved_image_url category="hero" alt=item.block.title css_class=hero_cls style=item.block.image_aspect_style %}
+                {% endif %}
+                {% endwith %}
             </div>
             {% endif %}
         </div>
@@ -27,9 +33,13 @@
     <div class="{{ item.block.block_padding_class }}">
         {% if item.image_wrap and item.block.resolved_image_url and 'left' in ip or item.image_wrap and item.block.resolved_image_url and 'right' in ip %}
         <div class="clearfix">
-            <img src="{{ item.block.resolved_image_url }}" alt="{{ item.block.title }}"
+            {% if item.block.media_asset %}
+            {% ds_picture item.block.media_asset category="cards" size=item.image_size alt=item.block.title css_class="img-fluid "|add:item.block.image_shape_class|add:" mb-3" style=item.block.image_aspect_style %}
+            {% else %}
+            <img src="{{ item.block.resolved_image_url }}" alt="{{ item.block.title }}" loading="lazy" decoding="async"
                  class="img-fluid {{ item.block.image_shape_class }} {% if 'left' in ip %}float-md-start me-md-4{% else %}float-md-end ms-md-4{% endif %} mb-3"
                  style="{% if item.image_size == 'sm' %}max-width:140px;{% elif item.image_size == 'lg' %}max-width:320px;{% elif item.image_size == 'xl' %}max-width:420px;{% elif item.image_size == 'full' %}max-width:100%;{% else %}max-width:220px;{% endif %}{{ item.block.image_aspect_style }}">
+            {% endif %}
             {% if item.block.title %}<h2 class="h4 fw-bold mb-2">{{ item.block.title }}</h2>{% endif %}
             {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-2">{{ item.block.subtitle }}</div>{% endif %}
             {% if item.block.body %}<div class="text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
@@ -49,8 +59,13 @@
             </div>
             {% if item.block.resolved_image_url %}
             <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}col-md-5{% else %}col-12{% endif %} {% if 'left' in ip %}text-start{% elif 'right' in ip %}text-end{% else %}text-center{% endif %}">
-                <img src="{{ item.block.resolved_image_url }}" alt="{{ item.block.title }}" class="img-fluid {{ item.block.image_shape_class }}"
-                     style="{% if item.image_size == 'sm' %}max-width:140px;{% elif item.image_size == 'lg' %}max-width:340px;{% elif item.image_size == 'xl' %}max-width:460px;{% elif item.image_size == 'full' %}width:100%;{% endif %}{{ item.block.image_aspect_style }}">
+                {% with ti_cls="img-fluid "|add:item.block.image_shape_class %}
+                {% if item.block.media_asset %}
+                {% ds_picture item.block.media_asset category="cards" size=item.image_size alt=item.block.title css_class=ti_cls style=item.block.image_aspect_style %}
+                {% else %}
+                {% ds_picture item.block.resolved_image_url category="cards" size=item.image_size alt=item.block.title css_class=ti_cls style=item.block.image_aspect_style %}
+                {% endif %}
+                {% endwith %}
             </div>
             {% endif %}
         </div>
