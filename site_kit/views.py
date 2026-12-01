@@ -645,6 +645,26 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 people_list = people_list[:limit]
             else:
                 people_list = list(qs.order_by("last_name", "first_name", "id")[:limit])
+            if apps.is_installed("auth_kit") and people_list:
+                try:
+                    from auth_kit.models import UserProfile
+
+                    priv_by_uid = {
+                        up.user_id: up
+                        for up in UserProfile.objects.filter(privacy_configured_at__isnull=False)
+                    }
+                    filtered_people = []
+                    for p in people_list:
+                        up = priv_by_uid.get(getattr(p, "user_id", None))
+                        if up is not None:
+                            if not up.privacy_public_profile:
+                                continue
+                            if not up.privacy_public_photos:
+                                p.photo = None
+                        filtered_people.append(p)
+                    people_list = filtered_people
+                except Exception:
+                    pass
             data["people"] = _resolve_people_with_courses(people_list)
         except Exception:
             data["people"] = []
