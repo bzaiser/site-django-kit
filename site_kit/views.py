@@ -475,6 +475,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
     data = {
         "block": block,
         "config": cfg,
+        "anchor": block.resolved_anchor,
         "image_size": isz if isz in ("sm", "md", "lg", "xl", "full") else "md",
         "image_wrap": bool(cfg.get("image_wrap", False)),
         "full_footer": bool(cfg.get("full_footer", False)),
@@ -2523,6 +2524,14 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if "block_padding" in request.POST:
         bp = (request.POST.get("block_padding") or "normal").strip()
         cfg["block_padding"] = bp if bp in ("none", "compact", "normal", "spacious") else "normal"
+    if "block_anchor" in request.POST:
+        from django.utils.text import slugify
+        raw_anc = (request.POST.get("block_anchor") or "").strip().lstrip("#")
+        clean_anc = slugify(raw_anc)[:60]
+        if clean_anc:
+            cfg["anchor"] = clean_anc
+        else:
+            cfg.pop("anchor", None)
     if "bg_color" in request.POST:
         raw_bgc = (request.POST.get("bg_color") or "").strip()
         if len(raw_bgc) == 7 and raw_bgc.startswith("#") and all(c in "0123456789abcdefABCDEF" for c in raw_bgc[1:]):

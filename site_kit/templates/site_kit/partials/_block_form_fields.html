@@ -115,6 +115,26 @@
                 </select>
             </div>
             {% endif %}
+            <div class="col-12 col-md-6 col-xl-4">
+                <label class="form-label small mb-1"><i class="bi bi-hash text-primary me-1"></i>Anker / Sprungmarke <span class="text-muted">(optional)</span></label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text text-muted">#</span>
+                    <input type="text" name="block_anchor" class="form-control form-control-sm"
+                           value="{% if b %}{{ b.anchor }}{% endif %}"
+                           placeholder="{% if b and b.resolved_anchor %}{{ b.resolved_anchor }}{% else %}z. B. kontakt{% endif %}"
+                           maxlength="60">
+                    {% if b and b.resolved_anchor %}
+                    <button type="button" class="btn btn-outline-secondary"
+                            title="Sprung-Link kopieren"
+                            onclick="var p='{% if page.is_home %}/{% else %}/seite/{{ page.slug }}/{% endif %}#'+(this.previousElementSibling.value.trim()||'{{ b.resolved_anchor }}'); if(navigator.clipboard){navigator.clipboard.writeText(p);} this.innerHTML='<i class=\'bi bi-check2 text-success\'></i>'; setTimeout(function(el){el.innerHTML='<i class=\'bi bi-clipboard\'></i>';}, 1500, this);">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                    {% endif %}
+                </div>
+                {% if b and b.resolved_anchor %}
+                <div class="form-text" style="font-size:0.7rem;">Link: <code>{% if page.is_home %}/{% else %}/seite/{{ page.slug }}/{% endif %}#{{ b.resolved_anchor }}</code></div>
+                {% endif %}
+            </div>
             {% if not b or b.block_type == 'hero' or b.block_type == 'people_grid' or b.block_type == 'public_form' %}
             <div class="col-6 col-md-4 col-xl-3 d-flex align-items-end pb-1" {% if not b %}data-add-section="hero,people_grid,public_form"{% endif %}>
                 <div class="form-check form-switch mb-0">

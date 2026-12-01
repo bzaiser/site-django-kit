@@ -7,6 +7,13 @@
 
 {% block head_extra %}
 <style>
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.site-block-anchor[id] { scroll-margin-top: 84px; }
+.site-block-anchor[id]:target > section {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-primary, #0d6efd) 38%, transparent) !important;
+    transition: box-shadow 0.4s ease;
+}
 .site-hover-row {
     transition: background-color 0.18s ease, transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     border-radius: 0.75rem;

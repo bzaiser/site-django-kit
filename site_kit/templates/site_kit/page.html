@@ -7,7 +7,7 @@
     {% endif %}
     <div class="row g-4">
     {% for item in blocks %}
-        <div class="{{ item.block.grid_col_class }}">
+        <div class="{{ item.block.grid_col_class }} site-block-anchor"{% if item.anchor %} id="{{ item.anchor }}"{% elif item.block.resolved_anchor %} id="{{ item.block.resolved_anchor }}"{% endif %}>
             {% include "site_kit/partials/_block.html" with item=item %}
         </div>
     {% empty %}

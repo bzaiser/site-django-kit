@@ -246,6 +246,20 @@ class PageBlock(models.Model):
         return ""
 
     @property
+    def anchor(self) -> str:
+        cfg = self.config_json if isinstance(self.config_json, dict) else {}
+        return slugify((cfg.get("anchor") or "").strip())[:60]
+
+    @property
+    def resolved_anchor(self) -> str:
+        if self.anchor:
+            return self.anchor
+        title_slug = slugify((self.title or "").strip())[:60]
+        if title_slug:
+            return title_slug
+        return f"block-{self.pk}" if self.pk else ""
+
+    @property
     def bg_overlay(self) -> str:
         cfg = self.config_json if isinstance(self.config_json, dict) else {}
         val = (cfg.get("bg_overlay") or "dark").strip()
