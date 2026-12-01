@@ -82,14 +82,18 @@ E-Mail: {{ email }}
 2. Zugriffsdaten und Server-Logfiles
 Beim Besuch unserer Website werden durch den Webserver automatisch Informationen erfasst (IP-Adresse, Datum und Uhrzeit des Zugriffs, aufgerufene Seite, Browsertyp und Betriebssystem). Die Verarbeitung erfolgt zur Sicherstellung eines störungsfreien Betriebs und der Systemsicherheit auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Eine Zusammenführung dieser Daten mit anderen Datenquellen findet nicht statt; eine Weitergabe an Dritte zu Werbe- oder Analysezwecken erfolgt nicht.
 
-3. Cookies und lokale Speicherung
-Diese Website verwendet ausschließlich technisch notwendige Cookies (z. B. Session- und CSRF-Schutz-Cookies für die Formularsicherheit und den geschützten Mitgliederbereich). Es werden keine Tracking-, Analyse- oder Marketing-Cookies eingesetzt. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG sowie Art. 6 Abs. 1 lit. f DSGVO.
+3. Cookies, Sitzungsdauer und lokale Speicherung (§ 25 TDDDG)
+Diese Website verwendet ausschließlich technisch notwendige Cookies und lädt keinerlei externe Werbe-, Tracking- oder Analyse-Skripte (auch Schriftarten und Skripte werden ausschließlich lokal ausgeliefert):
+- sessionid: Anmeldung im geschützten Mitgliederbereich (Speicherdauer: max. 8 Stunden bei Inaktivität bzw. bis zum Schließen des Browsers; beim Abmelden sofort gelöscht).
+- csrftoken: Technischer Schutz vor Cross-Site-Request-Forgery bei Formularen.
+- django_language (optional): Gewählte Anzeigesprache.
+Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG sowie Art. 6 Abs. 1 lit. f DSGVO.
 
 4. Kontaktaufnahme, Online-Formulare, Kursanmeldung und Mitgliedsantrag
 Wenn Sie uns über ein Kontakt-, Kursanmelde-, Mitglieds- oder Kündigungsformular Daten übermitteln, werden Ihre Angaben zur Bearbeitung Ihres Anliegens, zur Vertrags- bzw. Kursdurchführung oder zur Begründung/Verwaltung der Mitgliedschaft gespeichert (Art. 6 Abs. 1 lit. b DSGVO sowie bei freiwilligen Angaben Art. 6 Abs. 1 lit. a DSGVO). Eine Weitergabe an unbefugte Dritte erfolgt nicht.
 
-5. Mitgliederbereich / Portal-Login
-Sofern Sie über ein persönliches Benutzerkonto für den internen Bereich verfügen, verarbeiten wir Ihre Anmelde- und Profildaten zur Bereitstellung der Vereinsfunktionen (Art. 6 Abs. 1 lit. b und f DSGVO).
+5. Mitgliederbereich, Einwilligungen im Profil, Bildrechte & Newsletter
+Im persönlichen Profil („Datenschutz & Einwilligungen“) können Mitglieder jederzeit per Schalter steuern, ob Personen-Profil, Fotos (§ 22 KUG), eigene Werke oder Kontaktdaten öffentlich angezeigt werden und ob Newsletter/Vereinsinfos versendet werden dürfen. Jede Erteilung oder jeder Widerruf wird gemäß Art. 7 DSGVO protokolliert. Newsletter lassen sich zudem jederzeit ohne Anmeldung über den 1-Klick-Abmeldelink am Ende jeder E-Mail abbestellen. Beim Hochladen von Bildern werden EXIF-/GPS-Metadaten automatisch entfernt.
 
 6. Eingebettete Videos (2-Klick-Lösung)
 Externe Videos (z. B. YouTube oder Vimeo) sind standardmäßig deaktiviert (2-Klick-Verfahren). Erst wenn Sie aktiv auf „Video laden“ klicken, wird eine Verbindung zum jeweiligen Anbieter hergestellt und ggf. Ihre IP-Adresse an diesen übertragen (Art. 6 Abs. 1 lit. a DSGVO).

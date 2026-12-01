@@ -787,8 +787,19 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                     except Exception:
                         pass
                 seen_artists = {}
+                privacy_by_uid = {}
+                if apps.is_installed("auth_kit"):
+                    try:
+                        from auth_kit.models import UserProfile
+                        for up in UserProfile.objects.filter(privacy_configured_at__isnull=False):
+                            privacy_by_uid[up.user_id] = up
+                    except Exception:
+                        pass
                 for e in qs:
                     owner = getattr(e.collection, "owner", None)
+                    if owner and owner.id in privacy_by_uid:
+                        if not getattr(privacy_by_uid[owner.id], "privacy_public_artworks", True):
+                            continue
                     artist_person = None
                     if owner:
                         artist_person = person_by_uid.get(owner.id)
@@ -1469,13 +1480,34 @@ def person_detail_view(request, pk):
     if not can_preview:
         qs = qs.filter(is_public=True)
     person_obj = get_object_or_404(qs, pk=pk)
+    # DSGVO: Respektiere ausdrücklich gespeicherte Profil-Privacy-Einstellungen des verknüpften Users
+    linked_privacy = None
+    if apps.is_installed("auth_kit"):
+        try:
+            from auth_kit.models import UserProfile
+            uid_chk = getattr(person_obj, "user_id", None)
+            if uid_chk:
+                linked_privacy = UserProfile.objects.filter(user_id=uid_chk, privacy_configured_at__isnull=False).first()
+        except Exception:
+            linked_privacy = None
+    if linked_privacy and not can_preview and not linked_privacy.privacy_public_profile:
+        raise Http404("Dieses Profil ist nicht öffentlich freigegeben.")
     resolved = _resolve_people_with_courses([person_obj])
     person = resolved[0]
+    if linked_privacy and not can_preview:
+        if not linked_privacy.privacy_public_photos:
+            person["photo_url"] = ""
+        if linked_privacy.privacy_contact_visibility != "public":
+            person["email"] = ""
+            person["phone"] = ""
     docs = list(Document.objects.filter(person=person_obj, is_public=True).order_by("-document_date", "-created_at")[:12])
 
     # Öffentliche Werke des Mitglieds aus Meine-Werke-Collection
     artwork_entries = []
-    if apps.is_installed("list_kit"):
+    allow_artworks = True
+    if linked_privacy and not can_preview and not linked_privacy.privacy_public_artworks:
+        allow_artworks = False
+    if allow_artworks and apps.is_installed("list_kit"):
         try:
             from list_kit.models import Collection as ListCollection, Entry as ListEntry
             linked_user = None
