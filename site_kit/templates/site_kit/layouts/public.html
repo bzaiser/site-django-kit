@@ -249,20 +249,20 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
 {% endblock %}
 
 {% block navbar %}
-{% if public_web_menu_style.cta_label and public_web_menu_style.cta_url and public_web_menu_style.cta_position == 'top_bar' %}
+{% if public_web_menu_style.action_label and public_web_menu_style.action_url and public_web_menu_style.action_position == 'top_bar' %}
 <div class="site-cta-topbar py-1 px-3 border-bottom small" style="background: color-mix(in srgb, var(--app-primary, #0d6efd) 10%, var(--app-card-bg, #ffffff));">
-    <div class="container-fluid d-flex {% if public_web_menu_style.cta_align == 'left' %}justify-content-start{% elif public_web_menu_style.cta_align == 'center' %}justify-content-center{% else %}justify-content-end{% endif %} align-items-center gap-2">
-        <a href="{{ public_web_menu_style.cta_url }}"
-           {% if public_web_menu_style.cta_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-           class="{% if public_web_menu_style.cta_style == 'link' %}fw-semibold text-decoration-none d-inline-flex align-items-center gap-1{% else %}btn btn-sm rounded-pill px-3 py-0 fw-semibold {% if public_web_menu_style.cta_style == 'outline' %}btn-outline-primary{% else %}btn-primary{% endif %}{% endif %}"
-           {% if public_web_menu_style.cta_style == 'link' %}style="color: var(--app-primary, #0d6efd);"{% elif public_web_menu_style.cta_style == 'gradient' %}style="background: var(--app-gradient); border: none; color: #fff;"{% endif %}>
-            {% if public_web_menu_style.cta_icon %}<i class="bi {{ public_web_menu_style.cta_icon }}"></i>{% endif %}
-            <span>{{ public_web_menu_style.cta_label }}</span>
+    <div class="container-fluid d-flex {% if public_web_menu_style.action_align == 'left' %}justify-content-start{% elif public_web_menu_style.action_align == 'center' %}justify-content-center{% else %}justify-content-end{% endif %} align-items-center gap-2">
+        <a href="{{ public_web_menu_style.action_url }}"
+           {% if public_web_menu_style.action_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+           class="{% if public_web_menu_style.action_style == 'link' or not public_web_menu_style.action_style %}fw-semibold text-decoration-none d-inline-flex align-items-center gap-1{% else %}btn btn-sm rounded-pill px-3 py-0 fw-semibold d-inline-flex align-items-center gap-1 {% if public_web_menu_style.action_style == 'outline' %}btn-outline-primary{% else %}btn-primary{% endif %}{% endif %}"
+           {% if public_web_menu_style.action_style == 'link' or not public_web_menu_style.action_style %}style="color: var(--app-primary, #0d6efd);"{% elif public_web_menu_style.action_style == 'gradient' %}style="background: var(--app-gradient); border: none; color: #fff;"{% endif %}>
+            {% if public_web_menu_style.action_icon %}<i class="bi {{ public_web_menu_style.action_icon }}"></i>{% endif %}
+            <span>{{ public_web_menu_style.action_label }}</span>
         </a>
     </div>
 </div>
 {% endif %}
-<nav class="navbar navbar-expand-lg app-navbar {% if public_web_menu_style.cta_label and public_web_menu_style.cta_url and public_web_menu_style.cta_position == 'below_nav' %}mb-2{% else %}mb-4{% endif %} {% if public_web_menu_style.style and public_web_menu_style.style != 'inherit' %}site-webnav-style-{{ public_web_menu_style.style }}{% endif %} {% if public_web_menu_style.active_style %}site-webnav-active-{{ public_web_menu_style.active_style }}{% endif %} {% if public_web_menu_style.nav_padding and public_web_menu_style.nav_padding != 'normal' %}site-webnav-pad-{{ public_web_menu_style.nav_padding }}{% endif %}">
+<nav class="navbar navbar-expand-lg app-navbar {% if public_web_menu_style.action_label and public_web_menu_style.action_url and public_web_menu_style.action_position != 'top_bar' %}mb-2{% else %}mb-4{% endif %} {% if public_web_menu_style.style and public_web_menu_style.style != 'inherit' %}site-webnav-style-{{ public_web_menu_style.style }}{% endif %} {% if public_web_menu_style.active_style %}site-webnav-active-{{ public_web_menu_style.active_style }}{% endif %} {% if public_web_menu_style.nav_padding and public_web_menu_style.nav_padding != 'normal' %}site-webnav-pad-{{ public_web_menu_style.nav_padding }}{% endif %}">
     <div class="container-fluid {% if public_web_menu_style.nav_padding == 'flush_edge' %}ps-0 pe-3 pe-md-4{% else %}px-3 px-md-4{% endif %}">
         {% if public_web_menu_style.show_logo|default_if_none:True or public_web_menu_style.show_site_name|default_if_none:True %}
         <a href="{% url 'site_kit:home' %}" class="navbar-brand d-flex align-items-center gap-2">
@@ -323,13 +323,11 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
                 {% endfor %}
             </ul>
             <div class="d-flex flex-wrap align-items-center gap-2">
-                {% if public_web_menu_style.cta_label and public_web_menu_style.cta_url and public_web_menu_style.cta_position == 'navbar' %}
+                {% if public_web_menu_style.cta_label and public_web_menu_style.cta_url %}
                 <a href="{{ public_web_menu_style.cta_url }}"
-                   {% if public_web_menu_style.cta_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-                   class="{% if public_web_menu_style.cta_style == 'link' %}nav-link fw-semibold d-inline-flex align-items-center gap-1 px-2{% else %}btn btn-sm rounded-pill px-3 fw-semibold shadow-sm d-inline-flex align-items-center gap-1 {% if public_web_menu_style.cta_style == 'outline' %}btn-outline-primary{% else %}btn-primary{% endif %}{% endif %}"
+                   class="btn btn-sm rounded-pill px-3 fw-semibold shadow-sm {% if public_web_menu_style.cta_style == 'outline' %}btn-outline-primary{% else %}btn-primary{% endif %}"
                    {% if public_web_menu_style.cta_style == 'gradient' %}style="background: var(--app-gradient); border: none; color: #fff;"{% endif %}>
-                    {% if public_web_menu_style.cta_icon %}<i class="bi {{ public_web_menu_style.cta_icon }}"></i>{% endif %}
-                    <span>{{ public_web_menu_style.cta_label }}</span>
+                    {{ public_web_menu_style.cta_label }}
                 </a>
                 {% endif %}
                 {% if request.user.is_authenticated %}
@@ -416,15 +414,15 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
         </div>
     </div>
 </nav>
-{% if public_web_menu_style.cta_label and public_web_menu_style.cta_url and public_web_menu_style.cta_position == 'below_nav' or public_web_menu_style.cta_label and public_web_menu_style.cta_url and not public_web_menu_style.cta_position %}
+{% if public_web_menu_style.action_label and public_web_menu_style.action_url and public_web_menu_style.action_position != 'top_bar' %}
 <div class="site-cta-belownav mb-3 px-3 px-md-4">
-    <div class="container-fluid d-flex flex-wrap {% if public_web_menu_style.cta_align == 'left' %}justify-content-start{% elif public_web_menu_style.cta_align == 'center' %}justify-content-center{% else %}justify-content-end{% endif %} align-items-center gap-2">
-        <a href="{{ public_web_menu_style.cta_url }}"
-           {% if public_web_menu_style.cta_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
-           class="{% if public_web_menu_style.cta_style == 'link' %}fw-semibold text-decoration-none d-inline-flex align-items-center gap-1 small{% else %}btn btn-sm rounded-pill px-3 fw-semibold shadow-sm d-inline-flex align-items-center gap-1 {% if public_web_menu_style.cta_style == 'outline' %}btn-outline-primary{% else %}btn-primary{% endif %}{% endif %}"
-           {% if public_web_menu_style.cta_style == 'link' %}style="color: var(--app-primary, #0d6efd);"{% elif public_web_menu_style.cta_style == 'gradient' %}style="background: var(--app-gradient); border: none; color: #fff;"{% endif %}>
-            {% if public_web_menu_style.cta_icon %}<i class="bi {{ public_web_menu_style.cta_icon }}"></i>{% endif %}
-            <span>{{ public_web_menu_style.cta_label }}</span>
+    <div class="container-fluid d-flex flex-wrap {% if public_web_menu_style.action_align == 'left' %}justify-content-start{% elif public_web_menu_style.action_align == 'center' %}justify-content-center{% else %}justify-content-end{% endif %} align-items-center gap-2">
+        <a href="{{ public_web_menu_style.action_url }}"
+           {% if public_web_menu_style.action_new_tab %}target="_blank" rel="noopener noreferrer"{% endif %}
+           class="{% if public_web_menu_style.action_style == 'link' or not public_web_menu_style.action_style %}fw-semibold text-decoration-none d-inline-flex align-items-center gap-1 small{% else %}btn btn-sm rounded-pill px-3 fw-semibold shadow-sm d-inline-flex align-items-center gap-1 {% if public_web_menu_style.action_style == 'outline' %}btn-outline-primary{% else %}btn-primary{% endif %}{% endif %}"
+           {% if public_web_menu_style.action_style == 'link' or not public_web_menu_style.action_style %}style="color: var(--app-primary, #0d6efd);"{% elif public_web_menu_style.action_style == 'gradient' %}style="background: var(--app-gradient); border: none; color: #fff;"{% endif %}>
+            {% if public_web_menu_style.action_icon %}<i class="bi {{ public_web_menu_style.action_icon }}"></i>{% endif %}
+            <span>{{ public_web_menu_style.action_label }}</span>
         </a>
     </div>
 </div>

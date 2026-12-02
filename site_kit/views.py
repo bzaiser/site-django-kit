@@ -184,11 +184,12 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
     nav_padding = (nav_cfg.get("nav_padding") or "normal").strip()
     sticky_mode = (nav_cfg.get("sticky_mode") or "smart").strip()
     user_style = (nav_cfg.get("user_style") or "split").strip()
-    cta_style = (nav_cfg.get("cta_style") or "link").strip()
-    cta_position = (nav_cfg.get("cta_position") or "below_nav").strip()
-    cta_align = (nav_cfg.get("cta_align") or "right").strip()
-    cta_icon = (nav_cfg.get("cta_icon") or "").strip()
-    allowed_cta_icons = ("", "bi-heart-fill", "bi-star-fill", "bi-calendar-event", "bi-envelope-fill", "bi-megaphone-fill")
+    cta_style = (nav_cfg.get("cta_style") or "primary").strip()
+    action_position = (nav_cfg.get("action_position") or "below_nav").strip()
+    action_align = (nav_cfg.get("action_align") or "right").strip()
+    action_icon = str(nav_cfg.get("action_icon") if nav_cfg.get("action_icon") is not None else "bi-heart-fill").strip()
+    action_style = (nav_cfg.get("action_style") or "link").strip()
+    allowed_action_icons = ("", "bi-heart-fill", "bi-star-fill", "bi-calendar-event", "bi-envelope-fill", "bi-megaphone-fill")
     style_cfg = {
         "style": style if style in ("inherit", "glass", "gradient", "flat", "solid") else "inherit",
         "align": align if align in ("left", "center", "right") else "left",
@@ -203,13 +204,16 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
         "nav_padding": nav_padding if nav_padding in ("normal", "compact", "flush", "flush_edge") else "normal",
         "sticky_mode": sticky_mode if sticky_mode in ("smart", "always", "off") else "smart",
         "user_style": user_style if user_style in ("split", "avatar") else "split",
-        "cta_label": str(nav_cfg.get("cta_label") or "").strip()[:60],
-        "cta_url": str(nav_cfg.get("cta_url") or "").strip()[:200],
-        "cta_style": cta_style if cta_style in ("link", "primary", "gradient", "outline") else "link",
-        "cta_position": cta_position if cta_position in ("below_nav", "top_bar", "navbar") else "below_nav",
-        "cta_align": cta_align if cta_align in ("right", "center", "left") else "right",
-        "cta_icon": cta_icon if cta_icon in allowed_cta_icons else "",
-        "cta_new_tab": bool(nav_cfg.get("cta_new_tab", False)),
+        "cta_label": str(nav_cfg.get("cta_label") or "").strip()[:40],
+        "cta_url": str(nav_cfg.get("cta_url") or "").strip()[:160],
+        "cta_style": cta_style if cta_style in ("primary", "gradient", "outline") else "primary",
+        "action_label": str(nav_cfg.get("action_label") or "").strip()[:60],
+        "action_url": str(nav_cfg.get("action_url") or "").strip()[:200],
+        "action_position": action_position if action_position in ("below_nav", "top_bar") else "below_nav",
+        "action_align": action_align if action_align in ("right", "center", "left") else "right",
+        "action_icon": action_icon if action_icon in allowed_action_icons else "",
+        "action_style": action_style if action_style in ("link", "primary", "outline", "gradient") else "link",
+        "action_new_tab": bool(nav_cfg.get("action_new_tab", False)),
     }
     return resolved, style_cfg
 
@@ -268,11 +272,12 @@ def save_web_menu_config(payload: dict) -> None:
     nav_padding = (payload.get("nav_padding") or "normal").strip()
     sticky_mode = (payload.get("sticky_mode") or "smart").strip()
     user_style = (payload.get("user_style") or "split").strip()
-    cta_style = (payload.get("cta_style") or "link").strip()
-    cta_position = (payload.get("cta_position") or "below_nav").strip()
-    cta_align = (payload.get("cta_align") or "right").strip()
-    cta_icon = (payload.get("cta_icon") or "").strip()
-    allowed_cta_icons = ("", "bi-heart-fill", "bi-star-fill", "bi-calendar-event", "bi-envelope-fill", "bi-megaphone-fill")
+    cta_style = (payload.get("cta_style") or "primary").strip()
+    action_position = (payload.get("action_position") or "below_nav").strip()
+    action_align = (payload.get("action_align") or "right").strip()
+    action_icon = str(payload.get("action_icon") if payload.get("action_icon") is not None else "bi-heart-fill").strip()
+    action_style = (payload.get("action_style") or "link").strip()
+    allowed_action_icons = ("", "bi-heart-fill", "bi-star-fill", "bi-calendar-event", "bi-envelope-fill", "bi-megaphone-fill")
     cfg.nav_config_json = {
         "style": style if style in ("inherit", "glass", "gradient", "flat", "solid") else "inherit",
         "align": align if align in ("left", "center", "right") else "left",
@@ -287,13 +292,16 @@ def save_web_menu_config(payload: dict) -> None:
         "nav_padding": nav_padding if nav_padding in ("normal", "compact", "flush", "flush_edge") else "normal",
         "sticky_mode": sticky_mode if sticky_mode in ("smart", "always", "off") else "smart",
         "user_style": user_style if user_style in ("split", "avatar") else "split",
-        "cta_label": str(payload.get("cta_label") or "").strip()[:60],
-        "cta_url": str(payload.get("cta_url") or "").strip()[:200],
-        "cta_style": cta_style if cta_style in ("link", "primary", "gradient", "outline") else "link",
-        "cta_position": cta_position if cta_position in ("below_nav", "top_bar", "navbar") else "below_nav",
-        "cta_align": cta_align if cta_align in ("right", "center", "left") else "right",
-        "cta_icon": cta_icon if cta_icon in allowed_cta_icons else "",
-        "cta_new_tab": bool(payload.get("cta_new_tab", False)),
+        "cta_label": str(payload.get("cta_label") or "").strip()[:40],
+        "cta_url": str(payload.get("cta_url") or "").strip()[:160],
+        "cta_style": cta_style if cta_style in ("primary", "gradient", "outline") else "primary",
+        "action_label": str(payload.get("action_label") or "").strip()[:60],
+        "action_url": str(payload.get("action_url") or "").strip()[:200],
+        "action_position": action_position if action_position in ("below_nav", "top_bar") else "below_nav",
+        "action_align": action_align if action_align in ("right", "center", "left") else "right",
+        "action_icon": action_icon if action_icon in allowed_action_icons else "",
+        "action_style": action_style if action_style in ("link", "primary", "outline", "gradient") else "link",
+        "action_new_tab": bool(payload.get("action_new_tab", False)),
         "items": clean_items,
     }
     home_ov = clean_items.get("home")
