@@ -384,7 +384,7 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
                     {% endwith %}
                 {% else %}
                     <a href="{{ site_cfg.member_login_url|default:'/accounts/login/' }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>{% trans "Mitglieder-Login" %}
+                        <i class="bi bi-box-arrow-in-right me-1"></i>{% if ds_is_npo_profile %}{% trans "Mitglieder-Login" %}{% else %}{% trans "Login" %}{% endif %}
                     </a>
                 {% endif %}
             </div>

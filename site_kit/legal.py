@@ -177,14 +177,21 @@ def get_dynamic_legal_context(site_cfg, request=None) -> dict[str, str]:
     except Exception:
         branding = {}
 
+    is_npo = True
+    try:
+        from design_studio.permissions import is_npo_profile
+        is_npo = is_npo_profile()
+    except Exception:
+        pass
+
     board_list, chair = _find_board_persons()
     vereinsname = (
         getattr(site_cfg, "site_name", "")
         or branding.get("org_name")
-        or getattr(django_settings, "DESIGN_STUDIO_APP_NAME", "Verein")
+        or getattr(django_settings, "DESIGN_STUDIO_APP_NAME", "Verein" if is_npo else "Organisation")
     ).strip()
 
-    vorsitz_name = chair.full_name if chair else (vereinsname or "Vorstand")
+    vorsitz_name = chair.full_name if chair else (vereinsname or ("Vorstand" if is_npo else "Leitung"))
     if board_list:
         vorsitz_liste = ", ".join(p.full_name for p in board_list if p.full_name)
     else:
@@ -192,7 +199,9 @@ def get_dynamic_legal_context(site_cfg, request=None) -> dict[str, str]:
 
     chair_addr = _format_person_address(chair)
     branding_addr = (branding.get("address") or "").strip()
-    adresse = chair_addr or branding_addr or "(Adresse bitte beim Vorstand oder im Branding hinterlegen)"
+    adresse = chair_addr or branding_addr or (
+        "(Adresse bitte beim Vorstand oder im Branding hinterlegen)" if is_npo else "(Adresse bitte im Branding hinterlegen)"
+    )
 
     email = (
         (getattr(chair, "email", "") or "").strip()

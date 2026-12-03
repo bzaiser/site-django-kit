@@ -389,7 +389,7 @@ body {
                         <div class="col-6">
                             <label class="form-label small mb-1">Farbschema</label>
                             <select id="pbScheme" class="form-select form-select-sm">
-                                <option value="brand" {% if print_cfg.color_scheme == 'brand' %}selected{% endif %}>Vereinsfarbe</option>
+                                <option value="brand" {% if print_cfg.color_scheme == 'brand' %}selected{% endif %}>{% if ds_is_npo_profile %}Vereinsfarbe{% else %}Markenfarbe{% endif %}</option>
                                 <option value="editorial" {% if print_cfg.color_scheme == 'editorial' %}selected{% endif %}>Editorial Anthrazit</option>
                                 <option value="warm" {% if print_cfg.color_scheme == 'warm' %}selected{% endif %}>Warm-Galerie</option>
                                 <option value="bw" {% if print_cfg.color_scheme == 'bw' %}selected{% endif %}>Drucksparend S/W</option>
@@ -469,7 +469,7 @@ body {
                     {% if program_slug %}
                     <select id="pbSaveScope" class="form-select form-select-sm mb-2">
                         <option value="program" selected>Speichern für: Nur „{{ program_title }}“</option>
-                        <option value="global">Speichern für: Vereins-Standard (alle Programme)</option>
+                        <option value="global">{% if ds_is_npo_profile %}Speichern für: Vereins-Standard (alle Programme){% else %}Speichern für: Globaler Standard (alle Programme){% endif %}</option>
                     </select>
                     {% endif %}
                     <textarea id="pbTermsGeneral" rows="3" class="form-control form-control-sm mb-2" placeholder="Allgemeine Teilnahmebedingungen (Mindestteilnehmer, Ort, Versicherung, Hausordnung…)">{{ print_cfg.terms_general }}</textarea>

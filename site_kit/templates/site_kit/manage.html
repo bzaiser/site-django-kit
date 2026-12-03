@@ -286,7 +286,7 @@
         {% url 'design_studio:branding' as ds_branding_url %}
         {% if can_edit_site_config and ds_branding_url %}
         <div class="alert alert-light border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 py-2 px-3 small">
-            <span><i class="bi bi-award text-primary me-1"></i><strong>{% trans "Vereins-Branding, Adresse, „Über uns“-Text &amp; Presse:" %}</strong> {% trans "Zentrale Stammdaten für Kopfzeile, Impressum-Platzhalter und PDF-Rückseite." %}</span>
+            <span><i class="bi bi-award text-primary me-1"></i><strong>{% if ds_is_npo_profile %}{% trans "Vereins-Branding, Adresse, „Über uns“-Text &amp; Presse:" %}{% else %}{% trans "Organisations-Branding, Adresse, „Über uns“-Text &amp; Presse:" %}{% endif %}</strong> {% trans "Zentrale Stammdaten für Kopfzeile, Impressum-Platzhalter und PDF-Rückseite." %}</span>
             <a href="{{ ds_branding_url }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
                 <i class="bi bi-pencil me-1"></i>{% trans "Branding &amp; Über uns bearbeiten" %} &rarr;
             </a>
@@ -365,7 +365,7 @@
                             <div>
                                 <label class="form-label small fw-semibold mb-1">Datenschutz</label>
                                 <textarea name="privacy_text" rows="5" class="form-control form-control-sm">{{ site_cfg.privacy_text }}</textarea>
-                                <div class="form-text" style="font-size:0.72rem;">Platzhalter: <code>{% templatetag openvariable %} vereinsname {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_name {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_liste {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} adresse {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} telefon {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} email {% templatetag closevariable %}</code></div>
+                                <div class="form-text" style="font-size:0.72rem;">Platzhalter: <code>{% templatetag openvariable %} {% if ds_is_npo_profile %}vereinsname{% else %}organisationsname{% endif %} {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_name {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_liste {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} adresse {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} telefon {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} email {% templatetag closevariable %}</code></div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center mt-auto pt-2 gap-2">
                                 <button type="submit" name="action" value="reset_legal_defaults" formnovalidate onclick="return confirm('Vorhandene Texte für Impressum & Datenschutz wirklich mit den dynamischen Standard-Vorlagen überschreiben?');" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Standard-Vorlagen laden</button>
