@@ -571,8 +571,18 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 }
                 entries = list(entries_qs.order_by(*csort_map.get(csort, csort_map["position"]))[:limit])
                 entries = _attach_public_entry_persons(_attach_news_preview_html(entries))
+                col_tpl = getattr(col_obj, "template", None)
+                col_ui = col_tpl.get_ui_style() if col_tpl else {}
+                use_start_dt = bool(getattr(col_tpl, "use_start_date", False))
+                show_created_dt = bool(col_ui.get("show_date", False))
                 for ne in entries:
                     ne.short_text = " ".join(strip_tags(getattr(ne, "preview_html", "") or getattr(ne, "notes", "") or "").split())
+                    if use_start_dt and getattr(ne, "start_date", None):
+                        ne.display_date = timezone.localtime(ne.start_date).strftime("%d.%m.%Y")
+                    elif show_created_dt and getattr(ne, "created_at", None):
+                        ne.display_date = timezone.localtime(ne.created_at).strftime("%d.%m.%Y")
+                    else:
+                        ne.display_date = ""
                 data["list_items"] = entries
             else:
                 data["list_items"] = []
@@ -1139,6 +1149,13 @@ def collection_entry_detail_view(request, pk):
     }
     ctx["main_media_asset"] = getattr(entry, "resolved_primary_media_asset", None)
     ctx["main_image_url"] = getattr(entry, "resolved_primary_image_url", "") or ""
+    entry_tpl = getattr(entry.collection, "template", None) if entry.collection else None
+    if getattr(entry_tpl, "use_start_date", False) and getattr(entry, "start_date", None):
+        ctx["display_date"] = timezone.localtime(entry.start_date).strftime("%d.%m.%Y")
+    elif bool(ui.get("show_date", False)) and getattr(entry, "created_at", None):
+        ctx["display_date"] = timezone.localtime(entry.created_at).strftime("%d.%m.%Y")
+    else:
+        ctx["display_date"] = ""
     return render(request, "site_kit/entry_detail.html", ctx)
 
 

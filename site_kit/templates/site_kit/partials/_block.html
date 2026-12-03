@@ -244,9 +244,7 @@
             {% for n in item.list_items %}
             <div class="{% if item.news_layout == 'carousel' %}site-card-carousel-item{% else %}col-12 col-md-4{% endif %}">
                 {% url 'site_kit:collection_entry_detail' n.id as entry_detail_url %}
-                {% with entry_date=n.created_at|date:"d.m.Y" %}
-                {% include "site_kit/partials/_feed_entry_card.html" with n=n item=item detail_url=entry_detail_url entry_date=entry_date %}
-                {% endwith %}
+                {% include "site_kit/partials/_feed_entry_card.html" with n=n item=item detail_url=entry_detail_url entry_date=n.display_date %}
             </div>
             {% empty %}
             <div class="col-12"><div class="text-muted small py-2">Aktuell keine Einträge vorhanden.</div></div>

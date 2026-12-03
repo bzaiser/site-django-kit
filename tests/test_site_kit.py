@@ -1585,6 +1585,38 @@ class SiteKitTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, cov_asset.url)
         self.assertContains(res, extra_asset.url)
+        # Default: no created_at date shown when template has no date field and show_date is False
+        today_str = entry.created_at.strftime("%d.%m.%Y")
+        self.assertNotContains(res, today_str)
+
+        # Public collection_list block also hides date by default
+        p = PublicPage.objects.create(title="KosmosPage", is_published=True)
+        PageBlock.objects.create(
+            page=p,
+            block_type="collection_list",
+            title="Unser Kosmos",
+            config_json={"collection_slug": col.slug},
+        )
+        res_blk = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertEqual(res_blk.status_code, 200)
+        self.assertContains(res_blk, cov_asset.url)
+        self.assertNotContains(res_blk, today_str)
+
+        # Enabling show_date on template displays the date in both block and detail
+        tpl.ui_style_json = {"show_date": True}
+        tpl.save()
+        res_det2 = self.client.get(reverse("site_kit:collection_entry_detail", args=[entry.pk]))
+        self.assertContains(res_det2, today_str)
+        res_blk2 = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertContains(res_blk2, today_str)
+
+        # News list renders cover_media_asset
+        news_tpl = ListTemplate.objects.create(name="NewsMediaTpl", slug="news-media-tpl", content_type="news", use_cover_image=True)
+        news_col = Collection.objects.create(title="NewsMedia", slug="news-media-col", template=news_tpl, owner=self.staff, is_public=True)
+        Entry.objects.create(collection=news_col, title="Media News", cover_media_asset=cov_asset, visibility="public")
+        res_news = self.client.get(reverse("site_kit:news_list"))
+        self.assertEqual(res_news.status_code, 200)
+        self.assertContains(res_news, cov_asset.url)
 
 
 if __name__ == "__main__":
