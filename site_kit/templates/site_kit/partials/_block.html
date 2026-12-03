@@ -190,33 +190,37 @@
 {% elif item.block.block_type == 'collection_list' %}
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     {% if item.header_style == 'bar' and item.block.style_variant != 'flat' %}
+    {% if item.collection_heading or item.block.subtitle or item.news_layout == 'carousel' and item.list_items %}
     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 px-md-4{% if item.block.is_dark_surface %} border-light border-opacity-25 bg-black bg-opacity-25 text-white{% endif %}">
         <div>
-            <h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2"><i class="bi {{ item.list_collection.template.icon|default:'bi-card-checklist' }} {% if item.block.is_dark_surface %}text-white{% else %}text-primary{% endif %}"></i><span>{{ item.block.title|default:item.list_collection.title|default:"Liste" }}</span></h2>
-            {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mt-1">{{ item.block.subtitle }}</div>{% endif %}
+            {% if item.collection_heading %}<h2 class="h5 fw-bold mb-0 d-flex align-items-center gap-2"><i class="bi {{ item.list_collection.template.icon|default:'bi-card-checklist' }} {% if item.block.is_dark_surface %}text-white{% else %}text-primary{% endif %}"></i><span>{{ item.collection_heading }}</span></h2>{% endif %}
+            {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small {% if item.collection_heading %}mt-1{% endif %}">{{ item.block.subtitle }}</div>{% endif %}
         </div>
         {% if item.news_layout == 'carousel' and item.list_items %}
-        <div class="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="Einträge blättern">
+        <div class="btn-group btn-group-sm d-none d-sm-inline-flex ms-auto" role="group" aria-label="Einträge blättern">
             <button type="button" class="btn btn-outline-secondary rounded-start-pill" data-site-carousel-nav="siteListCar-{{ item.block.id }}" data-dir="prev" aria-label="Zurück"><i class="bi bi-chevron-left"></i></button>
             <button type="button" class="btn btn-outline-secondary rounded-end-pill" data-site-carousel-nav="siteListCar-{{ item.block.id }}" data-dir="next" aria-label="Weiter"><i class="bi bi-chevron-right"></i></button>
         </div>
         {% endif %}
     </div>
     {% endif %}
+    {% endif %}
     <div class="{{ item.block.block_padding_class }}">
         {% if item.header_style != 'bar' or item.block.style_variant == 'flat' %}
+        {% if item.collection_heading or item.block.subtitle or item.news_layout == 'carousel' and item.list_items %}
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2{% if item.header_style == 'divider' %} pb-2 border-bottom{% if item.block.is_dark_surface %} border-light border-opacity-25{% endif %}{% endif %}">
             <div>
-                <h2 class="h4 fw-bold mb-0 d-flex align-items-center gap-2"><i class="bi {{ item.list_collection.template.icon|default:'bi-card-checklist' }} {% if item.block.is_dark_surface %}text-white{% else %}text-primary{% endif %}"></i><span>{{ item.block.title|default:item.list_collection.title|default:"Liste" }}</span></h2>
-                {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mt-1">{{ item.block.subtitle }}</div>{% endif %}
+                {% if item.collection_heading %}<h2 class="h4 fw-bold mb-0 d-flex align-items-center gap-2"><i class="bi {{ item.list_collection.template.icon|default:'bi-card-checklist' }} {% if item.block.is_dark_surface %}text-white{% else %}text-primary{% endif %}"></i><span>{{ item.collection_heading }}</span></h2>{% endif %}
+                {% if item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small {% if item.collection_heading %}mt-1{% endif %}">{{ item.block.subtitle }}</div>{% endif %}
             </div>
             {% if item.news_layout == 'carousel' and item.list_items %}
-            <div class="btn-group btn-group-sm d-none d-sm-inline-flex" role="group" aria-label="Einträge blättern">
+            <div class="btn-group btn-group-sm d-none d-sm-inline-flex ms-auto" role="group" aria-label="Einträge blättern">
                 <button type="button" class="btn btn-outline-secondary rounded-start-pill" data-site-carousel-nav="siteListCar-{{ item.block.id }}" data-dir="prev" aria-label="Zurück"><i class="bi bi-chevron-left"></i></button>
                 <button type="button" class="btn btn-outline-secondary rounded-end-pill" data-site-carousel-nav="siteListCar-{{ item.block.id }}" data-dir="next" aria-label="Weiter"><i class="bi bi-chevron-right"></i></button>
             </div>
             {% endif %}
         </div>
+        {% endif %}
         {% endif %}
         {% if item.block.body %}<div class="small {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
         {% if item.news_density == 'single_line' %}

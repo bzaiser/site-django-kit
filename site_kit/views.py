@@ -599,6 +599,10 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["full_footer"] = cfg.get("full_footer", True)
         nif = (cfg.get("news_image_fit") or "contain").strip()
         data["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
+        custom_heading = (block.title or "").strip()
+        show_col_title = bool(cfg.get("show_collection_title", False))
+        col_obj_res = data.get("list_collection")
+        data["collection_heading"] = custom_heading or (col_obj_res.title if (col_obj_res and show_col_title) else "")
 
     elif block.block_type == "faq_list" and apps.is_installed("list_kit"):
         try:
@@ -2643,6 +2647,8 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if "news_options_present" in request.POST or "artwork_options_present" in request.POST:
         cfg["show_news_images"] = request.POST.get("show_news_images") == "on"
         cfg["show_entry_person"] = request.POST.get("show_entry_person") == "on"
+    if "news_options_present" in request.POST:
+        cfg["show_collection_title"] = request.POST.get("show_collection_title") == "on"
     if "artwork_options_present" in request.POST:
         cfg["show_filters"] = request.POST.get("show_filters") == "on"
     if "quick_links_present" in request.POST:

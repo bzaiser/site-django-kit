@@ -1589,18 +1589,32 @@ class SiteKitTests(TestCase):
         today_str = entry.created_at.strftime("%d.%m.%Y")
         self.assertNotContains(res, today_str)
 
-        # Public collection_list block also hides date by default
+        # Public collection_list block also hides date and collection title by default
         p = PublicPage.objects.create(title="KosmosPage", is_published=True)
-        PageBlock.objects.create(
+        col_blk = PageBlock.objects.create(
             page=p,
             block_type="collection_list",
-            title="Unser Kosmos",
+            title="",
             config_json={"collection_slug": col.slug},
         )
         res_blk = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
         self.assertEqual(res_blk.status_code, 200)
         self.assertContains(res_blk, cov_asset.url)
         self.assertNotContains(res_blk, today_str)
+        self.assertNotContains(res_blk, "<span>Kosmos</span>")
+
+        # show_collection_title=True displays collection title when block.title is empty
+        col_blk.config_json["show_collection_title"] = True
+        col_blk.save()
+        res_col_t = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertContains(res_col_t, "<span>Kosmos</span>")
+
+        # Explicit block.title overrides collection title
+        col_blk.title = "Unser Kosmos"
+        col_blk.config_json["show_collection_title"] = False
+        col_blk.save()
+        res_cust_t = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertContains(res_cust_t, "<span>Unser Kosmos</span>")
 
         # Enabling show_date on template displays the date in both block and detail
         tpl.ui_style_json = {"show_date": True}

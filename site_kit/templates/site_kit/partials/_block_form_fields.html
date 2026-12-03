@@ -536,11 +536,17 @@
                 </select>
             </div>
             {% endif %}
-            <div class="col-12">
+            <div class="col-12 d-flex flex-wrap gap-3">
                 <div class="form-check mb-0">
                     <input type="checkbox" name="show_entry_person" id="showEntryPers-{{ uid|default:'add' }}" class="form-check-input border-secondary" {% if b and b.config_json.show_entry_person %}checked{% endif %}>
                     <label class="form-check-label small" for="showEntryPers-{{ uid|default:'add' }}">Person / Kontakt anzeigen (nur öffentliche)</label>
                 </div>
+                {% if not b or b.block_type == 'collection_list' %}
+                <div class="form-check mb-0" {% if not b %}data-add-section="collection_list"{% endif %}>
+                    <input type="checkbox" name="show_collection_title" id="showColTitle-{{ uid|default:'add' }}" class="form-check-input border-secondary" {% if b and b.config_json.show_collection_title %}checked{% endif %}>
+                    <label class="form-check-label small" for="showColTitle-{{ uid|default:'add' }}">Listennamen als Überschrift zeigen (falls Überschrift leer)</label>
+                </div>
+                {% endif %}
             </div>
         </div>
         {% endif %}
