@@ -552,8 +552,8 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 from django.db.models import Q as _Q
                 entries_qs = (
                     col_obj.entries.exclude(visibility="private")
-                    .select_related("collection", "collection__template")
-                    .prefetch_related("images")
+                    .select_related("collection", "collection__template", "cover_media_asset")
+                    .prefetch_related("images__media_asset")
                 )
                 ccat = (cfg.get("collection_category") or "").strip()
                 if ccat:
@@ -1058,8 +1058,10 @@ def news_detail_view(request, slug):
         raise Http404()
     from list_kit.models import Entry
     from list_kit.services import get_linked_domain_document, render_safe_markdown
-    qs = Entry.objects.select_related("collection", "collection__template", "created_by").filter(
-        slug=slug, collection__template__content_type="news"
+    qs = (
+        Entry.objects.select_related("collection", "collection__template", "created_by", "cover_media_asset")
+        .prefetch_related("images__media_asset")
+        .filter(slug=slug, collection__template__content_type="news")
     )
     now = timezone.now()
     if not (request.user.is_authenticated and request.user.is_staff):
@@ -1088,8 +1090,8 @@ def collection_entry_detail_view(request, pk):
     from list_kit.services import get_linked_domain_document, render_safe_markdown
 
     qs = (
-        Entry.objects.select_related("collection", "collection__template", "created_by")
-        .prefetch_related("images")
+        Entry.objects.select_related("collection", "collection__template", "created_by", "cover_media_asset")
+        .prefetch_related("images__media_asset")
         .exclude(collection__template__content_type="form_inbox")
     )
     if not (request.user.is_authenticated and request.user.is_staff):
@@ -1135,15 +1137,8 @@ def collection_entry_detail_view(request, pk):
         "wrap": bool(raw_cov.get("wrap")),
         "full_footer": bool(raw_cov.get("full_footer")),
     }
-    first_img = entry.images.first()
-    if entry.cover_image:
-        ctx["main_image_url"] = entry.cover_image.url
-    elif entry.image_url:
-        ctx["main_image_url"] = entry.image_url
-    elif first_img:
-        ctx["main_image_url"] = first_img.image.url
-    else:
-        ctx["main_image_url"] = ""
+    ctx["main_media_asset"] = getattr(entry, "resolved_primary_media_asset", None)
+    ctx["main_image_url"] = getattr(entry, "resolved_primary_image_url", "") or ""
     return render(request, "site_kit/entry_detail.html", ctx)
 
 

@@ -1550,6 +1550,42 @@ class SiteKitTests(TestCase):
         res2 = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
         self.assertContains(res2, "border-top mt-auto")
 
+    def test_collection_entry_detail_renders_cover_media_asset_and_gallery_media_asset(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from design_studio.models import MediaAsset
+        from list_kit.models import Collection, Entry, EntryImage, ListTemplate
+
+        tpl = ListTemplate.objects.create(
+            name="KosmosSiteTpl",
+            slug="kosmos-site-tpl",
+            use_cover_image=True,
+            use_subtitle=True,
+            use_image=True,
+        )
+        col = Collection.objects.create(title="Kosmos", slug="kosmos-site-col", template=tpl, owner=self.staff, is_public=True)
+        cov_asset = MediaAsset.objects.create(
+            title="Kosmos Cover",
+            file=SimpleUploadedFile("kosmos_cov.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 32, content_type="image/png"),
+        )
+        extra_asset = MediaAsset.objects.create(
+            title="Kosmos Extra",
+            file=SimpleUploadedFile("kosmos_extra.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 32, content_type="image/png"),
+        )
+        entry = Entry.objects.create(
+            collection=col,
+            title="Moodstickzz",
+            subtitle="Wellbeing & Sensorik",
+            notes="Verbinde Düfte mit Musik.",
+            cover_media_asset=cov_asset,
+            visibility="public",
+        )
+        EntryImage.objects.create(entry=entry, media_asset=extra_asset, caption="Detailfoto")
+
+        res = self.client.get(reverse("site_kit:collection_entry_detail", args=[entry.pk]))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, cov_asset.url)
+        self.assertContains(res, extra_asset.url)
+
 
 if __name__ == "__main__":
     import unittest

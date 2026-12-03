@@ -9,7 +9,7 @@
             {% if n.cover_media_asset %}
             {% ds_picture n.cover_media_asset category="cards" size=item.image_size|default:"m" alt=n.title css_class="img-fluid rounded-3 mb-2" style="width: 112px; max-width: 100%;" %}
             {% else %}
-            <img src="{% if n.cover_image %}{{ n.cover_image.url }}{% elif first_img %}{{ first_img.image.url }}{% else %}{{ n.image_url }}{% endif %}" alt="{{ n.title }}" loading="lazy" decoding="async"
+            <img src="{% if n.cover_image %}{{ n.cover_image.url }}{% elif first_img %}{{ first_img.resolved_url }}{% else %}{{ n.image_url }}{% endif %}" alt="{{ n.title }}" loading="lazy" decoding="async"
                  class="{% if 'left' in pos %}float-start me-3{% else %}float-end ms-3{% endif %} mb-2 {% if item.news_image_fit == 'cover' %}object-fit-cover{% else %}object-fit-contain bg-body-tertiary{% endif %} {% if item.block.image_shape == 'circle' %}rounded-circle{% elif item.block.image_shape == 'square' %}rounded-0{% else %}rounded-3{% endif %}"
                  style="width: {% if item.image_size == 'sm' %}76px{% elif item.image_size == 'lg' %}150px{% elif item.image_size == 'xl' %}195px{% elif item.image_size == 'full' %}100%{% else %}112px{% endif %}; max-width: 100%;{% if item.block.image_aspect == 'landscape' %}aspect-ratio:16/9;{% elif item.block.image_aspect == 'portrait' %}aspect-ratio:3/4;{% elif item.block.image_aspect == 'square' or item.block.image_shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
             {% endif %}
@@ -44,7 +44,7 @@
             {% if n.cover_media_asset %}
             {% ds_picture n.cover_media_asset category="cards" size=item.image_size|default:"m" alt=n.title css_class="img-fluid rounded-3 object-fit-cover" style="max-width:100%;height:auto;" %}
             {% else %}
-            <img src="{% if n.cover_image %}{{ n.cover_image.url }}{% elif first_img %}{{ first_img.image.url }}{% else %}{{ n.image_url }}{% endif %}" alt="{{ n.title }}" loading="lazy" decoding="async"
+            <img src="{% if n.cover_image %}{{ n.cover_image.url }}{% elif first_img %}{{ first_img.resolved_url }}{% else %}{{ n.image_url }}{% endif %}" alt="{{ n.title }}" loading="lazy" decoding="async"
                  class="{% if pos == 'middle-left' or pos == 'middle-right' or item.image_size == 'full' %}w-100{% endif %} {% if item.news_image_fit == 'cover' %}object-fit-cover{% else %}object-fit-contain bg-body-tertiary{% endif %} {% if item.block.image_shape == 'circle' %}rounded-circle{% elif item.block.image_shape == 'square' %}rounded-0{% else %}rounded-3{% endif %}"
                  style="max-width: 100%;{% if pos != 'middle-left' and pos != 'middle-right' %}{% if item.image_size == 'full' %}height: 220px;{% elif item.news_image_fit == 'cover' %}height: {% if item.image_size == 'sm' %}96px{% elif item.image_size == 'lg' %}210px{% elif item.image_size == 'xl' %}280px{% else %}150px{% endif %}; width: auto;{% else %}max-height: {% if item.image_size == 'sm' %}96px{% elif item.image_size == 'lg' %}210px{% elif item.image_size == 'xl' %}280px{% else %}150px{% endif %}; width: auto;{% endif %}{% else %}max-height: {% if item.image_size == 'sm' %}84px{% elif item.image_size == 'lg' %}170px{% elif item.image_size == 'xl' %}220px{% else %}128px{% endif %};{% endif %}{% if item.block.image_aspect == 'landscape' %}aspect-ratio:16/9;{% elif item.block.image_aspect == 'portrait' %}aspect-ratio:3/4;{% elif item.block.image_aspect == 'square' or item.block.image_shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
             {% endif %}

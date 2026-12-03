@@ -22,20 +22,24 @@
             {% if entry_imgs %}
                 {% if entry_imgs|length == 1 %}
                 {% with img=entry_imgs.0 %}
+                {% if img.resolved_url %}
                 <figure class="mb-4">
-                    <img src="{{ img.image.url }}" alt="{{ img.caption|default:entry.title }}" class="img-fluid rounded-3" style="max-height: 520px; cursor: pointer;" onclick="openSiteGalleryLightbox(this)" data-gal-group="news-{{ entry.id }}" data-gal-idx="0" data-gal-caption="{{ img.caption|default:entry.title }}">
+                    <img src="{{ img.resolved_url }}" alt="{{ img.caption|default:entry.title }}" class="img-fluid rounded-3" style="max-height: 520px; cursor: pointer;" onclick="openSiteGalleryLightbox(this)" data-gal-group="news-{{ entry.id }}" data-gal-idx="0" data-gal-caption="{{ img.caption|default:entry.title }}">
                     {% if img.caption %}<figcaption class="small text-muted mt-1">{{ img.caption }}</figcaption>{% endif %}
                 </figure>
+                {% endif %}
                 {% endwith %}
                 {% else %}
                 <div class="row g-2 mb-4">
                     {% for img in entry_imgs %}
+                    {% if img.resolved_url %}
                     <div class="col-6 col-md-4">
-                        <div class="ratio ratio-4x3 rounded-3 overflow-hidden shadow-sm" style="cursor: pointer;" onclick="openSiteGalleryLightbox(this)" data-gal-group="news-{{ entry.id }}" data-gal-idx="{{ forloop.counter0 }}" data-gal-src="{{ img.image.url }}" data-gal-caption="{{ img.caption|default:entry.title }}">
-                            <img src="{{ img.image.url }}" alt="{{ img.caption|default:entry.title }}" class="w-100 h-100 object-fit-cover">
+                        <div class="ratio ratio-4x3 rounded-3 overflow-hidden shadow-sm" style="cursor: pointer;" onclick="openSiteGalleryLightbox(this)" data-gal-group="news-{{ entry.id }}" data-gal-idx="{{ forloop.counter0 }}" data-gal-src="{{ img.resolved_url }}" data-gal-caption="{{ img.caption|default:entry.title }}">
+                            <img src="{{ img.resolved_url }}" alt="{{ img.caption|default:entry.title }}" class="w-100 h-100 object-fit-cover">
                         </div>
                         {% if img.caption %}<div class="small text-muted text-truncate pt-1">{{ img.caption }}</div>{% endif %}
                     </div>
+                    {% endif %}
                     {% endfor %}
                 </div>
                 {% endif %}

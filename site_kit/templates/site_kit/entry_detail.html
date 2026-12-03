@@ -55,9 +55,11 @@
                         {% if entry.images.all %}
                         <div class="row g-2 mt-2 mb-3">
                             {% for img in entry.images.all %}
+                            {% if img.resolved_url and img.resolved_url != main_image_url %}
                             <div class="col-6 col-md-4">
-                                <img src="{{ img.image.url }}" alt="{{ img.caption|default:entry.title }}" class="img-fluid rounded-3 object-fit-cover w-100" style="height: 150px;">
+                                <img src="{{ img.resolved_url }}" alt="{{ img.caption|default:entry.title }}" loading="lazy" decoding="async" class="img-fluid rounded-3 object-fit-cover w-100" style="height: 150px;">
                             </div>
+                            {% endif %}
                             {% endfor %}
                         </div>
                         {% endif %}
