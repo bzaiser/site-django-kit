@@ -496,15 +496,51 @@ def _attach_public_entry_persons(entries):
     return entries
 
 
+def _build_feed_media_styles(block: PageBlock, isz: str, image_fit: str) -> dict:
+    pos = (block.image_position or "top-center").strip()
+    shape = block.image_shape
+    aspect = block.image_aspect
+    fit_cls = "object-fit-cover" if image_fit == "cover" else "object-fit-contain bg-body-tertiary"
+    shape_cls = "rounded-circle" if shape == "circle" else ("rounded-0" if shape == "square" else "rounded-3")
+    aspect_css = (
+        "aspect-ratio:16/9;" if aspect == "landscape"
+        else ("aspect-ratio:3/4;" if aspect == "portrait"
+              else ("aspect-ratio:1/1;" if (aspect == "square" or shape == "circle") else ""))
+    )
+    wrap_w = {"xs": "56px", "sm": "76px", "lg": "150px", "xl": "195px", "full": "100%"}.get(isz, "112px")
+    side_w = {"xs": "56px", "sm": "84px", "lg": "170px", "xl": "220px", "full": "50%"}.get(isz, "128px")
+    top_h = {"xs": "64px", "sm": "96px", "lg": "210px", "xl": "280px"}.get(isz, "150px")
+    is_side = pos in ("middle-left", "middle-right")
+    float_cls = "float-start me-3" if "left" in pos else "float-end ms-3"
+
+    if not is_side:
+        if isz == "full":
+            pos_css = "height: 220px;"
+        elif image_fit == "cover":
+            pos_css = f"height: {top_h}; width: auto;"
+        else:
+            pos_css = f"max-height: {top_h}; width: auto;"
+    else:
+        pos_css = f"max-height: {side_w};" if isz != "full" else "max-height: 220px;"
+
+    w100 = "w-100 " if (is_side or isz == "full") else ""
+    return {
+        "feed_wrap_class": f"{float_cls} mb-2 {fit_cls} {shape_cls}",
+        "feed_wrap_style": f"width: {wrap_w}; max-width: 100%;{aspect_css}",
+        "feed_side_box_style": f"width: {side_w};" if is_side else "",
+        "feed_img_class": f"{w100}{fit_cls} {shape_cls}",
+        "feed_img_style": f"max-width: 100%;{pos_css}{aspect_css}",
+    }
+
+
 def _resolve_block_data(block: PageBlock, request=None) -> dict:
     cfg = block.config_json if isinstance(block.config_json, dict) else {}
     limit = int(cfg.get("limit") or 6)
-    isz = (cfg.get("image_size") or "md").strip()
     data = {
         "block": block,
         "config": cfg,
         "anchor": block.resolved_anchor,
-        "image_size": isz if isz in ("sm", "md", "lg", "xl", "full") else "md",
+        "image_size": block.image_size,
         "image_wrap": bool(cfg.get("image_wrap", False)),
         "full_footer": bool(cfg.get("full_footer", False)),
         "header_style": (SiteConfig.get_solo().block_header_style or "clean"),
@@ -533,6 +569,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["full_footer"] = cfg.get("full_footer", True)
         nif = (cfg.get("news_image_fit") or "contain").strip()
         data["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
+        data.update(_build_feed_media_styles(block, data["image_size"], data["news_image_fit"]))
 
     elif block.block_type == "collection_list" and apps.is_installed("list_kit"):
         try:
@@ -599,6 +636,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["full_footer"] = cfg.get("full_footer", True)
         nif = (cfg.get("news_image_fit") or "contain").strip()
         data["news_image_fit"] = nif if nif in ("contain", "cover") else "contain"
+        data.update(_build_feed_media_styles(block, data["image_size"], data["news_image_fit"]))
         custom_heading = (block.title or "").strip()
         show_col_title = bool(cfg.get("show_collection_title", False))
         col_obj_res = data.get("list_collection")

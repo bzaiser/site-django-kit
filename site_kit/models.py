@@ -394,6 +394,28 @@ class PageBlock(models.Model):
         }.get(self.image_aspect, "")
 
     @property
+    def image_size(self) -> str:
+        cfg = self.config_json if isinstance(self.config_json, dict) else {}
+        val = (cfg.get("image_size") or "md").strip()
+        val = {"s": "sm", "m": "md", "l": "lg"}.get(val, val)
+        return val if val in ("xs", "sm", "md", "lg", "xl", "full") else "md"
+
+    @property
+    def image_size_style(self) -> str:
+        return {
+            "xs": "max-width:72px;",
+            "sm": "max-width:140px;",
+            "md": "max-width:220px;",
+            "lg": "max-width:340px;",
+            "xl": "max-width:460px;",
+            "full": "width:100%;",
+        }.get(self.image_size, "max-width:220px;")
+
+    @property
+    def image_block_style(self) -> str:
+        return f"{self.image_size_style}{self.image_aspect_style}"
+
+    @property
     def role_filters(self) -> list[str]:
         cfg = self.config_json if isinstance(self.config_json, dict) else {}
         vals = cfg.get("role_filters")

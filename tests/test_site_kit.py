@@ -1632,6 +1632,46 @@ class SiteKitTests(TestCase):
         self.assertEqual(res_news.status_code, 200)
         self.assertContains(res_news, cov_asset.url)
 
+    def test_block_image_size_xs_to_full_applies_to_hero_text_image_and_feeds(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from design_studio.models import MediaAsset
+        from list_kit.models import Collection, Entry, ListTemplate
+
+        asset = MediaAsset.objects.create(
+            title="Size Asset",
+            file=SimpleUploadedFile("size_asset.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 32, content_type="image/png"),
+        )
+        tpl = ListTemplate.objects.create(name="SizeTpl", slug="size-tpl", use_cover_image=True)
+        col = Collection.objects.create(title="SizeCol", slug="size-col", template=tpl, owner=self.staff, is_public=True)
+        Entry.objects.create(collection=col, title="SizeItem", cover_media_asset=asset, visibility="public")
+
+        p = PublicPage.objects.create(title="SizePage", is_published=True)
+        PageBlock.objects.create(
+            page=p,
+            block_type="hero",
+            title="HeroXS",
+            media_asset=asset,
+            config_json={"image_size": "xs", "image_position": "middle-right", "image_aspect": "square"},
+        )
+        PageBlock.objects.create(
+            page=p,
+            block_type="text_image",
+            title="TextXL",
+            body="Text",
+            media_asset=asset,
+            config_json={"image_size": "xl", "image_position": "middle-left"},
+        )
+        PageBlock.objects.create(
+            page=p,
+            block_type="collection_list",
+            config_json={"collection_slug": col.slug, "image_size": "xs", "image_position": "middle-right"},
+        )
+        res = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "max-width:72px;")
+        self.assertContains(res, "max-width:460px;")
+        self.assertContains(res, "width: 56px;")
+
 
 if __name__ == "__main__":
     import unittest

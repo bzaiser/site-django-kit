@@ -309,11 +309,12 @@
             <div class="col-6 col-md-4 col-xl-3">
                 <label class="form-label small mb-1">Bildgröße</label>
                 <select name="image_size" class="form-select form-select-sm">
-                    <option value="sm" {% if b and b.config_json.image_size == 'sm' %}selected{% endif %}>Klein</option>
-                    <option value="md" {% if not b or b.config_json.image_size == 'md' or not b.config_json.image_size %}selected{% endif %}>Mittel</option>
-                    <option value="lg" {% if b and b.config_json.image_size == 'lg' %}selected{% endif %}>Groß</option>
-                    <option value="xl" {% if b and b.config_json.image_size == 'xl' %}selected{% endif %}>Sehr groß</option>
-                    <option value="full" {% if b and b.config_json.image_size == 'full' %}selected{% endif %}>Volle Breite</option>
+                    <option value="xs" {% if b and b.image_size == 'xs' %}selected{% endif %}>Sehr klein (ca. 72 px)</option>
+                    <option value="sm" {% if b and b.image_size == 'sm' %}selected{% endif %}>Klein (ca. 140 px)</option>
+                    <option value="md" {% if not b or b.image_size == 'md' %}selected{% endif %}>Mittel (ca. 220 px)</option>
+                    <option value="lg" {% if b and b.image_size == 'lg' %}selected{% endif %}>Groß (ca. 340 px)</option>
+                    <option value="xl" {% if b and b.image_size == 'xl' %}selected{% endif %}>Sehr groß (ca. 460 px)</option>
+                    <option value="full" {% if b and b.image_size == 'full' %}selected{% endif %}>Volle Breite (100 %)</option>
                 </select>
             </div>
             {% if not b or b.block_type == 'news_feed' or b.block_type == 'collection_list' %}

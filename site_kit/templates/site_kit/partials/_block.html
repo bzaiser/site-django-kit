@@ -3,7 +3,7 @@
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{% if item.block.style_variant == 'flat' %}{% elif item.block.block_padding == 'normal' and not item.block.is_compact %}card-body p-4 p-md-5{% else %}{{ item.block.block_padding_class }}{% endif %}">
         <div class="row g-4 {% if ip == 'top-left' or ip == 'top-center' or ip == 'top-right' %}flex-column-reverse{% elif ip == 'bottom-left' or ip == 'bottom-center' or ip == 'bottom-right' or ip == 'middle-center' %}flex-column{% elif ip == 'middle-left' %}flex-lg-row-reverse align-items-center{% else %}align-items-center{% endif %}">
-            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}col-lg-7{% else %}col-12{% endif %} {% if ip == 'middle-center' %}text-center{% endif %}">
+            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}{% if item.image_size == 'full' %}col-lg-7{% else %}col-lg{% endif %}{% else %}col-12{% endif %} {% if ip == 'middle-center' %}text-center{% endif %}">
                 {% if item.block.title %}<h1 class="{% if item.block.is_compact %}h3{% else %}display-6{% endif %} fw-bold mb-2">{{ item.block.title }}</h1>{% endif %}
                 {% if item.block.subtitle %}<p class="lead {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3">{{ item.block.subtitle }}</p>{% endif %}
                 {% if item.block.body %}<p class="mb-3">{{ item.block.body }}</p>{% endif %}
@@ -12,12 +12,12 @@
                 {% endif %}
             </div>
             {% if item.block.resolved_image_url %}
-            <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}col-lg-5{% else %}col-12{% endif %} {% if ip == 'top-left' or ip == 'bottom-left' %}text-start{% elif ip == 'top-right' or ip == 'bottom-right' %}text-end{% else %}text-center{% endif %}">
+            <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}{% if item.image_size == 'full' %}col-lg-5{% else %}col-lg-auto{% endif %}{% else %}col-12{% endif %} {% if ip == 'top-left' or ip == 'bottom-left' %}text-start{% elif ip == 'top-right' or ip == 'bottom-right' %}text-end{% else %}text-center{% endif %}">
                 {% with hero_cls="img-fluid "|add:item.block.image_shape_class %}
                 {% if item.block.media_asset %}
-                {% ds_picture item.block.media_asset category="hero" alt=item.block.title css_class=hero_cls style=item.block.image_aspect_style %}
+                {% ds_picture item.block.media_asset category="hero" size=item.image_size alt=item.block.title css_class=hero_cls style=item.block.image_block_style %}
                 {% else %}
-                {% ds_picture item.block.resolved_image_url category="hero" alt=item.block.title css_class=hero_cls style=item.block.image_aspect_style %}
+                {% ds_picture item.block.resolved_image_url category="hero" size=item.image_size alt=item.block.title css_class=hero_cls style=item.block.image_block_style %}
                 {% endif %}
                 {% endwith %}
             </div>
@@ -34,13 +34,13 @@
     <div class="{{ item.block.block_padding_class }}">
         {% if item.image_wrap and item.block.resolved_image_url and 'left' in ip or item.image_wrap and item.block.resolved_image_url and 'right' in ip %}
         <div class="clearfix">
-            {% if item.block.media_asset %}
-            {% ds_picture item.block.media_asset category="cards" size=item.image_size alt=item.block.title css_class="img-fluid "|add:item.block.image_shape_class|add:" mb-3" style=item.block.image_aspect_style %}
+            {% with float_cls="float-md-end ms-md-4" %}
+            {% if 'left' in ip %}
+            {% ds_picture item.block.media_asset|default:item.block.resolved_image_url category="cards" size=item.image_size alt=item.block.title css_class="img-fluid "|add:item.block.image_shape_class|add:" float-md-start me-md-4 mb-3" style=item.block.image_block_style %}
             {% else %}
-            <img src="{{ item.block.resolved_image_url }}" alt="{{ item.block.title }}" loading="lazy" decoding="async"
-                 class="img-fluid {{ item.block.image_shape_class }} {% if 'left' in ip %}float-md-start me-md-4{% else %}float-md-end ms-md-4{% endif %} mb-3"
-                 style="{% if item.image_size == 'sm' %}max-width:140px;{% elif item.image_size == 'lg' %}max-width:320px;{% elif item.image_size == 'xl' %}max-width:420px;{% elif item.image_size == 'full' %}max-width:100%;{% else %}max-width:220px;{% endif %}{{ item.block.image_aspect_style }}">
+            {% ds_picture item.block.media_asset|default:item.block.resolved_image_url category="cards" size=item.image_size alt=item.block.title css_class="img-fluid "|add:item.block.image_shape_class|add:" float-md-end ms-md-4 mb-3" style=item.block.image_block_style %}
             {% endif %}
+            {% endwith %}
             {% if item.header_style != 'bar' or item.block.style_variant == 'flat' %}
             {% include "site_kit/partials/_block_header.html" with placement="body" title=item.block.title subtitle=item.block.subtitle item=item %}
             {% endif %}
@@ -51,7 +51,7 @@
         </div>
         {% else %}
         <div class="row g-4 {% if ip == 'top-left' or ip == 'top-center' or ip == 'top-right' %}flex-column-reverse{% elif ip == 'bottom-left' or ip == 'bottom-center' or ip == 'bottom-right' or ip == 'middle-center' %}flex-column{% elif ip == 'middle-left' %}flex-md-row-reverse align-items-center{% else %}align-items-center{% endif %}">
-            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}col-md-7{% else %}col-12{% endif %} {% if ip == 'middle-center' %}text-center{% endif %}">
+            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}{% if item.image_size == 'full' %}col-md-7{% else %}col-md{% endif %}{% else %}col-12{% endif %} {% if ip == 'middle-center' %}text-center{% endif %}">
                 {% if item.header_style != 'bar' or item.block.style_variant == 'flat' %}
                 {% include "site_kit/partials/_block_header.html" with placement="body" title=item.block.title subtitle=item.block.subtitle item=item %}
                 {% endif %}
@@ -61,12 +61,12 @@
                 {% endif %}
             </div>
             {% if item.block.resolved_image_url %}
-            <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}col-md-5{% else %}col-12{% endif %} {% if 'left' in ip %}text-start{% elif 'right' in ip %}text-end{% else %}text-center{% endif %}">
+            <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}{% if item.image_size == 'full' %}col-md-5{% else %}col-md-auto{% endif %}{% else %}col-12{% endif %} {% if 'left' in ip %}text-start{% elif 'right' in ip %}text-end{% else %}text-center{% endif %}">
                 {% with ti_cls="img-fluid "|add:item.block.image_shape_class %}
                 {% if item.block.media_asset %}
-                {% ds_picture item.block.media_asset category="cards" size=item.image_size alt=item.block.title css_class=ti_cls style=item.block.image_aspect_style %}
+                {% ds_picture item.block.media_asset category="cards" size=item.image_size alt=item.block.title css_class=ti_cls style=item.block.image_block_style %}
                 {% else %}
-                {% ds_picture item.block.resolved_image_url category="cards" size=item.image_size alt=item.block.title css_class=ti_cls style=item.block.image_aspect_style %}
+                {% ds_picture item.block.resolved_image_url category="cards" size=item.image_size alt=item.block.title css_class=ti_cls style=item.block.image_block_style %}
                 {% endif %}
                 {% endwith %}
             </div>
@@ -340,9 +340,9 @@
                         <div class="{% if 'right' in pip %}float-md-end ms-md-3{% else %}float-md-start me-md-3{% endif %} mb-2">
                             {% if p.photo %}
                             <img src="{% url 'domain_kit:person_photo' p.id %}" alt="{{ p.display_name|default:p.first_name }}" class="object-fit-cover {{ item.block.image_shape_class }}"
-                                 style="width:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% elif isz == 'full' %}100%{% else %}84px{% endif %};{% if item.block.image_aspect_style %}{{ item.block.image_aspect_style }}{% else %}height:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% elif isz == 'full' %}180px{% else %}84px{% endif %};{% endif %}">
+                                 style="width:{% if item.block.is_compact %}48px{% elif isz == 'xs' %}44px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% elif isz == 'full' %}100%{% else %}84px{% endif %};{% if item.block.image_aspect_style %}{{ item.block.image_aspect_style }}{% else %}height:{% if item.block.is_compact %}48px{% elif isz == 'xs' %}44px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% elif isz == 'full' %}180px{% else %}84px{% endif %};{% endif %}">
                             {% else %}
-                            <span class="bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center {{ item.block.image_shape_class }}" style="width:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};height:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};">
+                            <span class="bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center {{ item.block.image_shape_class }}" style="width:{% if item.block.is_compact %}48px{% elif isz == 'xs' %}44px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};height:{% if item.block.is_compact %}48px{% elif isz == 'xs' %}44px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};">
                                 <i class="bi bi-person-fill {% if item.block.is_compact %}fs-4{% else %}fs-2{% endif %}"></i>
                             </span>
                             {% endif %}
@@ -354,10 +354,10 @@
                         <div class="flex-shrink-0 {% if pip == 'top-left' or pip == 'bottom-left' %}text-start{% elif pip == 'top-right' or pip == 'bottom-right' %}text-end{% elif pip == 'top-center' or pip == 'bottom-center' or pip == 'middle-center' %}text-center{% endif %}">
                             {% if p.photo %}
                             <img src="{% url 'domain_kit:person_photo' p.id %}" alt="{{ p.display_name|default:p.first_name }}" class="object-fit-cover {{ item.block.image_shape_class }}"
-                                 style="{% if isz == 'full' and pip != 'middle-left' and pip != 'middle-right' %}width:100%;max-height:220px;{% else %}width:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% elif isz == 'full' %}50%{% else %}84px{% endif %};{% endif %}{% if item.block.image_aspect_style %}{{ item.block.image_aspect_style }}{% elif isz != 'full' %}height:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};{% endif %}">
+                                 style="{% if isz == 'full' and pip != 'middle-left' and pip != 'middle-right' %}width:100%;max-height:220px;{% else %}width:{% if item.block.is_compact %}48px{% elif isz == 'xs' %}44px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% elif isz == 'full' %}50%{% else %}84px{% endif %};{% endif %}{% if item.block.image_aspect_style %}{{ item.block.image_aspect_style }}{% elif isz != 'full' %}height:{% if item.block.is_compact %}48px{% elif isz == 'xs' %}44px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};{% endif %}">
                             {% else %}
-                            <span class="bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center {{ item.block.image_shape_class }}" style="width:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};height:{% if item.block.is_compact %}48px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};">
-                                <i class="bi bi-person-fill {% if item.block.is_compact %}fs-4{% elif isz == 'sm' %}fs-3{% else %}fs-1{% endif %}"></i>
+                            <span class="bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center {{ item.block.image_shape_class }}" style="width:{% if item.block.is_compact %}48px{% elif isz == 'xs' %}44px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};height:{% if item.block.is_compact %}48px{% elif isz == 'xs' %}44px{% elif isz == 'sm' %}56px{% elif isz == 'lg' %}128px{% elif isz == 'xl' %}180px{% else %}84px{% endif %};">
+                                <i class="bi bi-person-fill {% if item.block.is_compact %}fs-4{% elif isz == 'xs' or isz == 'sm' %}fs-3{% else %}fs-1{% endif %}"></i>
                             </span>
                             {% endif %}
                         </div>
@@ -950,15 +950,17 @@
     {% include "site_kit/partials/_block_header.html" with placement="top" title=item.block.title subtitle=item.block.subtitle item=item %}
     <div class="{{ item.block.block_padding_class }}">
         <div class="row align-items-center g-4 {% if ip == 'top-left' or ip == 'top-center' or ip == 'top-right' %}flex-column-reverse{% elif ip == 'bottom-left' or ip == 'bottom-center' or ip == 'bottom-right' or ip == 'middle-center' %}flex-column{% elif ip == 'middle-left' %}flex-md-row-reverse{% endif %}">
-            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}col-md-7{% else %}col-12{% endif %} {% if ip == 'middle-center' %}text-center{% endif %}">
+            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}{% if item.image_size == 'full' %}col-md-7{% else %}col-md{% endif %}{% else %}col-12{% endif %} {% if ip == 'middle-center' %}text-center{% endif %}">
                 {% if item.header_style != 'bar' or item.block.style_variant == 'flat' %}
                 {% include "site_kit/partials/_block_header.html" with placement="body" title=item.block.title subtitle=item.block.subtitle item=item %}
                 {% endif %}
                 <div class="site-rich-html">{{ item.block.body|safe }}</div>
             </div>
             {% if item.block.resolved_image_url %}
-            <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}col-md-5{% else %}col-12{% endif %} {% if 'left' in ip %}text-start{% elif 'right' in ip %}text-end{% else %}text-center{% endif %}">
-                <img src="{{ item.block.resolved_image_url }}" alt="{{ item.block.title }}" class="img-fluid {{ item.block.image_shape_class }}" style="{% if item.image_size == 'sm' %}max-width:140px;{% elif item.image_size == 'lg' %}max-width:340px;{% elif item.image_size == 'xl' %}max-width:460px;{% elif item.image_size == 'full' %}width:100%;{% endif %}{{ item.block.image_aspect_style }}">
+            <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}{% if item.image_size == 'full' %}col-md-5{% else %}col-md-auto{% endif %}{% else %}col-12{% endif %} {% if 'left' in ip %}text-start{% elif 'right' in ip %}text-end{% else %}text-center{% endif %}">
+                {% with rh_cls="img-fluid "|add:item.block.image_shape_class %}
+                {% ds_picture item.block.media_asset|default:item.block.resolved_image_url category="cards" size=item.image_size alt=item.block.title css_class=rh_cls style=item.block.image_block_style %}
+                {% endwith %}
             </div>
             {% endif %}
         </div>
