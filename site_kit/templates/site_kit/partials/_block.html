@@ -451,7 +451,11 @@
                     </button>
                 </h3>
                 <div id="faqItem{{ faq.id }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#faqAcc{{ item.block.id }}">
-                    <div class="accordion-body small">{{ faq.notes|linebreaksbr }}</div>
+                    <div class="accordion-body small">
+                        {% if faq.faq_show_subtitle %}<div class="fw-semibold text-body-secondary mb-2">{{ faq.subtitle }}</div>{% endif %}
+                        {% if faq.faq_body_html %}<div class="text-break">{{ faq.faq_body_html|safe }}</div>{% elif faq.notes %}<div class="text-break">{{ faq.notes|linebreaksbr }}</div>{% endif %}
+                        {% include "site_kit/partials/_entry_dynamic_fields.html" with fields=faq.dynamic_fields link_style=item.field_link_style %}
+                    </div>
                 </div>
             </div>
             {% empty %}

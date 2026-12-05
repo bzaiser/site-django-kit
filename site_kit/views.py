@@ -533,6 +533,276 @@ def _build_feed_media_styles(block: PageBlock, isz: str, image_fit: str) -> dict
     }
 
 
+_TEMPLATE_STD_FIELD_DEFS = [
+    ("subtitle", "use_subtitle", "Untertitel", "text"),
+    ("url", "use_url", "Link / URL", "url"),
+    ("start_date", "use_start_date", "Datum / Beginn", "date"),
+    ("end_date", "use_end_date", "Ende", "date"),
+    ("location", "use_location", "Ort", "location"),
+    ("category", "use_category", "Kategorie", "badge"),
+    ("master_status", "use_master_status", "Status", "badge"),
+    ("price", "use_price", "Preis", "currency"),
+    ("amount", "use_amount", "Menge", "text"),
+    ("rating", "use_rating", "Bewertung", "rating"),
+    ("person", "use_person", "Person / Kontakt (öffentlich)", "person"),
+    ("document", "use_document", "Dokument / Download", "document"),
+]
+
+
+def _get_template_field_schema(template) -> list[dict]:
+    if not template:
+        return []
+    fields = []
+    seen = set()
+    for key, flag, label, ftype in _TEMPLATE_STD_FIELD_DEFS:
+        if getattr(template, flag, False) and key not in seen:
+            fields.append({
+                "key": key,
+                "label": label,
+                "type": ftype,
+                "default_visible": True,
+            })
+            seen.add(key)
+    for cf in (getattr(template, "custom_fields_json", None) or []):
+        if not isinstance(cf, dict):
+            continue
+        ckey = str(cf.get("key") or "").strip()
+        if not ckey:
+            continue
+        full_key = f"cf:{ckey}"
+        if full_key in seen:
+            continue
+        fields.append({
+            "key": full_key,
+            "label": str(cf.get("label") or ckey).strip(),
+            "type": str(cf.get("type") or "text").strip(),
+            "default_visible": bool(cf.get("show_on_card", True)),
+        })
+        seen.add(full_key)
+    return fields
+
+
+def _build_collections_field_schema_map() -> dict:
+    result = {"__faq__": [], "__news__": [], "__all__": []}
+    if not apps.is_installed("list_kit"):
+        return result
+    try:
+        from list_kit.models import Collection
+        cols = list(
+            Collection.objects.select_related("template")
+            .filter(is_public=True)
+            .exclude(template__content_type="form_inbox")
+        )
+        union_seen = {"__faq__": set(), "__news__": set(), "__all__": set()}
+        for col in cols:
+            schema = _get_template_field_schema(getattr(col, "template", None))
+            result[col.slug] = schema
+            ctype = getattr(getattr(col, "template", None), "content_type", "")
+            buckets = ["__all__"]
+            if ctype == "faq":
+                buckets.append("__faq__")
+            elif ctype == "news":
+                buckets.append("__news__")
+            for bkey in buckets:
+                for f in schema:
+                    if f["key"] not in union_seen[bkey]:
+                        union_seen[bkey].add(f["key"])
+                        result[bkey].append(f)
+    except Exception:
+        pass
+    return result
+
+
+def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
+    entries_list = list(entries)
+    if not entries_list:
+        return entries_list
+    hidden = set(cfg.get("hidden_fields") or [])
+    if block_type == "faq_list":
+        entries_list = _attach_public_entry_persons(entries_list)
+
+    doc_map = {}
+    if apps.is_installed("domain_kit"):
+        doc_ids = {
+            getattr(e, "linked_document_id", None)
+            for e in entries_list
+            if getattr(e, "linked_document_id", None)
+        }
+        if doc_ids:
+            try:
+                from domain_kit.models import Document
+                for doc in Document.objects.filter(id__in=doc_ids, is_public=True):
+                    if getattr(doc, "file", None):
+                        doc_map[doc.id] = {"title": doc.title or "Dokument", "url": doc.file.url}
+            except Exception:
+                pass
+
+    for entry in entries_list:
+        tpl = getattr(getattr(entry, "collection", None), "template", None)
+        fields = []
+
+        if block_type in ("collection_list", "news_feed"):
+            if "subtitle" in hidden:
+                entry.resolved_subtitle = ""
+            if "start_date" in hidden and hasattr(entry, "display_date"):
+                entry.display_date = ""
+        elif block_type == "faq_list":
+            entry.faq_show_subtitle = bool(
+                getattr(tpl, "use_subtitle", False)
+                and "subtitle" not in hidden
+                and (getattr(entry, "subtitle", "") or "").strip()
+            )
+            if getattr(tpl, "use_rich_notes", False) and (getattr(entry, "notes", "") or "").strip():
+                entry.faq_body_html = _sanitize_rich_html(entry.notes)
+            else:
+                entry.faq_body_html = ""
+
+        # Built-in URL
+        if getattr(tpl, "use_url", False) and "url" not in hidden and (getattr(entry, "url", "") or "").strip():
+            safe_url = _sanitize_safe_url(entry.url)
+            if safe_url:
+                fields.append({
+                    "key": "url",
+                    "label": (getattr(entry, "url_label", "") or "").strip() or "Mehr erfahren",
+                    "type": "url",
+                    "value": safe_url,
+                    "is_external": safe_url.lower().startswith(("http://", "https://", "//")),
+                    "is_primary_url": True,
+                })
+
+        # Dates (for FAQ show start_date; for all show end_date if set)
+        if block_type == "faq_list" and getattr(tpl, "use_start_date", False) and "start_date" not in hidden and getattr(entry, "start_date", None):
+            fields.append({
+                "key": "start_date",
+                "label": "Datum",
+                "type": "date",
+                "value": timezone.localtime(entry.start_date).strftime("%d.%m.%Y"),
+            })
+        if getattr(tpl, "use_end_date", False) and "end_date" not in hidden and getattr(entry, "end_date", None):
+            fields.append({
+                "key": "end_date",
+                "label": "Bis",
+                "type": "date",
+                "value": timezone.localtime(entry.end_date).strftime("%d.%m.%Y"),
+            })
+        if getattr(tpl, "use_location", False) and "location" not in hidden and (getattr(entry, "location", "") or "").strip():
+            fields.append({
+                "key": "location",
+                "label": "Ort",
+                "type": "location",
+                "value": entry.location.strip(),
+            })
+        if getattr(tpl, "use_category", False) and "category" not in hidden and (getattr(entry, "category_label", "") or "").strip():
+            fields.append({
+                "key": "category",
+                "label": "Kategorie",
+                "type": "badge",
+                "value": entry.category_label.strip(),
+            })
+        if getattr(tpl, "use_master_status", False) and "master_status" not in hidden and (getattr(entry, "master_status_label", "") or "").strip():
+            fields.append({
+                "key": "master_status",
+                "label": "Status",
+                "type": "badge",
+                "value": entry.master_status_label.strip(),
+            })
+        if getattr(tpl, "use_price", False) and "price" not in hidden and getattr(entry, "price", None) is not None:
+            fields.append({
+                "key": "price",
+                "label": "Preis",
+                "type": "currency",
+                "value": f"{entry.price:.2f} €".replace(".", ","),
+            })
+        if getattr(tpl, "use_amount", False) and "amount" not in hidden and getattr(entry, "amount_value", None) is not None:
+            unit = (getattr(entry, "amount_unit", "") or "").strip()
+            val_str = f"{entry.amount_value:g}" + (f" {unit}" if unit else "")
+            fields.append({
+                "key": "amount",
+                "label": "Menge",
+                "type": "text",
+                "value": val_str,
+            })
+        if getattr(tpl, "use_rating", False) and "rating" not in hidden and getattr(entry, "rating", None):
+            try:
+                stars = max(1, min(5, int(entry.rating)))
+                fields.append({
+                    "key": "rating",
+                    "label": "Bewertung",
+                    "type": "rating",
+                    "value": stars,
+                })
+            except (TypeError, ValueError):
+                pass
+        if block_type == "faq_list" and getattr(tpl, "use_person", False) and "person" not in hidden and getattr(entry, "public_person", None):
+            pub_p = entry.public_person
+            fields.append({
+                "key": "person",
+                "label": "Kontakt",
+                "type": "person",
+                "value": pub_p.full_name,
+                "url": reverse("site_kit:person_detail", args=[pub_p.id]),
+            })
+        if getattr(tpl, "use_document", False) and "document" not in hidden:
+            ld_id = getattr(entry, "linked_document_id", None)
+            if ld_id and ld_id in doc_map:
+                fields.append({
+                    "key": "document",
+                    "label": doc_map[ld_id]["title"],
+                    "type": "document",
+                    "value": doc_map[ld_id]["url"],
+                })
+
+        # Dynamic custom fields from ListTemplate.custom_fields_json
+        if hasattr(entry, "get_custom_field_display"):
+            try:
+                for cf in entry.get_custom_field_display():
+                    cf_key = f"cf:{cf['key']}"
+                    if cf_key in hidden:
+                        continue
+                    ftype = str(cf.get("type") or "text").strip()
+                    val = cf.get("value")
+                    if ftype == "url":
+                        safe_u = _sanitize_safe_url(str(val or ""))
+                        if not safe_u:
+                            continue
+                        fields.append({
+                            "key": cf_key,
+                            "label": cf.get("label") or cf["key"],
+                            "type": "url",
+                            "value": safe_u,
+                            "is_external": safe_u.lower().startswith(("http://", "https://", "//")),
+                            "is_primary_url": False,
+                        })
+                    elif ftype == "email":
+                        em = str(val or "").strip()
+                        if em:
+                            fields.append({
+                                "key": cf_key,
+                                "label": cf.get("label") or cf["key"],
+                                "type": "email",
+                                "value": em,
+                            })
+                    elif ftype == "checkbox":
+                        fields.append({
+                            "key": cf_key,
+                            "label": cf.get("label") or cf["key"],
+                            "type": "badge",
+                            "value": cf.get("label") or str(val),
+                        })
+                    else:
+                        fields.append({
+                            "key": cf_key,
+                            "label": cf.get("label") or cf["key"],
+                            "type": ftype,
+                            "value": str(val),
+                        })
+            except Exception:
+                pass
+
+        entry.dynamic_fields = fields
+    return entries_list
+
+
 def _resolve_block_data(block: PageBlock, request=None) -> dict:
     cfg = block.config_json if isinstance(block.config_json, dict) else {}
     limit = int(cfg.get("limit") or 6)
@@ -556,9 +826,10 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             ))
             for ne in n_items:
                 ne.short_text = " ".join(strip_tags(getattr(ne, "preview_html", "") or getattr(ne, "notes", "") or "").split())
-            data["news_items"] = n_items
+            data["news_items"] = _attach_dynamic_entry_fields(n_items, cfg, block_type="news_feed")
         except Exception:
             data["news_items"] = []
+        data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
         data["news_layout"] = cfg.get("news_layout") or "grid"
         nd = (cfg.get("news_density") or "").strip()
         if nd not in ("full", "compact", "single_line"):
@@ -620,12 +891,13 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                         ne.display_date = timezone.localtime(ne.created_at).strftime("%d.%m.%Y")
                     else:
                         ne.display_date = ""
-                data["list_items"] = entries
+                data["list_items"] = _attach_dynamic_entry_fields(entries, cfg, block_type="collection_list")
             else:
                 data["list_items"] = []
         except Exception:
             data["list_collection"] = None
             data["list_items"] = []
+        data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
         data["news_layout"] = cfg.get("news_layout") or "grid"
         nd = (cfg.get("news_density") or "").strip()
         if nd not in ("full", "compact", "single_line"):
@@ -646,9 +918,11 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         try:
             from list_kit.services import get_published_entries
             col_slug = (cfg.get("collection_slug") or "").strip() or None
-            data["faq_items"] = get_published_entries(content_type="faq", collection_slug=col_slug, limit=limit)
+            faq_entries = get_published_entries(content_type="faq", collection_slug=col_slug, limit=limit)
+            data["faq_items"] = _attach_dynamic_entry_fields(faq_entries, cfg, block_type="faq_list")
         except Exception:
             data["faq_items"] = []
+        data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
 
     elif block.block_type == "public_form" and apps.is_installed("list_kit"):
         try:
@@ -2807,6 +3081,15 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["program_layout"] = pl if pl in ("cards", "compact", "carousel") else "cards"
         cfg["show_filters"] = request.POST.get("show_filters") == "on"
         cfg["show_pdf_button"] = request.POST.get("show_pdf_button") == "on"
+    if "field_link_style" in request.POST:
+        fls = (request.POST.get("field_link_style") or "button").strip()
+        cfg["field_link_style"] = fls if fls in ("button", "link") else "button"
+    if request.POST.get("dynamic_fields_present") == "1":
+        avail_keys = [k.strip()[:80] for k in request.POST.getlist("available_field_keys") if k.strip()]
+        vis_keys = {k.strip()[:80] for k in request.POST.getlist("visible_fields") if k.strip()}
+        cfg["hidden_fields"] = [k for k in avail_keys if k not in vis_keys]
+        if "person" in avail_keys:
+            cfg["show_entry_person"] = "person" in vis_keys
     return cfg
 
 
@@ -3514,6 +3797,7 @@ def page_edit_view(request, pk):
         "gallery_collections": gallery_collections,
         "faq_collections": faq_collections,
         "public_list_collections": public_list_collections,
+        "collection_fields_json": json.dumps(_build_collections_field_schema_map(), ensure_ascii=False),
         "public_events": public_events,
         "public_persons": public_persons,
         "quick_link_targets": quick_link_targets,

@@ -1672,6 +1672,144 @@ class SiteKitTests(TestCase):
         self.assertContains(res, "max-width:460px;")
         self.assertContains(res, "width: 56px;")
 
+    def test_dynamic_list_kit_fields_across_faq_and_collection_blocks(self):
+        from list_kit.models import Collection, Entry, ListTemplate
+
+        faq_tpl = ListTemplate.objects.create(
+            name="FAQ Dyn",
+            slug="faq-dyn",
+            content_type="faq",
+            use_url=True,
+            use_subtitle=True,
+            use_location=True,
+            custom_fields_json=[
+                {"key": "handbuch_url", "label": "Handbuch-Link", "type": "url", "show_on_card": True},
+                {"key": "kontakt_mail", "label": "Rückfragen", "type": "email", "show_on_card": True},
+            ],
+        )
+        faq_col = Collection.objects.create(title="FAQ Dyn Col", slug="faq-dyn-col", template=faq_tpl, owner=self.staff, is_public=True)
+        faq_entry = Entry.objects.create(
+            collection=faq_col,
+            title="Wo finde ich die Satzung?",
+            subtitle="Vereinsdokumente",
+            notes="Alle Unterlagen stehen online bereit.",
+            url="https://example.org/satzung",
+            url_label="Zur Satzung",
+            location="Vereinsheim",
+            custom_data_json={
+                "handbuch_url": "https://example.org/handbuch",
+                "kontakt_mail": "info@example.org",
+            },
+            visibility="public",
+        )
+        # Malicious javascript: URL must be blocked
+        Entry.objects.create(
+            collection=faq_col,
+            title="XSS Frage",
+            notes="Sicher.",
+            url="javascript:alert(1)",
+            url_label="Böse",
+            visibility="public",
+        )
+
+        list_tpl = ListTemplate.objects.create(
+            name="Projekte Dyn",
+            slug="projekte-dyn",
+            content_type="list",
+            use_url=True,
+            custom_fields_json=[
+                {"key": "projekt_link", "label": "Projektseite", "type": "url", "show_on_card": True},
+            ],
+        )
+        list_col = Collection.objects.create(title="Projekte", slug="projekte-dyn-col", template=list_tpl, owner=self.staff, is_public=True)
+        Entry.objects.create(
+            collection=list_col,
+            title="Ausstellung Sommer",
+            notes="Kurze Beschreibung",
+            url="/termine/",
+            url_label="Zum Termin",
+            custom_data_json={"projekt_link": "https://example.org/sommer"},
+            visibility="public",
+        )
+
+        p = PublicPage.objects.create(title="DynFieldsPage", is_published=True)
+        faq_blk = PageBlock.objects.create(
+            page=p,
+            block_type="faq_list",
+            title="Häufige Fragen",
+            config_json={"collection_slug": faq_col.slug, "limit": 10},
+        )
+        col_blk = PageBlock.objects.create(
+            page=p,
+            block_type="collection_list",
+            title="Projekte",
+            config_json={"collection_slug": list_col.slug, "limit": 10},
+        )
+
+        # 1. All active fields (standard URL + custom URL + email + location + subtitle) appear automatically!
+        res = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+        self.assertIn("https://example.org/satzung", html)
+        self.assertIn("Zur Satzung", html)
+        self.assertIn("https://example.org/handbuch", html)
+        self.assertIn("Handbuch-Link", html)
+        self.assertIn("mailto:info@example.org", html)
+        self.assertIn("Vereinsheim", html)
+        self.assertIn("Vereinsdokumente", html)
+        self.assertIn("btn-outline-primary rounded-pill", html)
+        self.assertNotIn("javascript:alert(1)", html)
+        # collection_list card also renders dynamic links
+        self.assertIn("Zum Termin", html)
+        self.assertIn("https://example.org/sommer", html)
+
+        # 2. Page editor exposes collection_fields_json & dynamic field UI
+        self.client.force_login(self.staff)
+        ed_res = self.client.get(reverse("site_kit:page_edit", args=[p.id]))
+        self.assertEqual(ed_res.status_code, 200)
+        ed_html = ed_res.content.decode("utf-8")
+        self.assertIn("data-dyn-fields-box", ed_html)
+        self.assertIn("cf:handbuch_url", ed_html)
+        self.assertIn("field_link_style", ed_html)
+
+        # 3. Opt-Out via edit_block: hide location, switch link style to classic text link
+        self.client.post(reverse("site_kit:page_edit", args=[p.id]), {
+            "action": "edit_block",
+            "block_id": faq_blk.id,
+            "title": "Häufige Fragen",
+            "collection_slug": faq_col.slug,
+            "limit": "10",
+            "field_link_style": "link",
+            "dynamic_fields_present": "1",
+            "available_field_keys": ["subtitle", "url", "location", "cf:handbuch_url", "cf:kontakt_mail"],
+            "visible_fields": ["subtitle", "url", "cf:handbuch_url", "cf:kontakt_mail"],
+        })
+        faq_blk.refresh_from_db()
+        self.assertEqual(faq_blk.config_json.get("hidden_fields"), ["location"])
+        self.assertEqual(faq_blk.config_json.get("field_link_style"), "link")
+
+        # 4. Adding a brand-new field to ListTemplate later makes it appear IMMEDIATELY without re-saving block!
+        faq_tpl.custom_fields_json = list(faq_tpl.custom_fields_json) + [
+            {"key": "neu_hinweis", "label": "Neuer Hinweis", "type": "text", "show_on_card": True},
+        ]
+        faq_tpl.save(update_fields=["custom_fields_json"])
+        faq_entry.custom_data_json = {**faq_entry.custom_data_json, "neu_hinweis": "Sofort sichtbar!"}
+        faq_entry.save(update_fields=["custom_data_json"])
+
+        res2 = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        html2 = res2.content.decode("utf-8")
+        self.assertNotIn("Vereinsheim", html2)
+        self.assertIn("Neuer Hinweis", html2)
+        self.assertIn("Sofort sichtbar!", html2)
+        self.assertIn("https://example.org/satzung", html2)
+
+        # 5. Entry detail page renders custom url & email as clickable links
+        det_res = self.client.get(reverse("site_kit:collection_entry_detail", args=[faq_entry.id]))
+        self.assertEqual(det_res.status_code, 200)
+        det_html = det_res.content.decode("utf-8")
+        self.assertIn('href="https://example.org/handbuch"', det_html)
+        self.assertIn('href="mailto:info@example.org"', det_html)
+
 
 if __name__ == "__main__":
     import unittest

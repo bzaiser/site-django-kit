@@ -1,0 +1,46 @@
+{% if fields %}
+<div class="d-flex flex-wrap align-items-center gap-2 {% if compact %}mt-2{% else %}mt-3 pt-2 border-top{% endif %} position-relative z-1">
+    {% for f in fields %}
+        {% if f.type == 'url' %}
+            {% if link_style == 'link' %}
+            <a href="{{ f.value }}" {% if f.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="small fw-semibold d-inline-flex align-items-center gap-1">
+                <i class="bi {% if f.is_external %}bi-box-arrow-up-right{% else %}bi-link-45deg{% endif %}"></i>
+                <span>{{ f.label }}</span>
+            </a>
+            {% else %}
+            <a href="{{ f.value }}" {% if f.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1">
+                <span>{{ f.label }}</span>
+                <i class="bi {% if f.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %}"></i>
+            </a>
+            {% endif %}
+        {% elif f.type == 'email' %}
+            <a href="mailto:{{ f.value }}" class="small d-inline-flex align-items-center gap-1">
+                <i class="bi bi-envelope"></i>
+                <span>{% if not compact %}{{ f.label }}: {% endif %}{{ f.value }}</span>
+            </a>
+        {% elif f.type == 'badge' %}
+            <span class="badge bg-body-secondary text-body border">{{ f.value }}</span>
+        {% elif f.type == 'location' %}
+            <span class="small text-muted d-inline-flex align-items-center gap-1"><i class="bi bi-geo-alt text-primary"></i>{{ f.value }}</span>
+        {% elif f.type == 'date' %}
+            <span class="small text-muted d-inline-flex align-items-center gap-1"><i class="bi bi-calendar3 text-primary"></i>{% if not compact %}{{ f.label }}: {% endif %}{{ f.value }}</span>
+        {% elif f.type == 'currency' %}
+            <span class="badge bg-primary-subtle text-primary-emphasis">{{ f.label }}: {{ f.value }}</span>
+        {% elif f.type == 'rating' %}
+            <span class="small text-warning d-inline-flex align-items-center" title="{{ f.label }}: {{ f.value }}/5" aria-label="{{ f.label }}: {{ f.value }} von 5">
+                {% for _ in "12345" %}<i class="bi {% if forloop.counter <= f.value %}bi-star-fill{% else %}bi-star opacity-25{% endif %}"></i>{% endfor %}
+            </span>
+        {% elif f.type == 'person' %}
+            <a href="{{ f.url }}" class="badge bg-body-secondary text-body border text-decoration-none d-inline-flex align-items-center gap-1">
+                <i class="bi bi-person"></i><span>{{ f.value }}</span>
+            </a>
+        {% elif f.type == 'document' %}
+            <a href="{{ f.value }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-1">
+                <i class="bi bi-file-earmark-arrow-down"></i><span>{{ f.label }}</span>
+            </a>
+        {% else %}
+            <span class="small text-muted"><strong class="text-body">{{ f.label }}:</strong> {{ f.value|truncatechars:120 }}</span>
+        {% endif %}
+    {% endfor %}
+</div>
+{% endif %}

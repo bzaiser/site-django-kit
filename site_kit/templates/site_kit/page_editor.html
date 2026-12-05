@@ -424,7 +424,88 @@ document.addEventListener("DOMContentLoaded", function () {
             el.disabled = hide;
             el.querySelectorAll("input, select, textarea, button").forEach(function (ctrl) { ctrl.disabled = hide; });
         });
+        form.querySelectorAll("[data-dyn-fields-box]").forEach(function (box) {
+            box.dataset.blockType = bt;
+            renderDynFieldsBox(box);
+        });
     }
+
+    const COLLECTION_FIELDS_MAP = {{ collection_fields_json|default:"{}"|safe }};
+    function renderDynFieldsBox(box) {
+        if (!box) return;
+        const listEl = box.querySelector("[data-dyn-fields-list]");
+        if (!listEl) return;
+        const form = box.closest("form");
+        const bt = (box.dataset.blockType || (typeSel && form && form.id === "addBlockForm" ? typeSel.value : "") || "").trim();
+        let slug = "";
+        if (form) {
+            const activeSels = Array.from(form.querySelectorAll('select[name="collection_slug"]')).filter(function (s) {
+                return !s.disabled && !s.closest(".d-none");
+            });
+            if (activeSels.length) slug = (activeSels[0].value || "").trim();
+        }
+        let fields = [];
+        if (slug && Array.isArray(COLLECTION_FIELDS_MAP[slug])) {
+            fields = COLLECTION_FIELDS_MAP[slug];
+        } else if (bt === "faq_list") {
+            fields = COLLECTION_FIELDS_MAP["__faq__"] || [];
+        } else if (bt === "news_feed") {
+            fields = COLLECTION_FIELDS_MAP["__news__"] || [];
+        } else {
+            fields = [];
+        }
+        if (bt === "collection_list" || bt === "news_feed") {
+            fields = fields.filter(function (f) { return f.key !== "person"; });
+        }
+        const hiddenSet = new Set((box.dataset.hiddenFields || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean));
+        const isBoxDisabled = box.classList.contains("d-none");
+        listEl.innerHTML = "";
+        if (!fields.length) {
+            const emptySpan = document.createElement("span");
+            emptySpan.className = "small text-muted";
+            emptySpan.textContent = (bt === "collection_list" && !slug)
+                ? "Bitte zuerst eine Liste wählen, um deren Felder anzuzeigen."
+                : "Keine zusätzlichen Listenfelder in dieser Liste aktiviert.";
+            listEl.appendChild(emptySpan);
+            return;
+        }
+        fields.forEach(function (f, idx) {
+            const wrap = document.createElement("div");
+            wrap.className = "form-check form-check-inline mb-0 me-2";
+            const hiddenInp = document.createElement("input");
+            hiddenInp.type = "hidden";
+            hiddenInp.name = "available_field_keys";
+            hiddenInp.value = f.key;
+            hiddenInp.disabled = isBoxDisabled;
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.name = "visible_fields";
+            cb.value = f.key;
+            cb.className = "form-check-input border-secondary";
+            cb.style.cursor = "pointer";
+            cb.id = "dynf-" + (bt || "blk") + "-" + idx + "-" + Math.random().toString(36).slice(2, 6);
+            cb.checked = !hiddenSet.has(f.key);
+            cb.disabled = isBoxDisabled;
+            const lbl = document.createElement("label");
+            lbl.className = "form-check-label small";
+            lbl.style.cursor = "pointer";
+            lbl.htmlFor = cb.id;
+            lbl.textContent = f.label;
+            wrap.appendChild(hiddenInp);
+            wrap.appendChild(cb);
+            wrap.appendChild(lbl);
+            listEl.appendChild(wrap);
+        });
+    }
+
+    document.querySelectorAll("[data-dyn-fields-box]").forEach(renderDynFieldsBox);
+    document.addEventListener("change", function (ev) {
+        const sel = ev.target.closest('select[name="collection_slug"]');
+        if (!sel) return;
+        const form = sel.closest("form");
+        if (!form) return;
+        form.querySelectorAll("[data-dyn-fields-box]").forEach(renderDynFieldsBox);
+    });
     if (typeSel) {
         typeSel.addEventListener("change", syncAddType);
         syncAddType();
