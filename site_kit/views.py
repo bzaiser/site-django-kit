@@ -3554,11 +3554,44 @@ def _resolve_ds_media_asset(raw_id: str | None):
         return None
 
 
+def _store_uploaded_block_image(uploaded_file, *, category: str = "cards", title: str = "", user=None):
+    """Route direct block image upload through design_studio WebP pipeline, falling back to raw file on error."""
+    if not uploaded_file:
+        return None, None
+    if apps.is_installed("design_studio"):
+        try:
+            from design_studio.media_pipeline import process_and_store_media
+            asset = process_and_store_media(
+                uploaded_file,
+                category=category,
+                orientation="landscape",
+                title=(title or "")[:160],
+                user=user,
+            )
+            return asset, None
+        except Exception:
+            try:
+                uploaded_file.seek(0)
+            except Exception:
+                pass
+    return None, uploaded_file
+
+
 def _apply_block_bg_image(request, block: PageBlock) -> None:
     if "bg_media_asset_id" in request.POST:
         block.bg_media_asset = _resolve_ds_media_asset(request.POST.get("bg_media_asset_id"))
     if request.FILES.get("bg_image"):
-        block.bg_image = request.FILES["bg_image"]
+        asset, raw_file = _store_uploaded_block_image(
+            request.FILES["bg_image"],
+            category="page_bg",
+            title=block.title or "Hintergrund",
+            user=request.user,
+        )
+        if asset is not None:
+            block.bg_media_asset = asset
+            block.bg_image = None
+        else:
+            block.bg_image = raw_file
     elif request.POST.get("remove_bg_image") == "1":
         block.bg_image = None
         block.bg_media_asset = None
@@ -3631,18 +3664,32 @@ def page_edit_view(request, pk):
                 raw_body = (request.POST.get("body") or "").strip()
                 if btype == "rich_html":
                     raw_body = _sanitize_rich_html(raw_body)
+                blk_title = (request.POST.get("title") or "").strip()[:180]
+                img_cat = "hero" if btype == "hero" else "cards"
+                up_asset, up_raw_img = _store_uploaded_block_image(
+                    request.FILES.get("image"),
+                    category=img_cat,
+                    title=blk_title,
+                    user=request.user,
+                )
+                bg_asset, bg_raw_img = _store_uploaded_block_image(
+                    request.FILES.get("bg_image"),
+                    category="page_bg",
+                    title=blk_title or "Hintergrund",
+                    user=request.user,
+                )
                 PageBlock.objects.create(
                     page=page,
                     block_type=btype,
                     col_span=_parse_col_span(request.POST.get("col_span")),
-                    title=(request.POST.get("title") or "").strip()[:180],
+                    title=blk_title,
                     subtitle=(request.POST.get("subtitle") or "").strip()[:255],
                     body=raw_body,
-                    image=request.FILES.get("image"),
+                    image=up_raw_img,
                     image_url=(request.POST.get("image_url") or "").strip()[:200],
-                    media_asset=_resolve_ds_media_asset(request.POST.get("media_asset_id")),
-                    bg_image=request.FILES.get("bg_image"),
-                    bg_media_asset=_resolve_ds_media_asset(request.POST.get("bg_media_asset_id")),
+                    media_asset=up_asset or _resolve_ds_media_asset(request.POST.get("media_asset_id")),
+                    bg_image=bg_raw_img,
+                    bg_media_asset=bg_asset or _resolve_ds_media_asset(request.POST.get("bg_media_asset_id")),
                     video_file=request.FILES.get("video_file"),
                     cta_label=(request.POST.get("cta_label") or "").strip()[:80],
                     cta_url=_sanitize_safe_url(request.POST.get("cta_url") or "")[:255],
@@ -3665,7 +3712,17 @@ def page_edit_view(request, pk):
                     if "media_asset_id" in request.POST:
                         block.media_asset = _resolve_ds_media_asset(request.POST.get("media_asset_id"))
                     if request.FILES.get("image"):
-                        block.image = request.FILES["image"]
+                        up_asset, up_raw_img = _store_uploaded_block_image(
+                            request.FILES["image"],
+                            category="cards",
+                            title=block.title,
+                            user=request.user,
+                        )
+                        if up_asset is not None:
+                            block.media_asset = up_asset
+                            block.image = None
+                        else:
+                            block.image = up_raw_img
                     elif request.POST.get("remove_image") == "1":
                         block.image = None
                         block.media_asset = None
@@ -3682,7 +3739,17 @@ def page_edit_view(request, pk):
                 if "media_asset_id" in request.POST:
                     block.media_asset = _resolve_ds_media_asset(request.POST.get("media_asset_id"))
                 if request.FILES.get("image"):
-                    block.image = request.FILES["image"]
+                    up_asset, up_raw_img = _store_uploaded_block_image(
+                        request.FILES["image"],
+                        category="hero" if block.block_type == "hero" else "cards",
+                        title=block.title,
+                        user=request.user,
+                    )
+                    if up_asset is not None:
+                        block.media_asset = up_asset
+                        block.image = None
+                    else:
+                        block.image = up_raw_img
                 elif request.POST.get("remove_image") == "1":
                     block.image = None
                     block.image_url = ""
