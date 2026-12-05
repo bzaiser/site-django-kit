@@ -409,10 +409,10 @@
             <div class="col-6 col-md-3">
                 <label class="form-label small mb-1">Autoplay (Karussell)</label>
                 <select name="gallery_interval" class="form-select form-select-sm">
-                    <option value="5000" {% if not b or b.config_json.gallery_interval == 5000 or b.config_json.gallery_interval is None %}selected{% endif %}>5 Sekunden</option>
+                    <option value="0" {% if not b or b.config_json.gallery_interval == 0 or b.config_json.gallery_interval is None %}selected{% endif %}>Aus (manuell)</option>
                     <option value="3000" {% if b and b.config_json.gallery_interval == 3000 %}selected{% endif %}>3 Sekunden</option>
+                    <option value="5000" {% if b and b.config_json.gallery_interval == 5000 %}selected{% endif %}>5 Sekunden</option>
                     <option value="8000" {% if b and b.config_json.gallery_interval == 8000 %}selected{% endif %}>8 Sekunden</option>
-                    <option value="0" {% if b and b.config_json.gallery_interval == 0 %}selected{% endif %}>Aus (manuell)</option>
                 </select>
             </div>
             <div class="col-6 col-md-3">

@@ -678,6 +678,14 @@ class SiteKitTests(TestCase):
         self.assertContains(pub, "loadPrivacyVideo")
         self.assertContains(pub, "Saalansicht")
         self.assertContains(pub, "Max Maler")
+        self.assertContains(pub, "thumbs.scrollTo")
+        self.assertNotContains(pub, "tb.scrollIntoView")
+        # Default gallery carousel autoplay is OFF (manual)
+        gal_blk = p.blocks.filter(block_type="photo_gallery").first()
+        gal_blk.config_json = {**(gal_blk.config_json or {}), "gallery_layout": "carousel"}
+        gal_blk.save(update_fields=["config_json"])
+        pub_car = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertContains(pub_car, 'data-bs-ride="false"')
         img.image.delete(save=False)
 
     def test_multi_programs_crud_blocks_nav_and_public_views(self):

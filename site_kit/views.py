@@ -1206,7 +1206,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["gallery_layout"] = cfg.get("gallery_layout") if cfg.get("gallery_layout") in ("grid", "carousel") else "grid"
         data["gallery_cols"] = int(cfg.get("gallery_cols") or 3)
         raw_iv = cfg.get("gallery_interval")
-        data["gallery_interval"] = int(raw_iv) if str(raw_iv).isdigit() and int(raw_iv) in (0, 3000, 5000, 8000) else 5000
+        data["gallery_interval"] = int(raw_iv) if str(raw_iv).isdigit() and int(raw_iv) in (0, 3000, 5000, 8000) else 0
         cm = cfg.get("gallery_caption_mode")
         data["gallery_caption_mode"] = cm if cm in ("below", "overlay", "none") else "below"
         data["gallery_show_thumbs"] = cfg.get("gallery_show_thumbs", True) is not False and str(cfg.get("gallery_show_thumbs", "1")) != "0"
@@ -3137,7 +3137,7 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["gallery_cols"] = int(gc) if gc.isdigit() and int(gc) in (2, 3, 4) else 3
     if "gallery_interval" in request.POST:
         gi = (request.POST.get("gallery_interval") or "").strip()
-        cfg["gallery_interval"] = int(gi) if gi.isdigit() and int(gi) in (0, 3000, 5000, 8000) else 5000
+        cfg["gallery_interval"] = int(gi) if gi.isdigit() and int(gi) in (0, 3000, 5000, 8000) else 0
     if "gallery_caption_mode" in request.POST:
         gcm = (request.POST.get("gallery_caption_mode") or "below").strip()
         cfg["gallery_caption_mode"] = gcm if gcm in ("below", "overlay", "none") else "below"

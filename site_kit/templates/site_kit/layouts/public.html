@@ -544,7 +544,10 @@ window.loadPrivacyVideo = function (btn) {
                         tb.classList.toggle('border-primary', isAct);
                         tb.classList.toggle('border-2', isAct);
                         tb.classList.toggle('opacity-75', !isAct);
-                        if (isAct && tb.scrollIntoView) tb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+                        if (isAct) {
+                            var targetLeft = tb.offsetLeft - (thumbs.clientWidth - tb.offsetWidth) / 2;
+                            thumbs.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+                        }
                     });
                 }
             });
