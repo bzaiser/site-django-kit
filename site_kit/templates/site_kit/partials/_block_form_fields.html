@@ -156,7 +156,7 @@
                 {% with bg_uid="bg-"|add:uid|default:"bg-add" %}
                 {% include "design_studio/components/media_picker_field.html" with field_name="bg_media_asset_id" asset=b.bg_media_asset category="page_bg" orientation="landscape" uid=bg_uid %}
                 {% endwith %}
-                <input type="file" name="bg_image" accept="image/*" class="form-control form-control-sm mt-1">
+                <input type="file" name="bg_image" accept="image/*" class="form-control form-control-sm mt-1" data-ds-crop="page_bg:landscape">
                 {% if b and b.resolved_bg_image_url %}
                 <div class="d-flex align-items-center gap-2 mt-1">
                     <img src="{{ b.resolved_bg_image_url }}" alt="" class="rounded border object-fit-cover" style="width: 40px; height: 28px;">
@@ -364,7 +364,7 @@
             </div>
             <div class="col-12 col-md-6">
                 <label class="form-label small mb-1">oder Direkt-Upload (Datei)</label>
-                <input type="file" name="image" accept="image/*" class="form-control form-control-sm">
+                <input type="file" name="image" accept="image/*" class="form-control form-control-sm" data-ds-crop="cards:landscape">
             </div>
             <div class="col-12 col-md-6">
                 <label class="form-label small mb-1">Bild-URL (optional)</label>
