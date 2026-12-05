@@ -17,6 +17,35 @@
             </div>
             <h1 class="h2 fw-bold {% if entry.resolved_subtitle %}mb-2{% else %}mb-3{% endif %}">{{ entry.title }}</h1>
             {% if entry.resolved_subtitle %}<p class="lead text-muted mb-3">{{ entry.resolved_subtitle }}</p>{% endif %}
+            {% if detail_dynamic_fields %}
+            <div class="mb-3">
+                {% include "site_kit/partials/_entry_dynamic_fields.html" with fields=detail_dynamic_fields field_link_style="button" compact=False %}
+            </div>
+            {% endif %}
+            {% if custom_display %}
+            <div class="row g-2 mb-3">
+                {% for cf in custom_display %}
+                {% if cf.value %}
+                <div class="col-12 col-sm-6">
+                    <div class="border rounded-3 px-3 py-2 bg-body-tertiary small h-100">
+                        <div class="text-muted">{{ cf.label }}</div>
+                        <div class="fw-semibold">
+                            {% if cf.type == 'url' %}
+                            <a href="{{ cf.value }}" {% if cf.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="d-inline-flex align-items-center gap-1">
+                                <span>{{ cf.value }}</span><i class="bi {% if cf.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %}"></i>
+                            </a>
+                            {% elif cf.type == 'email' %}
+                            <a href="mailto:{{ cf.value }}">{{ cf.value }}</a>
+                            {% else %}
+                            {{ cf.value }}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
             {% if entry.image_url %}<img src="{{ entry.image_url }}" alt="{{ entry.title }}" class="img-fluid rounded-3 mb-4">{% endif %}
             {% with entry_imgs=entry.images.all %}
             {% if entry_imgs %}

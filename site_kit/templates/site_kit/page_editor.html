@@ -457,7 +457,24 @@ document.addEventListener("DOMContentLoaded", function () {
         if (bt === "collection_list" || bt === "news_feed") {
             fields = fields.filter(function (f) { return f.key !== "person"; });
         }
+        const isOptIn = (bt === "collection_list" || bt === "news_feed");
+        const modeInp = box.querySelector("[data-dyn-fields-mode]");
+        if (modeInp) modeInp.value = isOptIn ? "opt_in" : "opt_out";
+        const titleEl = box.querySelector("[data-dyn-fields-title]");
+        if (titleEl) {
+            titleEl.textContent = isOptIn
+                ? "Zusatzfelder auf der Vorschau-Karte (optional)"
+                : "Anzuzeigende Listenfelder im Akkordeon";
+        }
+        const hintEl = box.querySelector("[data-dyn-fields-hint]");
+        if (hintEl) {
+            hintEl.textContent = isOptIn
+                ? "Standardmäßig erscheinen Zusatzfelder in der Detailansicht. Hier gezielt auf der Karte zuschalten."
+                : "Neue Felder in der verknüpften Liste erscheinen automatisch hier und im Akkordeon.";
+        }
         const hiddenSet = new Set((box.dataset.hiddenFields || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean));
+        const shownSet = new Set((box.dataset.shownFields || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean));
+        const cardDefaults = new Set(["subtitle", "start_date"]);
         const isBoxDisabled = box.classList.contains("d-none");
         listEl.innerHTML = "";
         if (!fields.length) {
@@ -484,7 +501,9 @@ document.addEventListener("DOMContentLoaded", function () {
             cb.className = "form-check-input border-secondary";
             cb.style.cursor = "pointer";
             cb.id = "dynf-" + (bt || "blk") + "-" + idx + "-" + Math.random().toString(36).slice(2, 6);
-            cb.checked = !hiddenSet.has(f.key);
+            cb.checked = isOptIn
+                ? (cardDefaults.has(f.key) ? !hiddenSet.has(f.key) : shownSet.has(f.key))
+                : !hiddenSet.has(f.key);
             cb.disabled = isBoxDisabled;
             const lbl = document.createElement("label");
             lbl.className = "form-check-label small";

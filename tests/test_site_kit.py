@@ -1717,18 +1717,46 @@ class SiteKitTests(TestCase):
             slug="projekte-dyn",
             content_type="list",
             use_url=True,
+            use_location=True,
+            use_category=True,
             custom_fields_json=[
                 {"key": "projekt_link", "label": "Projektseite", "type": "url", "show_on_card": True},
             ],
         )
         list_col = Collection.objects.create(title="Projekte", slug="projekte-dyn-col", template=list_tpl, owner=self.staff, is_public=True)
-        Entry.objects.create(
+        list_entry = Entry.objects.create(
             collection=list_col,
             title="Ausstellung Sommer",
             notes="Kurze Beschreibung",
             url="/termine/",
             url_label="Zum Termin",
+            location="Kapelle Aspach",
+            category_label="Programm",
             custom_data_json={"projekt_link": "https://example.org/sommer"},
+            visibility="public",
+        )
+
+        news_tpl = ListTemplate.objects.create(
+            name="News Dyn",
+            slug="news-dyn",
+            content_type="news",
+            use_url=True,
+            use_location=True,
+            use_category=True,
+            custom_fields_json=[
+                {"key": "news_link", "label": "Programm-Link", "type": "url", "show_on_card": True},
+            ],
+        )
+        news_col = Collection.objects.create(title="News Dyn Col", slug="news-dyn-col", template=news_tpl, owner=self.staff, is_public=True)
+        news_entry = Entry.objects.create(
+            collection=news_col,
+            title="Jahresprogramm 2027",
+            notes="Endlich da!",
+            url="https://example.org/programm-2027",
+            url_label="zum Programm",
+            location="Alte Kapelle",
+            category_label="Jahresprogramm",
+            custom_data_json={"news_link": "https://example.org/extra-info"},
             visibility="public",
         )
 
@@ -1745,8 +1773,14 @@ class SiteKitTests(TestCase):
             title="Projekte",
             config_json={"collection_slug": list_col.slug, "limit": 10},
         )
+        news_blk = PageBlock.objects.create(
+            page=p,
+            block_type="news_feed",
+            title="Aktuelles",
+            config_json={"collection_slug": news_col.slug, "limit": 10},
+        )
 
-        # 1. All active fields (standard URL + custom URL + email + location + subtitle) appear automatically!
+        # 1. FAQ (no detail view): all active fields appear automatically; collection_list & news_feed stay clean by default!
         res = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
         self.assertEqual(res.status_code, 200)
         html = res.content.decode("utf-8")
@@ -1759,11 +1793,32 @@ class SiteKitTests(TestCase):
         self.assertIn("Vereinsdokumente", html)
         self.assertIn("btn-outline-primary rounded-pill", html)
         self.assertNotIn("javascript:alert(1)", html)
-        # collection_list card also renders dynamic links
-        self.assertIn("Zum Termin", html)
-        self.assertIn("https://example.org/sommer", html)
+        # Teaser cards of collection_list & news_feed must NOT show extra badges/links by default
+        self.assertNotIn("Zum Termin", html)
+        self.assertNotIn("https://example.org/sommer", html)
+        self.assertNotIn("Kapelle Aspach", html)
+        self.assertNotIn("zum Programm", html)
+        self.assertNotIn("Alte Kapelle", html)
+        self.assertNotIn("https://example.org/extra-info", html)
 
-        # 2. Page editor exposes collection_fields_json & dynamic field UI
+        # 2. Detail pages automatically render all meta & custom fields
+        list_det = self.client.get(reverse("site_kit:collection_entry_detail", args=[list_entry.id]))
+        self.assertEqual(list_det.status_code, 200)
+        list_det_html = list_det.content.decode("utf-8")
+        self.assertIn("Kapelle Aspach", list_det_html)
+        self.assertIn("Programm", list_det_html)
+        self.assertIn("Zum Termin", list_det_html)
+        self.assertIn('href="https://example.org/sommer"', list_det_html)
+
+        news_det = self.client.get(reverse("site_kit:news_detail", args=[news_entry.slug]))
+        self.assertEqual(news_det.status_code, 200)
+        news_det_html = news_det.content.decode("utf-8")
+        self.assertIn("Alte Kapelle", news_det_html)
+        self.assertIn("Jahresprogramm", news_det_html)
+        self.assertIn("zum Programm", news_det_html)
+        self.assertIn('href="https://example.org/extra-info"', news_det_html)
+
+        # 3. Page editor exposes collection_fields_json & dynamic field UI
         self.client.force_login(self.staff)
         ed_res = self.client.get(reverse("site_kit:page_edit", args=[p.id]))
         self.assertEqual(ed_res.status_code, 200)
@@ -1771,8 +1826,45 @@ class SiteKitTests(TestCase):
         self.assertIn("data-dyn-fields-box", ed_html)
         self.assertIn("cf:handbuch_url", ed_html)
         self.assertIn("field_link_style", ed_html)
+        self.assertIn("dynamic_fields_mode", ed_html)
 
-        # 3. Opt-Out via edit_block: hide location, switch link style to classic text link
+        # 4. Opt-In on collection_list & news_feed via edit_block: toggle ON then OFF again
+        self.client.post(reverse("site_kit:page_edit", args=[p.id]), {
+            "action": "edit_block",
+            "block_id": col_blk.id,
+            "title": "Projekte",
+            "collection_slug": list_col.slug,
+            "limit": "10",
+            "dynamic_fields_present": "1",
+            "dynamic_fields_mode": "opt_in",
+            "available_field_keys": ["url", "location", "category", "cf:projekt_link"],
+            "visible_fields": ["location", "cf:projekt_link"],
+        })
+        col_blk.refresh_from_db()
+        self.assertEqual(col_blk.config_json.get("shown_fields"), ["location", "cf:projekt_link"])
+        res_opt_in = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        html_opt_in = res_opt_in.content.decode("utf-8")
+        self.assertIn("Kapelle Aspach", html_opt_in)
+        self.assertIn("https://example.org/sommer", html_opt_in)
+        self.assertNotIn("Zum Termin", html_opt_in)
+
+        # Turn all extra fields OFF again
+        self.client.post(reverse("site_kit:page_edit", args=[p.id]), {
+            "action": "edit_block",
+            "block_id": col_blk.id,
+            "title": "Projekte",
+            "collection_slug": list_col.slug,
+            "limit": "10",
+            "dynamic_fields_present": "1",
+            "dynamic_fields_mode": "opt_in",
+            "available_field_keys": ["url", "location", "category", "cf:projekt_link"],
+        })
+        col_blk.refresh_from_db()
+        self.assertEqual(col_blk.config_json.get("shown_fields"), [])
+        res_opt_off = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertNotIn("Kapelle Aspach", res_opt_off.content.decode("utf-8"))
+
+        # 5. Opt-Out via edit_block on faq_list: hide location, switch link style to classic text link
         self.client.post(reverse("site_kit:page_edit", args=[p.id]), {
             "action": "edit_block",
             "block_id": faq_blk.id,
@@ -1781,6 +1873,7 @@ class SiteKitTests(TestCase):
             "limit": "10",
             "field_link_style": "link",
             "dynamic_fields_present": "1",
+            "dynamic_fields_mode": "opt_out",
             "available_field_keys": ["subtitle", "url", "location", "cf:handbuch_url", "cf:kontakt_mail"],
             "visible_fields": ["subtitle", "url", "cf:handbuch_url", "cf:kontakt_mail"],
         })
@@ -1788,7 +1881,7 @@ class SiteKitTests(TestCase):
         self.assertEqual(faq_blk.config_json.get("hidden_fields"), ["location"])
         self.assertEqual(faq_blk.config_json.get("field_link_style"), "link")
 
-        # 4. Adding a brand-new field to ListTemplate later makes it appear IMMEDIATELY without re-saving block!
+        # 6. Adding a brand-new field to FAQ ListTemplate makes it appear IMMEDIATELY without re-saving block!
         faq_tpl.custom_fields_json = list(faq_tpl.custom_fields_json) + [
             {"key": "neu_hinweis", "label": "Neuer Hinweis", "type": "text", "show_on_card": True},
         ]
@@ -1803,7 +1896,7 @@ class SiteKitTests(TestCase):
         self.assertIn("Sofort sichtbar!", html2)
         self.assertIn("https://example.org/satzung", html2)
 
-        # 5. Entry detail page renders custom url & email as clickable links
+        # 7. Entry detail page renders custom url & email as clickable links
         det_res = self.client.get(reverse("site_kit:collection_entry_detail", args=[faq_entry.id]))
         self.assertEqual(det_res.status_code, 200)
         det_html = det_res.content.decode("utf-8")

@@ -613,16 +613,46 @@ def _build_collections_field_schema_map() -> dict:
     return result
 
 
+def _enrich_custom_display(entry) -> list[dict]:
+    if not hasattr(entry, "get_custom_field_display"):
+        return []
+    out = []
+    try:
+        for cf in entry.get_custom_field_display():
+            item = dict(cf)
+            if str(item.get("type") or "").strip() == "url":
+                safe_u = _sanitize_safe_url(str(item.get("value") or ""))
+                if not safe_u:
+                    continue
+                item["value"] = safe_u
+                item["is_external"] = safe_u.lower().startswith(("http://", "https://", "//"))
+            out.append(item)
+    except Exception:
+        return []
+    return out
+
+
 def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
     entries_list = list(entries)
     if not entries_list:
         return entries_list
     hidden = set(cfg.get("hidden_fields") or [])
+    shown = set(cfg.get("shown_fields") or [])
+    is_opt_in = block_type in ("collection_list", "news_feed")
+    is_detail = block_type == "detail"
+
+    def _want(field_key: str) -> bool:
+        if is_detail:
+            return field_key not in ("url", "document", "start_date", "subtitle", "person")
+        if is_opt_in:
+            return field_key in shown
+        return field_key not in hidden
+
     if block_type == "faq_list":
         entries_list = _attach_public_entry_persons(entries_list)
 
     doc_map = {}
-    if apps.is_installed("domain_kit"):
+    if not is_detail and apps.is_installed("domain_kit"):
         doc_ids = {
             getattr(e, "linked_document_id", None)
             for e in entries_list
@@ -658,7 +688,7 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                 entry.faq_body_html = ""
 
         # Built-in URL
-        if getattr(tpl, "use_url", False) and "url" not in hidden and (getattr(entry, "url", "") or "").strip():
+        if getattr(tpl, "use_url", False) and _want("url") and (getattr(entry, "url", "") or "").strip():
             safe_url = _sanitize_safe_url(entry.url)
             if safe_url:
                 fields.append({
@@ -678,42 +708,42 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                 "type": "date",
                 "value": timezone.localtime(entry.start_date).strftime("%d.%m.%Y"),
             })
-        if getattr(tpl, "use_end_date", False) and "end_date" not in hidden and getattr(entry, "end_date", None):
+        if getattr(tpl, "use_end_date", False) and _want("end_date") and getattr(entry, "end_date", None):
             fields.append({
                 "key": "end_date",
                 "label": "Bis",
                 "type": "date",
                 "value": timezone.localtime(entry.end_date).strftime("%d.%m.%Y"),
             })
-        if getattr(tpl, "use_location", False) and "location" not in hidden and (getattr(entry, "location", "") or "").strip():
+        if getattr(tpl, "use_location", False) and _want("location") and (getattr(entry, "location", "") or "").strip():
             fields.append({
                 "key": "location",
                 "label": "Ort",
                 "type": "location",
                 "value": entry.location.strip(),
             })
-        if getattr(tpl, "use_category", False) and "category" not in hidden and (getattr(entry, "category_label", "") or "").strip():
+        if getattr(tpl, "use_category", False) and _want("category") and (getattr(entry, "category_label", "") or "").strip():
             fields.append({
                 "key": "category",
                 "label": "Kategorie",
                 "type": "badge",
                 "value": entry.category_label.strip(),
             })
-        if getattr(tpl, "use_master_status", False) and "master_status" not in hidden and (getattr(entry, "master_status_label", "") or "").strip():
+        if getattr(tpl, "use_master_status", False) and _want("master_status") and (getattr(entry, "master_status_label", "") or "").strip():
             fields.append({
                 "key": "master_status",
                 "label": "Status",
                 "type": "badge",
                 "value": entry.master_status_label.strip(),
             })
-        if getattr(tpl, "use_price", False) and "price" not in hidden and getattr(entry, "price", None) is not None:
+        if getattr(tpl, "use_price", False) and _want("price") and getattr(entry, "price", None) is not None:
             fields.append({
                 "key": "price",
                 "label": "Preis",
                 "type": "currency",
                 "value": f"{entry.price:.2f} €".replace(".", ","),
             })
-        if getattr(tpl, "use_amount", False) and "amount" not in hidden and getattr(entry, "amount_value", None) is not None:
+        if getattr(tpl, "use_amount", False) and _want("amount") and getattr(entry, "amount_value", None) is not None:
             unit = (getattr(entry, "amount_unit", "") or "").strip()
             val_str = f"{entry.amount_value:g}" + (f" {unit}" if unit else "")
             fields.append({
@@ -722,7 +752,7 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                 "type": "text",
                 "value": val_str,
             })
-        if getattr(tpl, "use_rating", False) and "rating" not in hidden and getattr(entry, "rating", None):
+        if getattr(tpl, "use_rating", False) and _want("rating") and getattr(entry, "rating", None):
             try:
                 stars = max(1, min(5, int(entry.rating)))
                 fields.append({
@@ -742,7 +772,7 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                 "value": pub_p.full_name,
                 "url": reverse("site_kit:person_detail", args=[pub_p.id]),
             })
-        if getattr(tpl, "use_document", False) and "document" not in hidden:
+        if getattr(tpl, "use_document", False) and _want("document"):
             ld_id = getattr(entry, "linked_document_id", None)
             if ld_id and ld_id in doc_map:
                 fields.append({
@@ -752,12 +782,12 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                     "value": doc_map[ld_id]["url"],
                 })
 
-        # Dynamic custom fields from ListTemplate.custom_fields_json
-        if hasattr(entry, "get_custom_field_display"):
+        # Dynamic custom fields from ListTemplate.custom_fields_json (detail views render custom_display separately)
+        if not is_detail and hasattr(entry, "get_custom_field_display"):
             try:
                 for cf in entry.get_custom_field_display():
                     cf_key = f"cf:{cf['key']}"
-                    if cf_key in hidden:
+                    if not _want(cf_key):
                         continue
                     ftype = str(cf.get("type") or "text").strip()
                     val = cf.get("value")
@@ -1030,7 +1060,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             else:
                 raw_pos = {"left": "middle-left", "right": "top-center", "top": "top-center", "bottom": "bottom-center"}.get(raw_pos, "top-center")
         data["person_image_position"] = raw_pos
-        data["image_size"] = isz
+        data["image_size"] = block.image_size
         data["image_wrap"] = bool(cfg.get("image_wrap"))
         data["full_footer"] = bool(cfg.get("full_footer"))
 
@@ -1404,6 +1434,9 @@ def news_detail_view(request, slug):
         ctx["rendered_body"] = _sanitize_rich_html(raw_body)
     else:
         ctx["rendered_body"] = render_safe_markdown(raw_body)
+    ctx["custom_display"] = _enrich_custom_display(entry)
+    _attach_dynamic_entry_fields([entry], {}, block_type="detail")
+    ctx["detail_dynamic_fields"] = getattr(entry, "dynamic_fields", [])
     ctx["public_documents"] = list(entry.documents.filter(is_public=True))
     ctx["linked_document"] = get_linked_domain_document(entry.linked_document_id, require_public=True) if entry.linked_document_id else None
     return render(request, "site_kit/news_detail.html", ctx)
@@ -1432,7 +1465,9 @@ def collection_entry_detail_view(request, pk):
         ctx["rendered_body"] = _sanitize_rich_html(raw_body)
     else:
         ctx["rendered_body"] = render_safe_markdown(raw_body)
-    ctx["custom_display"] = entry.get_custom_field_display()
+    ctx["custom_display"] = _enrich_custom_display(entry)
+    _attach_dynamic_entry_fields([entry], {}, block_type="detail")
+    ctx["detail_dynamic_fields"] = getattr(entry, "dynamic_fields", [])
     try:
         from list_kit.services import resolve_entry_linked_galleries
         resolve_entry_linked_galleries([entry], limit=12)
@@ -3087,7 +3122,13 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if request.POST.get("dynamic_fields_present") == "1":
         avail_keys = [k.strip()[:80] for k in request.POST.getlist("available_field_keys") if k.strip()]
         vis_keys = {k.strip()[:80] for k in request.POST.getlist("visible_fields") if k.strip()}
-        cfg["hidden_fields"] = [k for k in avail_keys if k not in vis_keys]
+        dyn_mode = (request.POST.get("dynamic_fields_mode") or "opt_out").strip()
+        if dyn_mode == "opt_in":
+            card_defaults = {"subtitle", "start_date"}
+            cfg["hidden_fields"] = [k for k in avail_keys if k in card_defaults and k not in vis_keys]
+            cfg["shown_fields"] = [k for k in avail_keys if k not in card_defaults and k in vis_keys]
+        else:
+            cfg["hidden_fields"] = [k for k in avail_keys if k not in vis_keys]
         if "person" in avail_keys:
             cfg["show_entry_person"] = "person" in vis_keys
     return cfg

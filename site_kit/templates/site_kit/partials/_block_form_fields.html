@@ -722,12 +722,14 @@
         <div class="border-top pt-2 mt-1" {% if not b %}data-add-section="faq_list,collection_list,news_feed"{% endif %}
              data-dyn-fields-box
              data-block-type="{% if b %}{{ b.block_type }}{% endif %}"
-             data-hidden-fields="{% if b and b.config_json.hidden_fields %}{{ b.config_json.hidden_fields|join:',' }}{% endif %}">
+             data-hidden-fields="{% if b and b.config_json.hidden_fields %}{{ b.config_json.hidden_fields|join:',' }}{% endif %}"
+             data-shown-fields="{% if b and b.config_json.shown_fields %}{{ b.config_json.shown_fields|join:',' }}{% endif %}">
             <input type="hidden" name="dynamic_fields_present" value="1">
+            <input type="hidden" name="dynamic_fields_mode" value="{% if b and b.block_type == 'faq_list' %}opt_out{% else %}opt_in{% endif %}" data-dyn-fields-mode>
             <div class="row g-2 align-items-end mb-2">
                 <div class="col-12 col-md-7">
-                    <div class="small fw-semibold"><i class="bi bi-list-check text-primary me-1"></i>Anzuzeigende Listenfelder (dynamisch aus <code>list_kit</code>)</div>
-                    <div class="text-muted" style="font-size: 0.72rem;">Neue Felder in der verknüpften Liste erscheinen automatisch hier und im Website-Block.</div>
+                    <div class="small fw-semibold"><i class="bi bi-list-check text-primary me-1"></i><span data-dyn-fields-title>{% if b and b.block_type == 'faq_list' %}Anzuzeigende Listenfelder im Akkordeon{% else %}Zusatzfelder auf der Vorschau-Karte (optional){% endif %}</span></div>
+                    <div class="text-muted" style="font-size: 0.72rem;" data-dyn-fields-hint>{% if b and b.block_type == 'faq_list' %}Neue Felder in der verknüpften Liste erscheinen automatisch hier und im Akkordeon.{% else %}Standardmäßig erscheinen Zusatzfelder in der Detailansicht. Hier gezielt auf der Karte zuschalten.{% endif %}</div>
                 </div>
                 <div class="col-12 col-md-5">
                     <label class="form-label small mb-1">Link-Darstellung im Block</label>
