@@ -111,6 +111,9 @@ class SiteKitTests(TestCase):
         self.assertContains(r_home, "Sommerfest 2026")
         self.assertContains(r_home, "Jahreshauptversammlung")
         self.assertContains(r_home, "Max")
+        self.assertContains(r_home, f'<a href="{reverse("site_kit:imprint")}">')
+        self.assertContains(r_home, f'<a href="{reverse("site_kit:privacy")}">')
+        self.assertContains(r_home, f'<a href="{reverse("site_kit:news_rss")}">')
 
         r_news = self.client.get(reverse("site_kit:news_detail", args=[entry.slug]))
         self.assertEqual(r_news.status_code, 200)
@@ -1902,6 +1905,50 @@ class SiteKitTests(TestCase):
         det_html = det_res.content.decode("utf-8")
         self.assertIn('href="https://example.org/handbuch"', det_html)
         self.assertIn('href="mailto:info@example.org"', det_html)
+
+        # 8. FAQ block links directly to FAQ detail view
+        self.assertIn(reverse("site_kit:collection_entry_detail", args=[faq_entry.id]), html2)
+
+        # 9. Single Source of Truth: changing template field_visibility drives news_feed block, /news/, and news_detail
+        news_tpl.ui_style_json = {
+            **(news_tpl.ui_style_json or {}),
+            "field_visibility": {
+                "location": {"internal": True, "block": True, "detail": True},
+                "category": {"internal": True, "block": False, "detail": False},
+                "url": {"internal": True, "block": False, "detail": False},
+                "cf:news_link": {"internal": True, "block": False, "detail": False},
+            },
+        }
+        news_tpl.save(update_fields=["ui_style_json"])
+
+        res_tpl_blk = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertIn("Alte Kapelle", res_tpl_blk.content.decode("utf-8"))
+        self.assertNotIn("zum Programm", res_tpl_blk.content.decode("utf-8"))
+
+        res_news_list = self.client.get(reverse("site_kit:news_list"))
+        self.assertIn("Alte Kapelle", res_news_list.content.decode("utf-8"))
+
+        res_news_det2 = self.client.get(reverse("site_kit:news_detail", args=[news_entry.slug]))
+        det2_html = res_news_det2.content.decode("utf-8")
+        article_html = det2_html.split("<article", 1)[1].split("</article>", 1)[0]
+        self.assertIn("Alte Kapelle", article_html)
+        self.assertNotIn("Jahresprogramm", article_html.replace("Jahresprogramm 2027", ""))
+        self.assertNotIn("zum Programm", article_html)
+        self.assertNotIn("https://example.org/extra-info", article_html)
+
+        # 10. Clearing block override via edit_block returns block to template defaults
+        self.client.post(reverse("site_kit:page_edit", args=[p.id]), {
+            "action": "edit_block",
+            "block_id": col_blk.id,
+            "title": "Projekte",
+            "collection_slug": list_col.slug,
+            "limit": "10",
+            "dynamic_fields_present": "1",
+            "override_template_fields_present": "1",
+        })
+        col_blk.refresh_from_db()
+        self.assertFalse(col_blk.config_json.get("override_template_fields"))
+        self.assertNotIn("shown_fields", col_blk.config_json)
 
 
 if __name__ == "__main__":

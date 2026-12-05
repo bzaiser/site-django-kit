@@ -27,43 +27,14 @@
                     <div class="flex-grow-1 min-w-0">
                 {% endif %}
                         <div class="small text-muted mb-1">
-                            {{ entry.collection.title }}{% if display_date %} · {{ display_date }}{% endif %}
+                            {{ entry.collection.title }}{% if display_date and detail_show_date is not False %} · {{ display_date }}{% endif %}
                             {% if public_person and not cover_cfg.full_footer %} · <a href="{% url 'site_kit:person_detail' public_person.id %}" class="text-decoration-none"><i class="bi bi-person me-1"></i>{{ public_person.full_name }}</a>{% endif %}
                         </div>
-                        <h1 class="h3 fw-bold {% if entry.resolved_subtitle %}mb-2{% else %}mb-3{% endif %}">{{ entry.title }}</h1>
-                        {% if entry.resolved_subtitle %}<p class="lead text-muted mb-3">{{ entry.resolved_subtitle }}</p>{% endif %}
-                        {% if detail_dynamic_fields %}
-                        <div class="mb-3">
-                            {% include "site_kit/partials/_entry_dynamic_fields.html" with fields=detail_dynamic_fields field_link_style="button" compact=False %}
-                        </div>
-                        {% endif %}
+                        <h1 class="h3 fw-bold {% if entry.resolved_subtitle and detail_show_subtitle is not False %}mb-2{% else %}mb-3{% endif %}">{{ entry.title }}</h1>
+                        {% if entry.resolved_subtitle and detail_show_subtitle is not False %}<p class="lead text-muted mb-3">{{ entry.resolved_subtitle }}</p>{% endif %}
+                        {% include "site_kit/partials/_entry_detail_fields.html" %}
 
-                        {% if custom_display %}
-                        <div class="row g-2 mb-3">
-                            {% for cf in custom_display %}
-                            {% if cf.value %}
-                            <div class="col-12 col-sm-6">
-                                <div class="border rounded-3 px-3 py-2 bg-body-tertiary small h-100">
-                                    <div class="text-muted">{{ cf.label }}</div>
-                                    <div class="fw-semibold">
-                                        {% if cf.type == 'url' %}
-                                        <a href="{{ cf.value }}" {% if cf.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="d-inline-flex align-items-center gap-1">
-                                            <span>{{ cf.value }}</span><i class="bi {% if cf.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %}"></i>
-                                        </a>
-                                        {% elif cf.type == 'email' %}
-                                        <a href="mailto:{{ cf.value }}">{{ cf.value }}</a>
-                                        {% else %}
-                                        {{ cf.value }}
-                                        {% endif %}
-                                    </div>
-                                </div>
-                            </div>
-                            {% endif %}
-                            {% endfor %}
-                        </div>
-                        {% endif %}
-
-                        {% if rendered_body %}
+                        {% if rendered_body and detail_show_notes is not False %}
                         <div class="mb-3">{{ rendered_body|safe }}</div>
                         {% endif %}
 
@@ -98,7 +69,7 @@
                         {% endfor %}
                         {% endif %}
 
-                        {% if entry.url and not cover_cfg.full_footer %}
+                        {% if entry.url and detail_show_url is not False and not cover_cfg.full_footer %}
                         <div class="mt-3">
                             <a href="{{ entry.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm rounded-pill px-4">
                                 {{ entry.url_label|default:"Mehr erfahren" }} <i class="bi bi-box-arrow-up-right ms-1"></i>
@@ -142,7 +113,7 @@
                     <a href="{{ doc.file.url }}" target="_blank" rel="noopener" class="text-decoration-none"><i class="bi bi-paperclip me-1"></i>{{ doc.title|default:"Dokument" }}</a>
                     {% endfor %}
                 </div>
-                {% if entry.url %}
+                {% if entry.url and detail_show_url is not False %}
                 <a href="{{ entry.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm rounded-pill px-4 ms-auto">
                     {{ entry.url_label|default:"Mehr erfahren" }} <i class="bi bi-box-arrow-up-right ms-1"></i>
                 </a>

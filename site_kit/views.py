@@ -552,6 +552,9 @@ _TEMPLATE_STD_FIELD_DEFS = [
 def _get_template_field_schema(template) -> list[dict]:
     if not template:
         return []
+    vis_map = template.get_field_visibility() if hasattr(template, "get_field_visibility") else {}
+    is_faq = getattr(template, "content_type", "") == "faq"
+    block_defaults = {"subtitle", "notes", "start_date"}
     fields = []
     seen = set()
     for key, flag, label, ftype in _TEMPLATE_STD_FIELD_DEFS:
@@ -561,6 +564,7 @@ def _get_template_field_schema(template) -> list[dict]:
                 "label": label,
                 "type": ftype,
                 "default_visible": True,
+                "block_visible": bool(vis_map.get(key, {}).get("block", True if is_faq else (key in block_defaults))),
             })
             seen.add(key)
     for cf in (getattr(template, "custom_fields_json", None) or []):
@@ -577,13 +581,14 @@ def _get_template_field_schema(template) -> list[dict]:
             "label": str(cf.get("label") or ckey).strip(),
             "type": str(cf.get("type") or "text").strip(),
             "default_visible": bool(cf.get("show_on_card", True)),
+            "block_visible": bool(vis_map.get(full_key, {}).get("block", True if is_faq else False)),
         })
         seen.add(full_key)
     return fields
 
 
 def _build_collections_field_schema_map() -> dict:
-    result = {"__faq__": [], "__news__": [], "__all__": []}
+    result = {"__faq__": [], "__news__": [], "__all__": [], "__meta__": {}}
     if not apps.is_installed("list_kit"):
         return result
     try:
@@ -595,14 +600,28 @@ def _build_collections_field_schema_map() -> dict:
         )
         union_seen = {"__faq__": set(), "__news__": set(), "__all__": set()}
         for col in cols:
-            schema = _get_template_field_schema(getattr(col, "template", None))
+            tpl = getattr(col, "template", None)
+            schema = _get_template_field_schema(tpl)
             result[col.slug] = schema
-            ctype = getattr(getattr(col, "template", None), "content_type", "")
+            tpl_meta = None
+            if tpl:
+                edit_url = ""
+                try:
+                    edit_url = reverse("list_kit:builder_edit", args=[tpl.id])
+                except Exception:
+                    edit_url = ""
+                tpl_meta = {"template_id": tpl.id, "template_name": tpl.name, "template_edit_url": edit_url}
+                result["__meta__"][col.slug] = tpl_meta
+            ctype = getattr(tpl, "content_type", "")
             buckets = ["__all__"]
             if ctype == "faq":
                 buckets.append("__faq__")
+                if tpl_meta and "__faq__" not in result["__meta__"]:
+                    result["__meta__"]["__faq__"] = tpl_meta
             elif ctype == "news":
                 buckets.append("__news__")
+                if tpl_meta and "__news__" not in result["__meta__"]:
+                    result["__meta__"]["__news__"] = tpl_meta
             for bkey in buckets:
                 for f in schema:
                     if f["key"] not in union_seen[bkey]:
@@ -613,12 +632,14 @@ def _build_collections_field_schema_map() -> dict:
     return result
 
 
-def _enrich_custom_display(entry) -> list[dict]:
+def _enrich_custom_display(entry, detail_vis: dict | None = None) -> list[dict]:
     if not hasattr(entry, "get_custom_field_display"):
         return []
     out = []
     try:
         for cf in entry.get_custom_field_display():
+            if detail_vis is not None and not detail_vis.get(f"cf:{cf.get('key', '')}", True):
+                continue
             item = dict(cf)
             if str(item.get("type") or "").strip() == "url":
                 safe_u = _sanitize_safe_url(str(item.get("value") or ""))
@@ -632,6 +653,12 @@ def _enrich_custom_display(entry) -> list[dict]:
     return out
 
 
+def _get_detail_visibility_flags(entry) -> dict:
+    tpl = getattr(getattr(entry, "collection", None), "template", None)
+    vis = tpl.get_field_visibility() if (tpl and hasattr(tpl, "get_field_visibility")) else {}
+    return {k: bool(v.get("detail", True)) for k, v in vis.items()}
+
+
 def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
     entries_list = list(entries)
     if not entries_list:
@@ -640,13 +667,10 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
     shown = set(cfg.get("shown_fields") or [])
     is_opt_in = block_type in ("collection_list", "news_feed")
     is_detail = block_type == "detail"
-
-    def _want(field_key: str) -> bool:
-        if is_detail:
-            return field_key not in ("url", "document", "start_date", "subtitle", "person")
-        if is_opt_in:
-            return field_key in shown
-        return field_key not in hidden
+    if "override_template_fields" in cfg:
+        has_override = bool(cfg.get("override_template_fields"))
+    else:
+        has_override = bool(shown or hidden)
 
     if block_type == "faq_list":
         entries_list = _attach_public_entry_persons(entries_list)
@@ -669,20 +693,43 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
 
     for entry in entries_list:
         tpl = getattr(getattr(entry, "collection", None), "template", None)
+        tpl_vis = tpl.get_field_visibility() if (tpl and hasattr(tpl, "get_field_visibility")) else {}
         fields = []
 
+        def _want(field_key: str) -> bool:
+            if is_detail:
+                if field_key in ("url", "document", "start_date", "subtitle", "person", "notes"):
+                    return False
+                return bool(tpl_vis.get(field_key, {}).get("detail", True))
+            if has_override:
+                if is_opt_in:
+                    if field_key in ("subtitle", "start_date", "notes"):
+                        return field_key not in hidden
+                    return field_key in shown
+                return field_key not in hidden
+            if field_key in tpl_vis:
+                return bool(tpl_vis[field_key].get("block", False))
+            if is_opt_in:
+                return field_key in ("subtitle", "start_date", "notes")
+            return True
+
         if block_type in ("collection_list", "news_feed"):
-            if "subtitle" in hidden:
+            if not _want("subtitle"):
                 entry.resolved_subtitle = ""
-            if "start_date" in hidden and hasattr(entry, "display_date"):
+            if not _want("start_date") and hasattr(entry, "display_date"):
                 entry.display_date = ""
+            if not _want("notes"):
+                entry.short_text = ""
+                if hasattr(entry, "preview_html"):
+                    entry.preview_html = ""
         elif block_type == "faq_list":
             entry.faq_show_subtitle = bool(
                 getattr(tpl, "use_subtitle", False)
-                and "subtitle" not in hidden
+                and _want("subtitle")
                 and (getattr(entry, "subtitle", "") or "").strip()
             )
-            if getattr(tpl, "use_rich_notes", False) and (getattr(entry, "notes", "") or "").strip():
+            entry.faq_show_notes = _want("notes")
+            if entry.faq_show_notes and getattr(tpl, "use_rich_notes", False) and (getattr(entry, "notes", "") or "").strip():
                 entry.faq_body_html = _sanitize_rich_html(entry.notes)
             else:
                 entry.faq_body_html = ""
@@ -701,7 +748,7 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                 })
 
         # Dates (for FAQ show start_date; for all show end_date if set)
-        if block_type == "faq_list" and getattr(tpl, "use_start_date", False) and "start_date" not in hidden and getattr(entry, "start_date", None):
+        if block_type == "faq_list" and getattr(tpl, "use_start_date", False) and _want("start_date") and getattr(entry, "start_date", None):
             fields.append({
                 "key": "start_date",
                 "label": "Datum",
@@ -763,7 +810,7 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                 })
             except (TypeError, ValueError):
                 pass
-        if block_type == "faq_list" and getattr(tpl, "use_person", False) and "person" not in hidden and getattr(entry, "public_person", None):
+        if block_type == "faq_list" and getattr(tpl, "use_person", False) and _want("person") and getattr(entry, "public_person", None):
             pub_p = entry.public_person
             fields.append({
                 "key": "person",
@@ -1371,7 +1418,11 @@ def news_list_view(request):
     if apps.is_installed("list_kit"):
         try:
             from list_kit.services import get_archived_entries, get_published_entries
-            items = _attach_news_preview_html(get_published_entries(content_type="news"))
+            items = _attach_dynamic_entry_fields(
+                _attach_news_preview_html(get_published_entries(content_type="news")),
+                {},
+                block_type="news_feed",
+            )
             archive_count = len(get_archived_entries(content_type="news"))
         except Exception:
             items = []
@@ -1434,11 +1485,22 @@ def news_detail_view(request, slug):
         ctx["rendered_body"] = _sanitize_rich_html(raw_body)
     else:
         ctx["rendered_body"] = render_safe_markdown(raw_body)
-    ctx["custom_display"] = _enrich_custom_display(entry)
+    detail_vis = _get_detail_visibility_flags(entry)
+    ctx["detail_vis"] = detail_vis
+    ctx["detail_show_subtitle"] = detail_vis.get("subtitle", True)
+    ctx["detail_show_notes"] = detail_vis.get("notes", True)
+    ctx["detail_show_date"] = detail_vis.get("start_date", True)
+    ctx["detail_show_url"] = detail_vis.get("url", True)
+    ctx["detail_show_document"] = detail_vis.get("document", True)
+    ctx["custom_display"] = _enrich_custom_display(entry, detail_vis=detail_vis)
     _attach_dynamic_entry_fields([entry], {}, block_type="detail")
     ctx["detail_dynamic_fields"] = getattr(entry, "dynamic_fields", [])
-    ctx["public_documents"] = list(entry.documents.filter(is_public=True))
-    ctx["linked_document"] = get_linked_domain_document(entry.linked_document_id, require_public=True) if entry.linked_document_id else None
+    ctx["public_documents"] = list(entry.documents.filter(is_public=True)) if ctx["detail_show_document"] else []
+    ctx["linked_document"] = (
+        get_linked_domain_document(entry.linked_document_id, require_public=True)
+        if (ctx["detail_show_document"] and entry.linked_document_id)
+        else None
+    )
     return render(request, "site_kit/news_detail.html", ctx)
 
 
@@ -1465,7 +1527,15 @@ def collection_entry_detail_view(request, pk):
         ctx["rendered_body"] = _sanitize_rich_html(raw_body)
     else:
         ctx["rendered_body"] = render_safe_markdown(raw_body)
-    ctx["custom_display"] = _enrich_custom_display(entry)
+    detail_vis = _get_detail_visibility_flags(entry)
+    ctx["detail_vis"] = detail_vis
+    ctx["detail_show_subtitle"] = detail_vis.get("subtitle", True)
+    ctx["detail_show_notes"] = detail_vis.get("notes", True)
+    ctx["detail_show_date"] = detail_vis.get("start_date", True)
+    ctx["detail_show_url"] = detail_vis.get("url", True)
+    ctx["detail_show_document"] = detail_vis.get("document", True)
+    ctx["detail_show_person"] = detail_vis.get("person", True)
+    ctx["custom_display"] = _enrich_custom_display(entry, detail_vis=detail_vis)
     _attach_dynamic_entry_fields([entry], {}, block_type="detail")
     ctx["detail_dynamic_fields"] = getattr(entry, "dynamic_fields", [])
     try:
@@ -1473,10 +1543,14 @@ def collection_entry_detail_view(request, pk):
         resolve_entry_linked_galleries([entry], limit=12)
     except Exception:
         pass
-    ctx["public_documents"] = list(entry.documents.filter(is_public=True))
-    ctx["linked_document"] = get_linked_domain_document(entry.linked_document_id, require_public=True) if entry.linked_document_id else None
+    ctx["public_documents"] = list(entry.documents.filter(is_public=True)) if ctx["detail_show_document"] else []
+    ctx["linked_document"] = (
+        get_linked_domain_document(entry.linked_document_id, require_public=True)
+        if (ctx["detail_show_document"] and entry.linked_document_id)
+        else None
+    )
     _attach_public_entry_persons([entry])
-    ctx["public_person"] = getattr(entry, "public_person", None)
+    ctx["public_person"] = getattr(entry, "public_person", None) if ctx["detail_show_person"] else None
 
     ui = entry.collection.template.get_ui_style() if entry.collection and entry.collection.template else {}
     raw_cov = ui.get("cover_image") if isinstance(ui.get("cover_image"), dict) else {}
@@ -3120,17 +3194,27 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         fls = (request.POST.get("field_link_style") or "button").strip()
         cfg["field_link_style"] = fls if fls in ("button", "link") else "button"
     if request.POST.get("dynamic_fields_present") == "1":
-        avail_keys = [k.strip()[:80] for k in request.POST.getlist("available_field_keys") if k.strip()]
-        vis_keys = {k.strip()[:80] for k in request.POST.getlist("visible_fields") if k.strip()}
-        dyn_mode = (request.POST.get("dynamic_fields_mode") or "opt_out").strip()
-        if dyn_mode == "opt_in":
-            card_defaults = {"subtitle", "start_date"}
-            cfg["hidden_fields"] = [k for k in avail_keys if k in card_defaults and k not in vis_keys]
-            cfg["shown_fields"] = [k for k in avail_keys if k not in card_defaults and k in vis_keys]
+        if request.POST.get("override_template_fields_present") == "1":
+            is_override = request.POST.get("override_template_fields") == "on"
+            cfg["override_template_fields"] = is_override
         else:
-            cfg["hidden_fields"] = [k for k in avail_keys if k not in vis_keys]
-        if "person" in avail_keys:
-            cfg["show_entry_person"] = "person" in vis_keys
+            is_override = True
+            cfg["override_template_fields"] = True
+        if not is_override:
+            cfg.pop("shown_fields", None)
+            cfg.pop("hidden_fields", None)
+        else:
+            avail_keys = [k.strip()[:80] for k in request.POST.getlist("available_field_keys") if k.strip()]
+            vis_keys = {k.strip()[:80] for k in request.POST.getlist("visible_fields") if k.strip()}
+            dyn_mode = (request.POST.get("dynamic_fields_mode") or "opt_out").strip()
+            if dyn_mode == "opt_in":
+                card_defaults = {"subtitle", "start_date"}
+                cfg["hidden_fields"] = [k for k in avail_keys if k in card_defaults and k not in vis_keys]
+                cfg["shown_fields"] = [k for k in avail_keys if k not in card_defaults and k in vis_keys]
+            else:
+                cfg["hidden_fields"] = [k for k in avail_keys if k not in vis_keys]
+            if "person" in avail_keys:
+                cfg["show_entry_person"] = "person" in vis_keys
     return cfg
 
 

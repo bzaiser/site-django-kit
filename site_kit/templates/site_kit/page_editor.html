@@ -460,22 +460,42 @@ document.addEventListener("DOMContentLoaded", function () {
         const isOptIn = (bt === "collection_list" || bt === "news_feed");
         const modeInp = box.querySelector("[data-dyn-fields-mode]");
         if (modeInp) modeInp.value = isOptIn ? "opt_in" : "opt_out";
-        const titleEl = box.querySelector("[data-dyn-fields-title]");
-        if (titleEl) {
-            titleEl.textContent = isOptIn
-                ? "Zusatzfelder auf der Vorschau-Karte (optional)"
-                : "Anzuzeigende Listenfelder im Akkordeon";
+        const metaMap = (COLLECTION_FIELDS_MAP && COLLECTION_FIELDS_MAP["__meta__"]) || {};
+        const tplMeta = (slug && metaMap[slug]) || (bt === "faq_list" ? metaMap["__faq__"] : (bt === "news_feed" ? metaMap["__news__"] : null));
+        const tplLink = box.querySelector("[data-dyn-tpl-link]");
+        const tplNameEl = box.querySelector("[data-dyn-tpl-name]");
+        if (tplLink) {
+            if (tplMeta && tplMeta.template_edit_url) {
+                tplLink.href = tplMeta.template_edit_url;
+                tplLink.classList.remove("d-none");
+                if (tplNameEl) tplNameEl.textContent = "Vorlage „" + (tplMeta.template_name || "bearbeiten") + "“";
+            } else {
+                tplLink.classList.add("d-none");
+            }
         }
-        const hintEl = box.querySelector("[data-dyn-fields-hint]");
-        if (hintEl) {
-            hintEl.textContent = isOptIn
-                ? "Standardmäßig erscheinen Zusatzfelder in der Detailansicht. Hier gezielt auf der Karte zuschalten."
-                : "Neue Felder in der verknüpften Liste erscheinen automatisch hier und im Akkordeon.";
-        }
+        const summaryEl = box.querySelector("[data-dyn-tpl-summary]");
+        const ovrChk = box.querySelector("[data-dyn-override-chk]");
+        const isOverride = !!(ovrChk && ovrChk.checked);
         const hiddenSet = new Set((box.dataset.hiddenFields || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean));
         const shownSet = new Set((box.dataset.shownFields || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean));
+        const hasSavedOverride = box.dataset.overrideFields === "1";
         const cardDefaults = new Set(["subtitle", "start_date"]);
         const isBoxDisabled = box.classList.contains("d-none");
+        if (summaryEl) {
+            const activeLabels = fields.filter(function (f) { return f.block_visible !== false; }).map(function (f) { return f.label; });
+            if (!fields.length) {
+                summaryEl.textContent = (bt === "collection_list" && !slug)
+                    ? "Bitte zuerst eine Liste wählen, um deren Vorlagen-Felder zu sehen."
+                    : "Keine zusätzlichen Felder in dieser Vorlage aktiviert.";
+            } else if (activeLabels.length) {
+                summaryEl.innerHTML = '<span class="fw-semibold text-body">Aktiv laut Vorlage:</span> ' + activeLabels.map(function (l) {
+                    return '<span class="badge bg-body text-body border ms-1">' + l.replace(/</g, "&lt;") + '</span>';
+                }).join("");
+            } else {
+                summaryEl.innerHTML = '<span class="fw-semibold text-body">Aktiv laut Vorlage:</span> <span class="text-muted">Nur Titel &amp; Text (Zusatzfelder erscheinen in der Detailansicht)</span>';
+            }
+        }
+        listEl.classList.toggle("d-none", !isOverride);
         listEl.innerHTML = "";
         if (!fields.length) {
             const emptySpan = document.createElement("span");
@@ -493,7 +513,7 @@ document.addEventListener("DOMContentLoaded", function () {
             hiddenInp.type = "hidden";
             hiddenInp.name = "available_field_keys";
             hiddenInp.value = f.key;
-            hiddenInp.disabled = isBoxDisabled;
+            hiddenInp.disabled = isBoxDisabled || !isOverride;
             const cb = document.createElement("input");
             cb.type = "checkbox";
             cb.name = "visible_fields";
@@ -501,10 +521,14 @@ document.addEventListener("DOMContentLoaded", function () {
             cb.className = "form-check-input border-secondary";
             cb.style.cursor = "pointer";
             cb.id = "dynf-" + (bt || "blk") + "-" + idx + "-" + Math.random().toString(36).slice(2, 6);
-            cb.checked = isOptIn
-                ? (cardDefaults.has(f.key) ? !hiddenSet.has(f.key) : shownSet.has(f.key))
-                : !hiddenSet.has(f.key);
-            cb.disabled = isBoxDisabled;
+            if (hasSavedOverride) {
+                cb.checked = isOptIn
+                    ? (cardDefaults.has(f.key) ? !hiddenSet.has(f.key) : shownSet.has(f.key))
+                    : !hiddenSet.has(f.key);
+            } else {
+                cb.checked = f.block_visible !== false;
+            }
+            cb.disabled = isBoxDisabled || !isOverride;
             const lbl = document.createElement("label");
             lbl.className = "form-check-label small";
             lbl.style.cursor = "pointer";
@@ -519,6 +543,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.querySelectorAll("[data-dyn-fields-box]").forEach(renderDynFieldsBox);
     document.addEventListener("change", function (ev) {
+        const ovr = ev.target.closest("[data-dyn-override-chk]");
+        if (ovr) {
+            const box = ovr.closest("[data-dyn-fields-box]");
+            if (box) renderDynFieldsBox(box);
+            return;
+        }
         const sel = ev.target.closest('select[name="collection_slug"]');
         if (!sel) return;
         const form = sel.closest("form");

@@ -722,14 +722,21 @@
         <div class="border-top pt-2 mt-1" {% if not b %}data-add-section="faq_list,collection_list,news_feed"{% endif %}
              data-dyn-fields-box
              data-block-type="{% if b %}{{ b.block_type }}{% endif %}"
+             data-override-fields="{% if b and b.config_json.override_template_fields %}1{% else %}0{% endif %}"
              data-hidden-fields="{% if b and b.config_json.hidden_fields %}{{ b.config_json.hidden_fields|join:',' }}{% endif %}"
              data-shown-fields="{% if b and b.config_json.shown_fields %}{{ b.config_json.shown_fields|join:',' }}{% endif %}">
             <input type="hidden" name="dynamic_fields_present" value="1">
+            <input type="hidden" name="override_template_fields_present" value="1">
             <input type="hidden" name="dynamic_fields_mode" value="{% if b and b.block_type == 'faq_list' %}opt_out{% else %}opt_in{% endif %}" data-dyn-fields-mode>
             <div class="row g-2 align-items-end mb-2">
                 <div class="col-12 col-md-7">
-                    <div class="small fw-semibold"><i class="bi bi-list-check text-primary me-1"></i><span data-dyn-fields-title>{% if b and b.block_type == 'faq_list' %}Anzuzeigende Listenfelder im Akkordeon{% else %}Zusatzfelder auf der Vorschau-Karte (optional){% endif %}</span></div>
-                    <div class="text-muted" style="font-size: 0.72rem;" data-dyn-fields-hint>{% if b and b.block_type == 'faq_list' %}Neue Felder in der verknüpften Liste erscheinen automatisch hier und im Akkordeon.{% else %}Standardmäßig erscheinen Zusatzfelder in der Detailansicht. Hier gezielt auf der Karte zuschalten.{% endif %}</div>
+                    <div class="small fw-semibold d-flex flex-wrap align-items-center gap-2">
+                        <span><i class="bi bi-list-check text-primary me-1"></i><span data-dyn-fields-title>Feld-Anzeige (aus Vorlage)</span></span>
+                        <a href="#" target="_blank" class="badge bg-primary-subtle text-primary-emphasis border text-decoration-none d-none" data-dyn-tpl-link>
+                            <i class="bi bi-sliders me-1"></i><span data-dyn-tpl-name>Vorlage bearbeiten</span>
+                        </a>
+                    </div>
+                    <div class="text-muted" style="font-size: 0.72rem;" data-dyn-fields-hint>Übernimmt standardmäßig die Sichtbarkeit aus der Vorlage.</div>
                 </div>
                 <div class="col-12 col-md-5">
                     <label class="form-label small mb-1">Link-Darstellung im Block</label>
@@ -739,7 +746,14 @@
                     </select>
                 </div>
             </div>
-            <div class="d-flex flex-wrap gap-2 border border-secondary-subtle rounded p-2 bg-body" data-dyn-fields-list>
+            <div class="small text-muted border border-secondary-subtle rounded p-2 bg-body-tertiary mb-2" data-dyn-tpl-summary>
+                Vorlage wird geladen…
+            </div>
+            <div class="form-check form-switch mb-2">
+                <input type="checkbox" name="override_template_fields" id="ovrDynFields-{{ uid|default:'add' }}" class="form-check-input" data-dyn-override-chk {% if b and b.config_json.override_template_fields %}checked{% endif %}>
+                <label class="form-check-label small" for="ovrDynFields-{{ uid|default:'add' }}">Abweichend nur für diesen Block anpassen (Ausnahme)</label>
+            </div>
+            <div class="d-flex flex-wrap gap-2 border border-secondary-subtle rounded p-2 bg-body {% if not b or not b.config_json.override_template_fields %}d-none{% endif %}" data-dyn-fields-list>
                 <span class="small text-muted">Keine zusätzlichen Listenfelder aktiv.</span>
             </div>
         </div>

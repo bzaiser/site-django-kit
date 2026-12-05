@@ -11,41 +11,15 @@
     </div>
     <article class="card shadow-sm rounded-4">
         <div class="card-body p-4 p-md-5">
+            {% if detail_show_date is not False %}
             <div class="small text-muted mb-2">
                 {{ entry.publish_at|default:entry.created_at|date:"d.m.Y" }}
                 {% if is_archived %}<span class="badge bg-secondary-subtle text-body ms-2">Archivierte Meldung</span>{% endif %}
             </div>
-            <h1 class="h2 fw-bold {% if entry.resolved_subtitle %}mb-2{% else %}mb-3{% endif %}">{{ entry.title }}</h1>
-            {% if entry.resolved_subtitle %}<p class="lead text-muted mb-3">{{ entry.resolved_subtitle }}</p>{% endif %}
-            {% if detail_dynamic_fields %}
-            <div class="mb-3">
-                {% include "site_kit/partials/_entry_dynamic_fields.html" with fields=detail_dynamic_fields field_link_style="button" compact=False %}
-            </div>
             {% endif %}
-            {% if custom_display %}
-            <div class="row g-2 mb-3">
-                {% for cf in custom_display %}
-                {% if cf.value %}
-                <div class="col-12 col-sm-6">
-                    <div class="border rounded-3 px-3 py-2 bg-body-tertiary small h-100">
-                        <div class="text-muted">{{ cf.label }}</div>
-                        <div class="fw-semibold">
-                            {% if cf.type == 'url' %}
-                            <a href="{{ cf.value }}" {% if cf.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="d-inline-flex align-items-center gap-1">
-                                <span>{{ cf.value }}</span><i class="bi {% if cf.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %}"></i>
-                            </a>
-                            {% elif cf.type == 'email' %}
-                            <a href="mailto:{{ cf.value }}">{{ cf.value }}</a>
-                            {% else %}
-                            {{ cf.value }}
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-                {% endif %}
-                {% endfor %}
-            </div>
-            {% endif %}
+            <h1 class="h2 fw-bold {% if entry.resolved_subtitle and detail_show_subtitle is not False %}mb-2{% else %}mb-3{% endif %}">{{ entry.title }}</h1>
+            {% if entry.resolved_subtitle and detail_show_subtitle is not False %}<p class="lead text-muted mb-3">{{ entry.resolved_subtitle }}</p>{% endif %}
+            {% include "site_kit/partials/_entry_detail_fields.html" %}
             {% if entry.image_url %}<img src="{{ entry.image_url }}" alt="{{ entry.title }}" class="img-fluid rounded-3 mb-4">{% endif %}
             {% with entry_imgs=entry.images.all %}
             {% if entry_imgs %}
@@ -84,13 +58,13 @@
                      class="object-fit-cover shadow-sm flex-shrink-0 {% if ccfg.shape == 'circle' %}rounded-circle{% elif ccfg.shape == 'square' %}rounded-0{% else %}rounded-4{% endif %}"
                      style="{% if ccfg.position == 'top' or ccfg.position == 'bottom' %}width:100%;max-height:{% if ccfg.size == 'sm' %}280px{% elif ccfg.size == 'lg' %}520px{% else %}400px{% endif %};{% else %}width:100%;max-width:{% if ccfg.size == 'sm' %}200px{% elif ccfg.size == 'lg' %}380px{% else %}280px{% endif %};{% endif %}{% if ccfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif ccfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif ccfg.aspect == 'square' or ccfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
                 {% endif %}
-                <div class="flex-grow-1 min-w-0 text-break">{{ rendered_body|safe }}</div>
+                {% if detail_show_notes is not False %}<div class="flex-grow-1 min-w-0 text-break">{{ rendered_body|safe }}</div>{% endif %}
             </div>
             {% endwith %}
             {% else %}
-            <div class="text-break">{{ rendered_body|safe }}</div>
+            {% if detail_show_notes is not False %}<div class="text-break">{{ rendered_body|safe }}</div>{% endif %}
             {% endif %}
-            {% if entry.collection.template.use_url and entry.url %}
+            {% if detail_show_url is not False and entry.collection.template.use_url and entry.url %}
             <div class="mt-4">
                 <a href="{{ entry.url }}" {% if entry.is_external_url %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-primary rounded-pill px-4">
                     <i class="bi {% if entry.is_external_url %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %} me-1"></i>{{ entry.url_label|default:"Mehr erfahren" }}
