@@ -34,42 +34,33 @@
 <!-- KPI Row -->
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body p-3">
-                <div class="small text-muted">Seiten (Live / Entwurf)</div>
-                <div class="fs-3 fw-bold text-primary">{{ published_count }} <span class="fs-6 text-muted fw-normal">/ {{ draft_count }}</span></div>
-            </div>
-        </div>
+        {% url 'site_kit:manage' as kpi_pages_url %}
+        {% with draft_sub=draft_count|stringformat:"s"|add:" Entwurf" %}
+        {% include "design_studio/components/kpi_card.html" with kpi_id="cockpit.pages" title="Seiten (Live)" value=published_count subtitle=draft_sub icon="bi-layout-text-window" state=2 target_url=kpi_pages_url %}
+        {% endwith %}
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body p-3">
-                <div class="small text-muted">News-Beiträge</div>
-                <div class="fs-3 fw-bold text-primary">{{ news_total }}</div>
-            </div>
-        </div>
+        {% if news_col %}
+            {% url 'list_kit:collection_detail' news_col.id as kpi_news_url %}
+        {% else %}
+            {% url 'site_kit:news_list' as kpi_news_url %}
+        {% endif %}
+        {% include "design_studio/components/kpi_card.html" with kpi_id="cockpit.news" title="News-Beiträge" value=news_total icon="bi-newspaper" state=2 target_url=kpi_news_url %}
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body p-3">
-                <div class="small text-muted">Öffentliche Termine</div>
-                <div class="fs-3 fw-bold text-primary">{{ events_total }}</div>
-            </div>
-        </div>
+        {% url 'site_kit:events_list' as kpi_events_url %}
+        {% include "design_studio/components/kpi_card.html" with kpi_id="cockpit.events" title="Öffentliche Termine" value=events_total icon="bi-calendar-event" state=1 target_url=kpi_events_url %}
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card shadow-sm h-100">
-            <div class="card-body p-3">
-                <div class="small text-muted">Offene Bestätigungen</div>
-                <div class="fs-3 fw-bold {% if open_submissions %}text-warning{% else %}text-success{% endif %}">{{ open_submissions|length }}</div>
-            </div>
-        </div>
+        {% with open_cnt=open_submissions|length %}
+        {% include "design_studio/components/kpi_card.html" with kpi_id="cockpit.confirmations" title="Offene Bestätigungen" value=open_cnt icon="bi-inbox" state=open_submissions|yesno:"4,1" target_tab="#cockpit-open-confirmations" %}
+        {% endwith %}
     </div>
 </div>
 
 <div class="row g-4">
     <!-- Open Confirmations -->
-    <div class="col-lg-6">
+    <div class="col-lg-6" id="cockpit-open-confirmations">
         <div class="card shadow-sm h-100">
             <div class="card-header fw-bold d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-inbox me-1 text-primary"></i>Offene Anmeldungen &amp; Anträge</span>

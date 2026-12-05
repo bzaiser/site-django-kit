@@ -64,11 +64,18 @@
             {% else %}
             {% if detail_show_notes is not False %}<div class="text-break">{{ rendered_body|safe }}</div>{% endif %}
             {% endif %}
-            {% if detail_show_url is not False and entry.collection.template.use_url and entry.url %}
-            <div class="mt-4">
+            {% if detail_show_url is not False and entry.collection.template.use_url and entry.url or detail_action_links %}
+            <div class="mt-4 d-flex flex-wrap align-items-center gap-2">
+                {% if detail_show_url is not False and entry.collection.template.use_url and entry.url %}
                 <a href="{{ entry.url }}" {% if entry.is_external_url %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-primary rounded-pill px-4">
-                    <i class="bi {% if entry.is_external_url %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %} me-1"></i>{{ entry.url_label|default:"Mehr erfahren" }}
+                    <i class="bi {% if entry.is_external_url %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %} me-1"></i>{{ entry.url_label|default:default_url_label|default:"Mehr erfahren" }}
                 </a>
+                {% endif %}
+                {% for lnk in detail_action_links %}
+                <a href="{{ lnk.value }}" {% if lnk.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-outline-primary rounded-pill px-4">
+                    <i class="bi {% if lnk.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %} me-1"></i>{{ lnk.label }}
+                </a>
+                {% endfor %}
             </div>
             {% endif %}
             {% if public_documents or linked_document %}

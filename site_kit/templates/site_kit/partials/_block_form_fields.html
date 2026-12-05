@@ -53,13 +53,13 @@
         {% endif %}
 
         {% if not b or b.block_type == 'stats_bar' %}
-        <div class="alert alert-info py-2 small mb-0" {% if not b %}data-add-section="stats_bar"{% endif %}>Pro Zeile: <code>Wert | Bezeichnung | Icon/Emoji (optional) | F / B / FB</code> (z. B. <code>10 | Themen | 🍀 | F</code>, <code>15 | Dozenten | 🧑‍🎨 | FB</code>).</div>
+        <div class="alert alert-info py-2 small mb-0" {% if not b %}data-add-section="stats_bar"{% endif %}>Pro Zeile: <code>Wert | Bezeichnung | Icon/Emoji (optional) | F / B / FB | Link-URL (optional)</code> (z. B. <code>10 | Themen | 🍀 | F | /programm/</code>, <code>15 | Dozenten | 🧑‍🎨 | FB</code>).</div>
         {% endif %}
 
         {% if not b or b.block_type != 'rich_html' and b.block_type != 'quick_links' %}
         <div {% if not b %}data-add-hide-for="rich_html,quick_links"{% endif %}>
             <label class="form-label small mb-1">{% if b and b.block_type == 'stats_bar' %}Kennzahlen-Zeilen{% elif b and b.block_type == 'hero' or b and b.block_type == 'text_image' or b and b.block_type == 'video' or not b %}Text / Inhalt{% else %}Einleitungstext (optional){% endif %}</label>
-            <textarea name="body" {% if not b %}id="addBlockBody"{% endif %} rows="3" class="form-control form-control-sm" placeholder="{% if b and b.block_type == 'stats_bar' %}Wert | Bezeichnung | Icon | F / B / FB{% else %}Text / Inhalt (optional){% endif %}">{% if b %}{{ b.body }}{% endif %}</textarea>
+            <textarea name="body" {% if not b %}id="addBlockBody"{% endif %} rows="3" class="form-control form-control-sm" placeholder="{% if b and b.block_type == 'stats_bar' %}Wert | Bezeichnung | Icon | F / B / FB | URL (optional){% else %}Text / Inhalt (optional){% endif %}">{% if b %}{{ b.body }}{% endif %}</textarea>
         </div>
         {% endif %}
 
@@ -744,6 +744,14 @@
                         <option value="button" {% if not b or b.config_json.field_link_style != 'link' %}selected{% endif %}>Dezenter Button (Pill)</option>
                         <option value="link" {% if b and b.config_json.field_link_style == 'link' %}selected{% endif %}>Klassischer Text-Link</option>
                     </select>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label small mb-1">Text für Detail-Link</label>
+                    <input type="text" name="detail_link_label" value="{% if b %}{{ b.config_json.detail_link_label|default:'' }}{% endif %}" class="form-control form-control-sm" maxlength="80" placeholder="Details ansehen">
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label small mb-1">Standard-Text für Haupt-Link</label>
+                    <input type="text" name="default_url_label" value="{% if b %}{{ b.config_json.default_url_label|default:'' }}{% endif %}" class="form-control form-control-sm" maxlength="80" placeholder="Mehr erfahren">
                 </div>
             </div>
             <div class="small text-muted border border-secondary-subtle rounded p-2 bg-body-tertiary mb-2" data-dyn-tpl-summary>

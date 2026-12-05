@@ -69,12 +69,21 @@
                         {% endfor %}
                         {% endif %}
 
-                        {% if entry.url and detail_show_url is not False and not cover_cfg.full_footer %}
-                        <div class="mt-3">
-                            <a href="{{ entry.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm rounded-pill px-4">
-                                {{ entry.url_label|default:"Mehr erfahren" }} <i class="bi bi-box-arrow-up-right ms-1"></i>
+                        {% if not cover_cfg.full_footer %}
+                        {% if entry.url and detail_show_url is not False or detail_action_links %}
+                        <div class="mt-3 d-flex flex-wrap align-items-center gap-2">
+                            {% if entry.url and detail_show_url is not False %}
+                            <a href="{{ entry.url }}" {% if entry.is_external_url %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-primary btn-sm rounded-pill px-4">
+                                {{ entry.url_label|default:default_url_label|default:"Mehr erfahren" }} <i class="bi {% if entry.is_external_url %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %} ms-1"></i>
                             </a>
+                            {% endif %}
+                            {% for lnk in detail_action_links %}
+                            <a href="{{ lnk.value }}" {% if lnk.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-outline-primary btn-sm rounded-pill px-4">
+                                {{ lnk.label }} <i class="bi {% if lnk.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %} ms-1"></i>
+                            </a>
+                            {% endfor %}
                         </div>
+                        {% endif %}
                         {% endif %}
                         {% if not cover_cfg.full_footer and public_documents or not cover_cfg.full_footer and linked_document %}
                         <div class="mt-3 pt-3 border-top">
@@ -100,7 +109,7 @@
                 {% endwith %}
             </div>
             {% if cover_cfg.full_footer %}
-            {% if entry.url or public_person or public_documents or linked_document %}
+            {% if entry.url or detail_action_links or public_person or public_documents or linked_document %}
             <div class="card-footer bg-transparent border-top px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div class="d-flex flex-wrap align-items-center gap-3 small text-muted">
                     {% if public_person %}
@@ -113,10 +122,19 @@
                     <a href="{{ doc.file.url }}" target="_blank" rel="noopener" class="text-decoration-none"><i class="bi bi-paperclip me-1"></i>{{ doc.title|default:"Dokument" }}</a>
                     {% endfor %}
                 </div>
-                {% if entry.url and detail_show_url is not False %}
-                <a href="{{ entry.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm rounded-pill px-4 ms-auto">
-                    {{ entry.url_label|default:"Mehr erfahren" }} <i class="bi bi-box-arrow-up-right ms-1"></i>
-                </a>
+                {% if entry.url and detail_show_url is not False or detail_action_links %}
+                <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                    {% if entry.url and detail_show_url is not False %}
+                    <a href="{{ entry.url }}" {% if entry.is_external_url %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-primary btn-sm rounded-pill px-4">
+                        {{ entry.url_label|default:default_url_label|default:"Mehr erfahren" }} <i class="bi {% if entry.is_external_url %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %} ms-1"></i>
+                    </a>
+                    {% endif %}
+                    {% for lnk in detail_action_links %}
+                    <a href="{{ lnk.value }}" {% if lnk.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-outline-primary btn-sm rounded-pill px-4">
+                        {{ lnk.label }} <i class="bi {% if lnk.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %} ms-1"></i>
+                    </a>
+                    {% endfor %}
+                </div>
                 {% endif %}
             </div>
             {% endif %}

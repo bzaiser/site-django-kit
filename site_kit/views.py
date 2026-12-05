@@ -641,10 +641,11 @@ def _enrich_custom_display(entry, detail_vis: dict | None = None) -> list[dict]:
             if detail_vis is not None and not detail_vis.get(f"cf:{cf.get('key', '')}", True):
                 continue
             item = dict(cf)
-            if str(item.get("type") or "").strip() == "url":
+            if str(item.get("type") or "").strip() in ("url", "page_link"):
                 safe_u = _sanitize_safe_url(str(item.get("value") or ""))
                 if not safe_u:
                     continue
+                item["type"] = "url"
                 item["value"] = safe_u
                 item["is_external"] = safe_u.lower().startswith(("http://", "https://", "//"))
             out.append(item)
@@ -738,9 +739,12 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
         if getattr(tpl, "use_url", False) and _want("url") and (getattr(entry, "url", "") or "").strip():
             safe_url = _sanitize_safe_url(entry.url)
             if safe_url:
+                tpl_ui = tpl.get_ui_style() if (tpl and hasattr(tpl, "get_ui_style")) else {}
+                tpl_url_lbl = (tpl_ui.get("default_url_label") or "").strip() if isinstance(tpl_ui, dict) else ""
+                block_url_lbl = (cfg.get("default_url_label") or "").strip()
                 fields.append({
                     "key": "url",
-                    "label": (getattr(entry, "url_label", "") or "").strip() or "Mehr erfahren",
+                    "label": (getattr(entry, "url_label", "") or "").strip() or block_url_lbl or tpl_url_lbl or "Mehr erfahren",
                     "type": "url",
                     "value": safe_url,
                     "is_external": safe_url.lower().startswith(("http://", "https://", "//")),
@@ -838,7 +842,7 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                         continue
                     ftype = str(cf.get("type") or "text").strip()
                     val = cf.get("value")
-                    if ftype == "url":
+                    if ftype in ("url", "page_link"):
                         safe_u = _sanitize_safe_url(str(val or ""))
                         if not safe_u:
                             continue
@@ -877,6 +881,8 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                 pass
 
         entry.dynamic_fields = fields
+        entry.dynamic_links = [f for f in fields if f.get("type") == "url"]
+        entry.dynamic_meta_fields = [f for f in fields if f.get("type") != "url"]
     return entries_list
 
 
@@ -907,6 +913,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         except Exception:
             data["news_items"] = []
         data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
+        data["detail_link_label"] = (cfg.get("detail_link_label") or "").strip() or "Details ansehen"
         data["news_layout"] = cfg.get("news_layout") or "grid"
         nd = (cfg.get("news_density") or "").strip()
         if nd not in ("full", "compact", "single_line"):
@@ -975,6 +982,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             data["list_collection"] = None
             data["list_items"] = []
         data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
+        data["detail_link_label"] = (cfg.get("detail_link_label") or "").strip() or "Details ansehen"
         data["news_layout"] = cfg.get("news_layout") or "grid"
         nd = (cfg.get("news_density") or "").strip()
         if nd not in ("full", "compact", "single_line"):
@@ -1000,6 +1008,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         except Exception:
             data["faq_items"] = []
         data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
+        data["detail_link_label"] = (cfg.get("detail_link_label") or "").strip() or "Details ansehen"
 
     elif block.block_type == "public_form" and apps.is_installed("list_kit"):
         try:
@@ -1346,6 +1355,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                     mode_raw = "FB"
                 if mode_raw not in ("F", "B", "FB"):
                     mode_raw = "F" if icon_part else ""
+                url_part = parts[4][:300] if len(parts) >= 5 else ""
                 if val_part and lbl_part:
                     raw_stats.append({
                         "value": val_part[:40],
@@ -1353,6 +1363,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                         "icon": icon_part,
                         "is_bi": icon_part.startswith("bi-"),
                         "icon_mode": mode_raw,
+                        "url": url_part,
                     })
         if not raw_stats and isinstance(cfg.get("stats"), list):
             raw_stats = cfg.get("stats") or []
@@ -1492,7 +1503,11 @@ def news_detail_view(request, slug):
     ctx["detail_show_date"] = detail_vis.get("start_date", True)
     ctx["detail_show_url"] = detail_vis.get("url", True)
     ctx["detail_show_document"] = detail_vis.get("document", True)
-    ctx["custom_display"] = _enrich_custom_display(entry, detail_vis=detail_vis)
+    all_cf = _enrich_custom_display(entry, detail_vis=detail_vis)
+    ctx["detail_action_links"] = [cf for cf in all_cf if cf.get("type") == "url"]
+    ctx["custom_display"] = [cf for cf in all_cf if cf.get("type") != "url"]
+    tpl_ui_n = entry.collection.template.get_ui_style() if (entry.collection and entry.collection.template) else {}
+    ctx["default_url_label"] = ((tpl_ui_n.get("default_url_label") or "").strip() if isinstance(tpl_ui_n, dict) else "") or "Mehr erfahren"
     _attach_dynamic_entry_fields([entry], {}, block_type="detail")
     ctx["detail_dynamic_fields"] = getattr(entry, "dynamic_fields", [])
     ctx["public_documents"] = list(entry.documents.filter(is_public=True)) if ctx["detail_show_document"] else []
@@ -1535,7 +1550,11 @@ def collection_entry_detail_view(request, pk):
     ctx["detail_show_url"] = detail_vis.get("url", True)
     ctx["detail_show_document"] = detail_vis.get("document", True)
     ctx["detail_show_person"] = detail_vis.get("person", True)
-    ctx["custom_display"] = _enrich_custom_display(entry, detail_vis=detail_vis)
+    all_cf = _enrich_custom_display(entry, detail_vis=detail_vis)
+    ctx["detail_action_links"] = [cf for cf in all_cf if cf.get("type") == "url"]
+    ctx["custom_display"] = [cf for cf in all_cf if cf.get("type") != "url"]
+    tpl_ui_e = entry.collection.template.get_ui_style() if (entry.collection and entry.collection.template) else {}
+    ctx["default_url_label"] = ((tpl_ui_e.get("default_url_label") or "").strip() if isinstance(tpl_ui_e, dict) else "") or "Mehr erfahren"
     _attach_dynamic_entry_fields([entry], {}, block_type="detail")
     ctx["detail_dynamic_fields"] = getattr(entry, "dynamic_fields", [])
     try:
@@ -3193,6 +3212,10 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if "field_link_style" in request.POST:
         fls = (request.POST.get("field_link_style") or "button").strip()
         cfg["field_link_style"] = fls if fls in ("button", "link") else "button"
+    if "detail_link_label" in request.POST:
+        cfg["detail_link_label"] = (request.POST.get("detail_link_label") or "").strip()[:80]
+    if "default_url_label" in request.POST:
+        cfg["default_url_label"] = (request.POST.get("default_url_label") or "").strip()[:80]
     if request.POST.get("dynamic_fields_present") == "1":
         if request.POST.get("override_template_fields_present") == "1":
             is_override = request.POST.get("override_template_fields") == "on"

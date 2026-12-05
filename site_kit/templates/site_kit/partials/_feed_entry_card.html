@@ -26,11 +26,24 @@
             {% else %}
             <div class="small text-muted mb-0 site-rich-preview site-feed-text">{{ n.preview_html|truncatechars_html:120|safe }}</div>
             {% endif %}
-            {% include "site_kit/partials/_entry_dynamic_fields.html" with fields=n.dynamic_fields link_style=item.field_link_style compact=True %}
+            {% include "site_kit/partials/_entry_dynamic_fields.html" with fields=n.dynamic_meta_fields link_style=item.field_link_style compact=True %}
             {% if item.full_footer is False %}
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted pt-2 mt-2 border-top">
-                {% if entry_date %}<span>{{ entry_date }}</span>{% endif %}
-                <a href="{{ detail_url }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 position-relative z-1 ms-auto">Details ansehen &rarr;</a>
+                <div class="d-flex flex-wrap align-items-center gap-2 position-relative z-1">
+                    {% if entry_date %}<span>{{ entry_date }}</span>{% endif %}
+                    {% for f in n.dynamic_links %}
+                        {% if item.field_link_style == 'link' %}
+                        <a href="{{ f.value }}" {% if f.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="small fw-semibold text-decoration-none d-inline-flex align-items-center gap-1">
+                            <span>{{ f.label }}</span><i class="bi {% if f.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %}"></i>
+                        </a>
+                        {% else %}
+                        <a href="{{ f.value }}" {% if f.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1">
+                            <span>{{ f.label }}</span><i class="bi {% if f.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %}"></i>
+                        </a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <a href="{{ detail_url }}" class="{% if item.field_link_style == 'link' %}small fw-semibold text-decoration-none{% else %}btn btn-sm btn-outline-primary rounded-pill px-3{% endif %} position-relative z-1 ms-auto">{{ item.detail_link_label|default:"Details ansehen" }} &rarr;</a>
             </div>
             {% endif %}
         </div>
@@ -64,11 +77,24 @@
             {% else %}
             <div class="small text-muted mb-0 site-rich-preview site-feed-text">{{ n.preview_html|truncatechars_html:120|safe }}</div>
             {% endif %}
-            {% include "site_kit/partials/_entry_dynamic_fields.html" with fields=n.dynamic_fields link_style=item.field_link_style compact=True %}
+            {% include "site_kit/partials/_entry_dynamic_fields.html" with fields=n.dynamic_meta_fields link_style=item.field_link_style compact=True %}
             {% if item.full_footer is False %}
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted pt-2 mt-2 border-top">
-                {% if entry_date %}<span>{{ entry_date }}</span>{% endif %}
-                <a href="{{ detail_url }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 position-relative z-1 ms-auto">Details ansehen &rarr;</a>
+                <div class="d-flex flex-wrap align-items-center gap-2 position-relative z-1">
+                    {% if entry_date %}<span>{{ entry_date }}</span>{% endif %}
+                    {% for f in n.dynamic_links %}
+                        {% if item.field_link_style == 'link' %}
+                        <a href="{{ f.value }}" {% if f.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="small fw-semibold text-decoration-none d-inline-flex align-items-center gap-1">
+                            <span>{{ f.label }}</span><i class="bi {% if f.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %}"></i>
+                        </a>
+                        {% else %}
+                        <a href="{{ f.value }}" {% if f.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1">
+                            <span>{{ f.label }}</span><i class="bi {% if f.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %}"></i>
+                        </a>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <a href="{{ detail_url }}" class="{% if item.field_link_style == 'link' %}small fw-semibold text-decoration-none{% else %}btn btn-sm btn-outline-primary rounded-pill px-3{% endif %} position-relative z-1 ms-auto">{{ item.detail_link_label|default:"Details ansehen" }} &rarr;</a>
             </div>
             {% endif %}
         </div>
@@ -76,9 +102,22 @@
     {% endif %}
     {% endwith %}
     {% if item.full_footer is not False %}
-    <div class="px-3 py-2 d-flex justify-content-between align-items-center gap-2 small text-muted border-top mt-auto">
-        {% if entry_date %}<span>{{ entry_date }}</span>{% endif %}
-        <a href="{{ detail_url }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 position-relative z-1 ms-auto">Details ansehen &rarr;</a>
+    <div class="px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted border-top mt-auto">
+        <div class="d-flex flex-wrap align-items-center gap-2 position-relative z-1">
+            {% if entry_date %}<span>{{ entry_date }}</span>{% endif %}
+            {% for f in n.dynamic_links %}
+                {% if item.field_link_style == 'link' %}
+                <a href="{{ f.value }}" {% if f.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="small fw-semibold text-decoration-none d-inline-flex align-items-center gap-1">
+                    <span>{{ f.label }}</span><i class="bi {% if f.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %}"></i>
+                </a>
+                {% else %}
+                <a href="{{ f.value }}" {% if f.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1">
+                    <span>{{ f.label }}</span><i class="bi {% if f.is_external %}bi-box-arrow-up-right{% else %}bi-arrow-right{% endif %}"></i>
+                </a>
+                {% endif %}
+            {% endfor %}
+        </div>
+        <a href="{{ detail_url }}" class="{% if item.field_link_style == 'link' %}small fw-semibold text-decoration-none{% else %}btn btn-sm btn-outline-primary rounded-pill px-3{% endif %} position-relative z-1 ms-auto">{{ item.detail_link_label|default:"Details ansehen" }} &rarr;</a>
     </div>
     {% endif %}
 </div>

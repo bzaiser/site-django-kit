@@ -1958,6 +1958,68 @@ class SiteKitTests(TestCase):
         self.assertFalse(col_blk.config_json.get("override_template_fields"))
         self.assertNotIn("shown_fields", col_blk.config_json)
 
+    def test_custom_link_labels_and_page_link_second_button_in_card_and_detail(self):
+        from list_kit.models import Collection, Entry, ListTemplate
+
+        tpl = ListTemplate.objects.create(
+            name="Kosmos Showcase",
+            slug="kosmos-showcase",
+            content_type="list",
+            use_url=True,
+            use_subtitle=True,
+            custom_fields_json=[
+                {"key": "demo_link", "label": "Demo starten", "type": "page_link", "show_on_card": True},
+            ],
+            ui_style_json={
+                "default_url_label": "Ansehen",
+                "field_visibility": {
+                    "url": {"internal": True, "block": True, "detail": True},
+                    "cf:demo_link": {"internal": True, "block": True, "detail": True},
+                },
+            },
+        )
+        col = Collection.objects.create(title="Kosmos", slug="kosmos-show", template=tpl, owner=self.staff, is_public=True)
+        entry = Entry.objects.create(
+            collection=col,
+            title="Moodstickzz",
+            subtitle="Wellbeing & Sensorik",
+            notes="NFC-Duftsticks",
+            url="https://example.org/moodstickzz",
+            custom_data_json={"demo_link": "https://example.org/demo"},
+            visibility="public",
+        )
+        page = PublicPage.objects.create(title="Kosmos", slug="kosmos-page", is_published=True)
+        PageBlock.objects.create(
+            page=page,
+            block_type="collection_list",
+            title="Kosmos",
+            config_json={
+                "collection_slug": col.slug,
+                "detail_link_label": "Details",
+                "default_url_label": "Projekt ansehen",
+                "field_link_style": "link",
+            },
+            position=1,
+        )
+
+        # Public block page: custom detail label, block default_url_label fallback, and page_link rendered as link
+        res_page = self.client.get(reverse("site_kit:page_detail", args=[page.slug]))
+        self.assertEqual(res_page.status_code, 200)
+        html_page = res_page.content.decode("utf-8")
+        self.assertIn("Projekt ansehen", html_page)
+        self.assertIn("Demo starten", html_page)
+        self.assertIn('href="https://example.org/demo"', html_page)
+        self.assertIn("Details &rarr;", html_page)
+
+        # Detail view: primary button uses template default_url_label ("Ansehen") + second action button for page_link
+        res_det = self.client.get(reverse("site_kit:collection_entry_detail", args=[entry.id]))
+        self.assertEqual(res_det.status_code, 200)
+        html_det = res_det.content.decode("utf-8")
+        self.assertIn("Ansehen", html_det)
+        self.assertIn("Demo starten", html_det)
+        self.assertIn('href="https://example.org/demo"', html_det)
+        self.assertNotIn("Mehr erfahren", html_det)
+
 
 if __name__ == "__main__":
     import unittest
