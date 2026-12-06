@@ -18,6 +18,14 @@
         <option value='<div class="alert alert-info py-2">Hinweisbox</div>'>Theme-Hinweisbox</option>
         <option value='<a href="#" class="btn btn-primary btn-sm rounded-pill">Button</a>'>Primär-Button</option>
     </select>
+    {% if public_documents %}
+    <select class="form-select form-select-sm d-inline-block w-auto py-0" data-doc-insert="{{ toolbar_key }}" title="Öffentliches Dokument als Vorschau-Link einfügen">
+        <option value="">+ Dokument (Vorschau)…</option>
+        {% for pd in public_documents %}
+        <option value="{{ pd.view_url }}" data-doc-title="{{ pd.title }}">{{ pd.title }}{% if pd.category %} ({{ pd.category }}){% endif %}</option>
+        {% endfor %}
+    </select>
+    {% endif %}
     {% if show_html_toggle %}
     <button type="button" class="btn btn-xs btn-sm btn-outline-secondary py-0 px-2 ms-auto" data-toggle-html="{{ toolbar_key }}">HTML</button>
     {% endif %}

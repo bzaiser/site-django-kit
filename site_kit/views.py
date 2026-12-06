@@ -13,6 +13,7 @@ from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonRespon
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
 from .models import PageBlock, PublicPage, SiteConfig
@@ -1123,9 +1124,48 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
     elif block.block_type == "downloads" and apps.is_installed("domain_kit"):
         try:
             from domain_kit.models import Document
-            data["documents"] = list(Document.objects.filter(is_public=True).order_by("-created_at")[:limit])
+            qs = Document.objects.filter(is_public=True).select_related("category")
+            sel_ids = [int(x) for x in (cfg.get("selected_doc_ids") or []) if str(x).isdigit()]
+            if sel_ids:
+                doc_map_by_id = {d.id: d for d in qs.filter(id__in=sel_ids)}
+                docs_list = [doc_map_by_id[i] for i in sel_ids if i in doc_map_by_id]
+            else:
+                d_cat = (cfg.get("doc_category") or "").strip()
+                if d_cat.isdigit():
+                    qs = qs.filter(category_id=int(d_cat))
+                d_topic = (cfg.get("doc_topic") or "").strip()
+                if d_topic:
+                    qs = qs.filter(topic=d_topic)
+                d_sort = (cfg.get("doc_sort") or "newest").strip()
+                if d_sort == "title":
+                    qs = qs.order_by("title", "id")
+                elif d_sort == "doc_date":
+                    qs = qs.order_by("-document_date", "-created_at", "-id")
+                else:
+                    qs = qs.order_by("-created_at", "-id")
+                docs_list = list(qs[:limit])
+            for d in docs_list:
+                fname = (d.file_name or (d.file.name.rsplit("/", 1)[-1] if d.file else "") or "").lower()
+                ext = fname.rsplit(".", 1)[-1] if "." in fname else ""
+                if ext == "pdf":
+                    d.file_icon = "bi-file-earmark-pdf text-danger"
+                elif ext in ("doc", "docx", "odt", "rtf"):
+                    d.file_icon = "bi-file-earmark-word text-primary"
+                elif ext in ("xls", "xlsx", "ods", "csv"):
+                    d.file_icon = "bi-file-earmark-excel text-success"
+                elif ext in ("png", "jpg", "jpeg", "gif", "webp", "svg"):
+                    d.file_icon = "bi-file-earmark-image text-info"
+                else:
+                    d.file_icon = "bi-file-earmark-text text-secondary"
+                d.resolved_filename = d.file_name or (d.file.name.rsplit("/", 1)[-1] if d.file else d.title)
+                d.can_preview = bool(d.file or d.extracted_text)
+            data["documents"] = docs_list
         except Exception:
             data["documents"] = []
+        d_lay = (cfg.get("doc_layout") or "list").strip()
+        data["doc_layout"] = d_lay if d_lay in ("list", "cards") else "list"
+        data["doc_show_preview"] = cfg.get("doc_show_preview", True)
+        data["doc_show_meta"] = cfg.get("doc_show_meta", True)
 
     elif block.block_type == "program_hub":
         data.update(_build_program_hub_data())
@@ -3216,6 +3256,16 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["detail_link_label"] = (request.POST.get("detail_link_label") or "").strip()[:80]
     if "default_url_label" in request.POST:
         cfg["default_url_label"] = (request.POST.get("default_url_label") or "").strip()[:80]
+    if "downloads_cfg_present" in request.POST:
+        cfg["doc_category"] = (request.POST.get("doc_category") or "").strip()[:20]
+        cfg["doc_topic"] = (request.POST.get("doc_topic") or "").strip()[:32]
+        dsort = (request.POST.get("doc_sort") or "newest").strip()
+        cfg["doc_sort"] = dsort if dsort in ("newest", "title", "doc_date") else "newest"
+        dlay = (request.POST.get("doc_layout") or "list").strip()
+        cfg["doc_layout"] = dlay if dlay in ("list", "cards") else "list"
+        cfg["doc_show_preview"] = request.POST.get("doc_show_preview") == "on"
+        cfg["doc_show_meta"] = request.POST.get("doc_show_meta") == "on"
+        cfg["selected_doc_ids"] = [int(x) for x in request.POST.getlist("selected_doc_ids") if str(x).isdigit()]
     if request.POST.get("dynamic_fields_present") == "1":
         if request.POST.get("override_template_fields_present") == "1":
             is_override = request.POST.get("override_template_fields") == "on"
@@ -3997,6 +4047,30 @@ def page_edit_view(request, pk):
                 for fc in form_collections
             ],
         })
+    public_documents = []
+    domain_doc_categories = []
+    domain_doc_topics = []
+    if apps.is_installed("domain_kit"):
+        try:
+            from domain_kit.models import Category, Document
+            for doc in Document.objects.filter(is_public=True).select_related("category").order_by("title", "-created_at")[:200]:
+                public_documents.append({
+                    "id": doc.id,
+                    "title": doc.title,
+                    "category": doc.category.name if doc.category else "",
+                    "topic": doc.topic or "",
+                    "filename": doc.file_name or (doc.file.name.rsplit("/", 1)[-1] if doc.file else doc.title),
+                    "view_url": reverse("site_kit:public_doc_view", args=[doc.id]),
+                })
+            domain_doc_categories = list(Category.for_purpose("document", "general"))
+            domain_doc_topics = list(getattr(Document, "TOPIC_CHOICES", []))
+            if public_documents:
+                quick_link_targets.append({
+                    "group": "Öffentliche Dokumente (Vorschau)",
+                    "items": [{"label": d["title"], "url": d["view_url"]} for d in public_documents],
+                })
+        except Exception:
+            pass
     return render(request, "site_kit/page_editor.html", {
         "page": page,
         "blocks": page.blocks.all(),
@@ -4006,6 +4080,9 @@ def page_edit_view(request, pk):
         "domain_roles": domain_roles,
         "domain_person_categories": domain_person_categories,
         "domain_list_categories": domain_list_categories,
+        "domain_doc_categories": domain_doc_categories,
+        "domain_doc_topics": domain_doc_topics,
+        "public_documents": public_documents,
         "cal_categories": cal_categories,
         "program_options": program_options,
         "form_collections": form_collections,
@@ -4017,3 +4094,64 @@ def page_edit_view(request, pk):
         "public_persons": public_persons,
         "quick_link_targets": quick_link_targets,
     })
+
+
+def _get_public_domain_document_or_404(pk: int):
+    if not apps.is_installed("domain_kit"):
+        raise Http404()
+    from domain_kit.models import Document
+    return get_object_or_404(Document, pk=pk, is_public=True)
+
+
+@xframe_options_sameorigin
+def public_document_view(request, pk):
+    import mimetypes
+    from django.http import FileResponse
+    doc = _get_public_domain_document_or_404(pk)
+    if not doc.file:
+        raise Http404("Keine Datei hinterlegt.")
+    fname = doc.file_name or doc.file.name.rsplit("/", 1)[-1]
+    ctype, _ = mimetypes.guess_type(fname)
+    ctype_l = (ctype or "").lower()
+    is_safe_inline = ctype_l in (
+        "application/pdf", "text/plain",
+        "image/png", "image/jpeg", "image/gif", "image/webp",
+        "audio/mpeg", "audio/wav", "audio/ogg", "video/mp4", "video/webm",
+    )
+    resp = FileResponse(doc.file.open("rb"), as_attachment=not is_safe_inline, filename=fname, content_type=ctype or "application/octet-stream")
+    resp["X-Content-Type-Options"] = "nosniff"
+    return resp
+
+
+@xframe_options_sameorigin
+def public_document_preview_view(request, pk):
+    from django.http import JsonResponse
+    from domain_kit.preview import render_document_preview
+    doc = _get_public_domain_document_or_404(pk)
+    fname = doc.file_name or (doc.file.name.rsplit("/", 1)[-1] if doc.file else doc.title)
+    fobj = doc.file.open("rb") if doc.file else None
+    try:
+        res = render_document_preview(fobj, filename=fname, fallback_text=doc.extracted_text or "")
+    finally:
+        if fobj:
+            fobj.close()
+    return JsonResponse({
+        "status": "ok",
+        "id": doc.id,
+        "title": doc.title,
+        "filename": fname,
+        "view_url": reverse("site_kit:public_doc_view", args=[doc.id]) if doc.file else "",
+        "download_url": reverse("site_kit:public_doc_download", args=[doc.id]) if doc.file else "",
+        **res,
+    })
+
+
+def public_document_download_view(request, pk):
+    from django.http import FileResponse
+    doc = _get_public_domain_document_or_404(pk)
+    if not doc.file:
+        raise Http404("Keine Datei hinterlegt.")
+    fname = doc.file_name or doc.file.name.rsplit("/", 1)[-1]
+    resp = FileResponse(doc.file.open("rb"), as_attachment=True, filename=fname)
+    resp["X-Content-Type-Options"] = "nosniff"
+    return resp

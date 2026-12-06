@@ -423,16 +423,103 @@
     <div class="{{ item.block.block_padding_class }}">
         {% include "site_kit/partials/_block_header.html" with placement="body" title=dl_title subtitle=item.block.subtitle body_intro=item.block.body icon="bi-file-earmark-arrow-down" item=item %}
     {% endwith %}
+        {% if item.doc_layout == 'cards' %}
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+            {% for doc in item.documents %}
+            <div class="col">
+                <div class="card border shadow-none h-100">
+                    <div class="card-body p-3 d-flex flex-column gap-2">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="bi {{ doc.file_icon|default:'bi-file-earmark-text text-secondary' }} fs-4 flex-shrink-0"></i>
+                            <div class="min-w-0 flex-grow-1">
+                                {% if item.doc_show_preview and doc.can_preview %}
+                                <a href="{% url 'site_kit:public_doc_view' doc.id %}"
+                                   class="fw-semibold text-decoration-none text-reset site-doc-preview-btn d-block text-truncate"
+                                   data-title="{{ doc.title }}"
+                                   data-filename="{{ doc.resolved_filename }}"
+                                   {% if doc.file %}data-view-url="{% url 'site_kit:public_doc_view' doc.id %}" data-download-url="{% url 'site_kit:public_doc_download' doc.id %}"{% endif %}
+                                   data-preview-url="{% url 'site_kit:public_doc_preview' doc.id %}">{{ doc.title }}</a>
+                                {% else %}
+                                <div class="fw-semibold text-truncate">{{ doc.title }}</div>
+                                {% endif %}
+                                {% if item.doc_show_meta %}
+                                <div class="small text-muted d-flex flex-wrap gap-2 mt-1">
+                                    {% if doc.category %}<span class="badge bg-body-secondary text-body border rounded-pill fw-normal">{{ doc.category.name }}</span>{% endif %}
+                                    {% if doc.document_date %}<span>{{ doc.document_date|date:"d.m.Y" }}</span>{% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-auto pt-2 border-top">
+                            {% if item.doc_show_preview and doc.can_preview %}
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 site-doc-preview-btn"
+                                    data-title="{{ doc.title }}"
+                                    data-filename="{{ doc.resolved_filename }}"
+                                    {% if doc.file %}data-view-url="{% url 'site_kit:public_doc_view' doc.id %}" data-download-url="{% url 'site_kit:public_doc_download' doc.id %}"{% endif %}
+                                    data-preview-url="{% url 'site_kit:public_doc_preview' doc.id %}">
+                                <i class="bi bi-eye me-1"></i>Vorschau
+                            </button>
+                            {% endif %}
+                            {% if doc.file %}
+                            <a href="{% url 'site_kit:public_doc_download' doc.id %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-download me-1"></i>Download</a>
+                            {% elif doc.file_url %}
+                            <a href="{{ doc.file_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary rounded-pill px-3"><i class="bi bi-box-arrow-up-right me-1"></i>Öffnen</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12"><div class="text-muted small py-2">Keine öffentlichen Dokumente hinterlegt.</div></div>
+            {% endfor %}
+        </div>
+        {% else %}
         <div class="d-flex flex-column">
             {% for doc in item.documents %}
-            <div class="d-flex justify-content-between align-items-center gap-2 py-2 {% if not forloop.last %}border-bottom{% endif %}">
-                <span class="fw-semibold">{{ doc.title }}</span>
-                {% if doc.file %}<a href="{{ doc.file.url }}" class="btn btn-sm btn-outline-primary rounded-pill">Download</a>{% elif doc.file_url %}<a href="{{ doc.file_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill">Öffnen</a>{% endif %}
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 {% if not forloop.last %}border-bottom{% endif %}">
+                <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                    <i class="bi {{ doc.file_icon|default:'bi-file-earmark-text text-secondary' }} fs-5 flex-shrink-0"></i>
+                    <div class="min-w-0">
+                        {% if item.doc_show_preview and doc.can_preview %}
+                        <a href="{% url 'site_kit:public_doc_view' doc.id %}"
+                           class="fw-semibold text-decoration-none text-reset site-doc-preview-btn d-block text-truncate"
+                           data-title="{{ doc.title }}"
+                           data-filename="{{ doc.resolved_filename }}"
+                           {% if doc.file %}data-view-url="{% url 'site_kit:public_doc_view' doc.id %}" data-download-url="{% url 'site_kit:public_doc_download' doc.id %}"{% endif %}
+                           data-preview-url="{% url 'site_kit:public_doc_preview' doc.id %}">{{ doc.title }}</a>
+                        {% else %}
+                        <div class="fw-semibold text-truncate">{{ doc.title }}</div>
+                        {% endif %}
+                        {% if item.doc_show_meta %}
+                        <div class="small text-muted d-flex flex-wrap align-items-center gap-2">
+                            {% if doc.category %}<span class="badge bg-body-secondary text-body border rounded-pill fw-normal">{{ doc.category.name }}</span>{% endif %}
+                            {% if doc.document_date %}<span>{{ doc.document_date|date:"d.m.Y" }}</span>{% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    {% if item.doc_show_preview and doc.can_preview %}
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 site-doc-preview-btn"
+                            data-title="{{ doc.title }}"
+                            data-filename="{{ doc.resolved_filename }}"
+                            {% if doc.file %}data-view-url="{% url 'site_kit:public_doc_view' doc.id %}" data-download-url="{% url 'site_kit:public_doc_download' doc.id %}"{% endif %}
+                            data-preview-url="{% url 'site_kit:public_doc_preview' doc.id %}">
+                        <i class="bi bi-eye me-1"></i>Vorschau
+                    </button>
+                    {% endif %}
+                    {% if doc.file %}
+                    <a href="{% url 'site_kit:public_doc_download' doc.id %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-download me-1"></i>Download</a>
+                    {% elif doc.file_url %}
+                    <a href="{{ doc.file_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary rounded-pill px-3"><i class="bi bi-box-arrow-up-right me-1"></i>Öffnen</a>
+                    {% endif %}
+                </div>
             </div>
             {% empty %}
             <div class="text-muted small py-2">Keine öffentlichen Dokumente hinterlegt.</div>
             {% endfor %}
         </div>
+        {% endif %}
     </div>
 </section>
 

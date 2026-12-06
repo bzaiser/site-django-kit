@@ -2020,6 +2020,78 @@ class SiteKitTests(TestCase):
         self.assertIn('href="https://example.org/demo"', html_det)
         self.assertNotIn("Mehr erfahren", html_det)
 
+    def test_downloads_block_config_public_doc_preview_and_wysiwyg_link(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from domain_kit.models import Category, Document
+
+        cat_form = Category.objects.create(name="Formulare", purpose="document")
+        cat_other = Category.objects.create(name="Sonstiges", purpose="document")
+        pub_doc = Document.objects.create(
+            title="Vereinssatzung",
+            category=cat_form,
+            topic="general",
+            is_public=True,
+            file=SimpleUploadedFile("satzung.txt", b"Paragraph 1: Name des Vereins.", content_type="text/plain"),
+            file_name="satzung.txt",
+        )
+        other_doc = Document.objects.create(
+            title="Flyer Sommer",
+            category=cat_other,
+            topic="general",
+            is_public=True,
+            file=SimpleUploadedFile("flyer.txt", b"Sommerfest", content_type="text/plain"),
+            file_name="flyer.txt",
+        )
+        priv_doc = Document.objects.create(
+            title="Internes Protokoll",
+            category=cat_form,
+            topic="general",
+            is_public=False,
+            file=SimpleUploadedFile("intern.txt", b"Vertraulich", content_type="text/plain"),
+            file_name="intern.txt",
+        )
+
+        # 1. Public document endpoints: 200 for public, 404 for private (anonymous)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("site_kit:public_doc_view", args=[pub_doc.id])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("site_kit:public_doc_download", args=[pub_doc.id])).status_code, 200)
+        r_prev = self.client.get(reverse("site_kit:public_doc_preview", args=[pub_doc.id]))
+        self.assertEqual(r_prev.status_code, 200)
+        self.assertEqual(r_prev.json()["title"], "Vereinssatzung")
+        self.assertEqual(self.client.get(reverse("site_kit:public_doc_view", args=[priv_doc.id])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("site_kit:public_doc_preview", args=[priv_doc.id])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("site_kit:public_doc_download", args=[priv_doc.id])).status_code, 404)
+
+        # 2. Downloads block with category filter + cards layout + WYSIWYG block with doc preview link
+        page = PublicPage.objects.create(title="Downloads Test", slug="downloads-test", is_published=True)
+        PageBlock.objects.create(
+            page=page,
+            block_type="downloads",
+            title="Formulare",
+            config_json={
+                "doc_category": str(cat_form.id),
+                "doc_layout": "cards",
+                "doc_show_preview": True,
+            },
+            position=1,
+        )
+        PageBlock.objects.create(
+            page=page,
+            block_type="rich_html",
+            title="Hinweis",
+            body=f'<p>Lies unsere <a href="/dokument/{pub_doc.id}/ansehen/" class="site-doc-link">Satzung</a>.</p>',
+            position=2,
+        )
+        res = self.client.get(reverse("site_kit:page_detail", args=[page.slug]))
+        self.assertEqual(res.status_code, 200)
+        html_out = res.content.decode("utf-8")
+        self.assertIn("Vereinssatzung", html_out)
+        self.assertNotIn("Flyer Sommer", html_out)
+        self.assertNotIn("Internes Protokoll", html_out)
+        self.assertIn("site-doc-preview-btn", html_out)
+        self.assertIn(f'href="/dokument/{pub_doc.id}/ansehen/"', html_out)
+        self.assertIn('id="siteDocPreviewModal"', html_out)
+
 
 if __name__ == "__main__":
     import unittest

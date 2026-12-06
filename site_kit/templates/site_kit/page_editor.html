@@ -603,6 +603,25 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         }
 
+        const docSel = bar.querySelector("[data-doc-insert]");
+        if (docSel) {
+            docSel.addEventListener("change", function () {
+                if (!docSel.value) return;
+                const opt = docSel.options[docSel.selectedIndex];
+                const docUrl = docSel.value;
+                const docTitle = (opt && opt.dataset.docTitle) || "Dokument";
+                editor.focus();
+                const sel = window.getSelection();
+                const selectedText = sel ? sel.toString().trim() : "";
+                const label = selectedText || docTitle;
+                const safeLabel = label.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                const safeUrl = docUrl.replace(/"/g, "&quot;");
+                document.execCommand("insertHTML", false, '<a href="' + safeUrl + '" class="site-doc-link">' + safeLabel + '</a> ');
+                ta.value = editor.innerHTML;
+                docSel.value = "";
+            });
+        }
+
         const toggleBtn = bar.querySelector("[data-toggle-html]");
         if (toggleBtn) {
             toggleBtn.addEventListener("click", function () {
