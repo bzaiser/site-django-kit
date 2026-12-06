@@ -530,7 +530,7 @@
     <div class="{{ item.block.block_padding_class }}">
         {% include "site_kit/partials/_block_header.html" with placement="body" title=fq_title subtitle=item.block.subtitle body_intro=item.block.body icon="bi-question-circle" item=item %}
     {% endwith %}
-        <div class="accordion rounded-4 overflow-hidden" id="faqAcc{{ item.block.id }}">
+        <div class="accordion accordion-flush border rounded-3 overflow-hidden" id="faqAcc{{ item.block.id }}">
             {% for faq in item.faq_items %}
             <div class="accordion-item bg-transparent">
                 <h3 class="accordion-header">
