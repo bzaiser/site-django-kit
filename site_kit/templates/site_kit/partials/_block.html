@@ -534,11 +534,11 @@
             {% for faq in item.faq_items %}
             <div class="accordion-item bg-transparent">
                 <h3 class="accordion-header">
-                    <button class="accordion-button bg-transparent {% if not forloop.first %}collapsed{% endif %} fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqItem{{ faq.id }}">
+                    <button class="accordion-button bg-transparent {% if not item.faq_first_open or not forloop.first %}collapsed{% endif %} fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faqItem{{ faq.id }}" aria-expanded="{% if item.faq_first_open and forloop.first %}true{% else %}false{% endif %}">
                         {{ faq.title }}
                     </button>
                 </h3>
-                <div id="faqItem{{ faq.id }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#faqAcc{{ item.block.id }}">
+                <div id="faqItem{{ faq.id }}" class="accordion-collapse collapse {% if item.faq_first_open and forloop.first %}show{% endif %}" data-bs-parent="#faqAcc{{ item.block.id }}">
                     <div class="accordion-body small">
                         {% if faq.faq_show_subtitle %}<div class="fw-semibold text-body-secondary mb-2">{{ faq.subtitle }}</div>{% endif %}
                         {% if faq.faq_show_notes is not False %}

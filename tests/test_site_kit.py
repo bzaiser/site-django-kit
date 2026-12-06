@@ -2133,6 +2133,37 @@ class SiteKitTests(TestCase):
         self.assertIn("<strong>Parkplatz</strong>", html_det)
         self.assertNotIn("<script>alert(1)</script>", html_det)
 
+    def test_faq_sort_order_and_all_closed_accordion_state(self):
+        from list_kit.models import Collection, Entry, ListTemplate
+
+        faq_tpl = ListTemplate.objects.create(name="FAQ Sort", slug="faq-sort", content_type="faq", use_position=True)
+        faq_col = Collection.objects.create(title="FAQ Sort", slug="faq-sort-col", template=faq_tpl, owner=self.staff, is_public=True)
+        Entry.objects.create(collection=faq_col, title="Zweite Frage", position=2, visibility="public")
+        Entry.objects.create(collection=faq_col, title="Erste Frage", position=1, visibility="public")
+
+        page = PublicPage.objects.create(title="FAQ Sort Page", slug="faq-sort-page", is_published=True)
+        blk = PageBlock.objects.create(
+            page=page,
+            block_type="faq_list",
+            title="FAQ",
+            config_json={"collection_slug": faq_col.slug, "faq_sort": "position", "faq_initial_state": "all_closed"},
+            position=1,
+        )
+
+        res_closed = self.client.get(reverse("site_kit:page_detail", args=[page.slug]))
+        self.assertEqual(res_closed.status_code, 200)
+        html_closed = res_closed.content.decode("utf-8")
+        self.assertLess(html_closed.index("Erste Frage"), html_closed.index("Zweite Frage"))
+        self.assertNotIn("accordion-collapse collapse show", html_closed)
+
+        # Switch to title sort and first_open
+        blk.config_json = {"collection_slug": faq_col.slug, "faq_sort": "title", "faq_initial_state": "first_open"}
+        blk.save()
+        res_open = self.client.get(reverse("site_kit:page_detail", args=[page.slug]))
+        self.assertEqual(res_open.status_code, 200)
+        html_open = res_open.content.decode("utf-8")
+        self.assertIn("accordion-collapse collapse show", html_open)
+
 
 if __name__ == "__main__":
     import unittest

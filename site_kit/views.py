@@ -1045,15 +1045,19 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["collection_heading"] = custom_heading or (col_obj_res.title if (col_obj_res and show_col_title) else "")
 
     elif block.block_type == "faq_list" and apps.is_installed("list_kit"):
+        faq_sort = (cfg.get("faq_sort") or "position").strip()
+        if faq_sort not in ("position", "created_desc", "created_asc", "title"):
+            faq_sort = "position"
         try:
             from list_kit.services import get_published_entries
             col_slug = (cfg.get("collection_slug") or "").strip() or None
-            faq_entries = get_published_entries(content_type="faq", collection_slug=col_slug, limit=limit)
+            faq_entries = get_published_entries(content_type="faq", collection_slug=col_slug, limit=limit, sort_by=faq_sort)
             data["faq_items"] = _attach_dynamic_entry_fields(faq_entries, cfg, block_type="faq_list")
         except Exception:
             data["faq_items"] = []
         data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
         data["detail_link_label"] = (cfg.get("detail_link_label") or "").strip() or "Details ansehen"
+        data["faq_first_open"] = (cfg.get("faq_initial_state") or "first_open").strip() != "all_closed"
 
     elif block.block_type == "public_form" and apps.is_installed("list_kit"):
         try:
@@ -3300,6 +3304,12 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["detail_link_label"] = (request.POST.get("detail_link_label") or "").strip()[:80]
     if "default_url_label" in request.POST:
         cfg["default_url_label"] = (request.POST.get("default_url_label") or "").strip()[:80]
+    if "faq_sort" in request.POST:
+        fsort = (request.POST.get("faq_sort") or "position").strip()
+        cfg["faq_sort"] = fsort if fsort in ("position", "created_desc", "created_asc", "title") else "position"
+    if "faq_initial_state" in request.POST:
+        fist = (request.POST.get("faq_initial_state") or "first_open").strip()
+        cfg["faq_initial_state"] = fist if fist in ("first_open", "all_closed") else "first_open"
     if "downloads_cfg_present" in request.POST:
         cfg["doc_category"] = (request.POST.get("doc_category") or "").strip()[:20]
         cfg["doc_topic"] = (request.POST.get("doc_topic") or "").strip()[:32]

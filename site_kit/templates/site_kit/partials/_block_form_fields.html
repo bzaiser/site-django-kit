@@ -695,14 +695,30 @@
 
         {% if not b or b.block_type == 'faq_list' %}
         <div class="row g-2 g-md-3" {% if not b %}data-add-section="faq_list"{% endif %}>
-            <div class="col-12 col-md-6">
+            <div class="col-12 col-md-4">
                 <label class="form-label small mb-1">FAQ-Liste wählen (optional)</label>
                 <select name="collection_slug" class="form-select form-select-sm">
                     <option value="">Alle öffentlichen FAQ-Einträge</option>
                     {% for fc in faq_collections %}<option value="{{ fc.slug }}" {% if b and b.config_json.collection_slug == fc.slug %}selected{% endif %}>{{ fc.title }}</option>{% endfor %}
                 </select>
             </div>
-            <div class="col-12 col-md-6">
+            <div class="col-6 col-md-3">
+                <label class="form-label small mb-1">Reihenfolge</label>
+                <select name="faq_sort" class="form-select form-select-sm">
+                    <option value="position" {% if not b or b.config_json.faq_sort == 'position' or not b.config_json.faq_sort %}selected{% endif %}>Manuelle Position</option>
+                    <option value="created_desc" {% if b and b.config_json.faq_sort == 'created_desc' %}selected{% endif %}>Neueste zuerst</option>
+                    <option value="created_asc" {% if b and b.config_json.faq_sort == 'created_asc' %}selected{% endif %}>Älteste zuerst</option>
+                    <option value="title" {% if b and b.config_json.faq_sort == 'title' %}selected{% endif %}>Alphabetisch (A–Z)</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small mb-1">Startzustand</label>
+                <select name="faq_initial_state" class="form-select form-select-sm">
+                    <option value="first_open" {% if not b or b.config_json.faq_initial_state != 'all_closed' %}selected{% endif %}>Erstes Element offen</option>
+                    <option value="all_closed" {% if b and b.config_json.faq_initial_state == 'all_closed' %}selected{% endif %}>Alle geschlossen</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
                 <label class="form-label small mb-1">Max. Fragen</label>
                 <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:12 }}{% else %}12{% endif %}" class="form-control form-control-sm">
             </div>
