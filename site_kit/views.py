@@ -638,17 +638,36 @@ def _enrich_custom_display(entry, detail_vis: dict | None = None) -> list[dict]:
         return []
     out = []
     try:
+        from list_kit.services import render_safe_markdown
+    except Exception:
+        render_safe_markdown = None
+    try:
         for cf in entry.get_custom_field_display():
             if detail_vis is not None and not detail_vis.get(f"cf:{cf.get('key', '')}", True):
                 continue
             item = dict(cf)
-            if str(item.get("type") or "").strip() in ("url", "page_link"):
+            if item.get("label"):
+                item["label"] = str(item["label"]).strip().rstrip(":")
+            ftype = str(item.get("type") or "").strip()
+            if ftype in ("url", "page_link"):
                 safe_u = _sanitize_safe_url(str(item.get("value") or ""))
                 if not safe_u:
                     continue
                 item["type"] = "url"
                 item["value"] = safe_u
                 item["is_external"] = safe_u.lower().startswith(("http://", "https://", "//"))
+            elif ftype == "markdown":
+                raw_md = str(item.get("value") or "").strip()
+                if not raw_md:
+                    continue
+                item["type"] = "rich_html"
+                item["html"] = render_safe_markdown(raw_md) if render_safe_markdown else _sanitize_rich_html(raw_md)
+            elif ftype == "wysiwyg":
+                raw_html = str(item.get("value") or "").strip()
+                if not raw_html:
+                    continue
+                item["type"] = "rich_html"
+                item["html"] = _sanitize_rich_html(raw_html)
             out.append(item)
     except Exception:
         return []
@@ -867,14 +886,39 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                     elif ftype == "checkbox":
                         fields.append({
                             "key": cf_key,
-                            "label": cf.get("label") or cf["key"],
+                            "label": str(cf.get("label") or cf["key"]).strip().rstrip(":"),
                             "type": "badge",
-                            "value": cf.get("label") or str(val),
+                            "value": str(cf.get("label") or str(val)).strip().rstrip(":"),
                         })
+                    elif ftype == "markdown":
+                        raw_md = str(val or "").strip()
+                        if raw_md:
+                            try:
+                                from list_kit.services import render_safe_markdown as _rsm
+                                md_html = _rsm(raw_md)
+                            except Exception:
+                                md_html = _sanitize_rich_html(raw_md)
+                            fields.append({
+                                "key": cf_key,
+                                "label": str(cf.get("label") or cf["key"]).strip().rstrip(":"),
+                                "type": "rich_html",
+                                "value": raw_md,
+                                "html": md_html,
+                            })
+                    elif ftype == "wysiwyg":
+                        raw_html = str(val or "").strip()
+                        if raw_html:
+                            fields.append({
+                                "key": cf_key,
+                                "label": str(cf.get("label") or cf["key"]).strip().rstrip(":"),
+                                "type": "rich_html",
+                                "value": raw_html,
+                                "html": _sanitize_rich_html(raw_html),
+                            })
                     else:
                         fields.append({
                             "key": cf_key,
-                            "label": cf.get("label") or cf["key"],
+                            "label": str(cf.get("label") or cf["key"]).strip().rstrip(":"),
                             "type": ftype,
                             "value": str(val),
                         })

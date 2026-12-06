@@ -2092,6 +2092,47 @@ class SiteKitTests(TestCase):
         self.assertIn(f'href="/dokument/{pub_doc.id}/ansehen/"', html_out)
         self.assertIn('id="siteDocPreviewModal"', html_out)
 
+    def test_markdown_and_wysiwyg_custom_fields_render_html_in_blocks_and_detail(self):
+        from list_kit.models import Collection, Entry, ListTemplate
+
+        faq_tpl = ListTemplate.objects.create(
+            name="FAQ Rich CF",
+            slug="faq-rich-cf",
+            content_type="faq",
+            custom_fields_json=[
+                {"key": "kurzantwort", "label": "Kurzantwort:", "type": "markdown", "show_on_card": True},
+                {"key": "hinweis_html", "label": "Hinweis", "type": "wysiwyg", "show_on_card": True},
+            ],
+        )
+        faq_col = Collection.objects.create(title="FAQ Rich", slug="faq-rich", template=faq_tpl, owner=self.staff, is_public=True)
+        entry = Entry.objects.create(
+            collection=faq_col,
+            title="Anfahrt",
+            custom_data_json={
+                "kurzantwort": "### Kontakt\n\n**Kunstverein Aspach e.V.** Kapellenweg 5",
+                "hinweis_html": '<p>Bitte <strong>Parkplatz</strong> nutzen.</p><script>alert(1)</script>',
+            },
+            visibility="public",
+        )
+        page = PublicPage.objects.create(title="FAQ Page", slug="faq-rich-page", is_published=True)
+        PageBlock.objects.create(page=page, block_type="faq_list", title="FAQ", config_json={"collection_slug": faq_col.slug}, position=1)
+
+        res_blk = self.client.get(reverse("site_kit:page_detail", args=[page.slug]))
+        self.assertEqual(res_blk.status_code, 200)
+        html_blk = res_blk.content.decode("utf-8")
+        self.assertIn("<strong>Kunstverein Aspach e.V.</strong>", html_blk)
+        self.assertNotIn("### Kontakt", html_blk)
+        self.assertNotIn("Kurzantwort::", html_blk)
+        self.assertIn("<strong>Parkplatz</strong>", html_blk)
+        self.assertNotIn("<script>alert(1)</script>", html_blk)
+
+        res_det = self.client.get(reverse("site_kit:collection_entry_detail", args=[entry.id]))
+        self.assertEqual(res_det.status_code, 200)
+        html_det = res_det.content.decode("utf-8")
+        self.assertIn("<strong>Kunstverein Aspach e.V.</strong>", html_det)
+        self.assertIn("<strong>Parkplatz</strong>", html_det)
+        self.assertNotIn("<script>alert(1)</script>", html_det)
+
 
 if __name__ == "__main__":
     import unittest

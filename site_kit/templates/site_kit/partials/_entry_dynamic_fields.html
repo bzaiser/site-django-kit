@@ -38,6 +38,16 @@
             <a href="{{ f.value }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary rounded-pill px-3 d-inline-flex align-items-center gap-1">
                 <i class="bi bi-file-earmark-arrow-down"></i><span>{{ f.label }}</span>
             </a>
+        {% elif f.type == 'rich_html' %}
+            <div class="w-100">
+                {% if f.label %}<div class="small fw-semibold text-body mb-1">{{ f.label }}</div>{% endif %}
+                <div class="small text-body {% if compact %}site-rich-preview{% else %}site-rich-html{% endif %}">{{ f.html|safe }}</div>
+            </div>
+        {% elif f.type == 'textarea' %}
+            <div class="w-100 small text-muted">
+                {% if f.label %}<strong class="text-body">{{ f.label }}:</strong> {% endif %}
+                {% if compact %}{{ f.value|truncatechars:140 }}{% else %}{{ f.value|linebreaksbr }}{% endif %}
+            </div>
         {% else %}
             <span class="small text-muted"><strong class="text-body">{{ f.label }}:</strong> {{ f.value|truncatechars:120 }}</span>
         {% endif %}

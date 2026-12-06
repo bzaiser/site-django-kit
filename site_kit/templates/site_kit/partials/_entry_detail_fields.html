@@ -6,10 +6,15 @@
 {% if custom_display %}
 <div class="row g-2 mb-3">
     {% for cf in custom_display %}
-    {% if cf.value %}
-    <div class="col-12 col-sm-6">
+    {% if cf.value or cf.html %}
+    <div class="{% if cf.type == 'rich_html' or cf.type == 'textarea' %}col-12{% else %}col-12 col-sm-6{% endif %}">
         <div class="border rounded-3 px-3 py-2 bg-body-tertiary small h-100">
-            <div class="text-muted">{{ cf.label }}</div>
+            <div class="text-muted{% if cf.type == 'rich_html' %} mb-1{% endif %}">{{ cf.label }}</div>
+            {% if cf.type == 'rich_html' %}
+            <div class="site-rich-html text-body">{{ cf.html|safe }}</div>
+            {% elif cf.type == 'textarea' %}
+            <div class="text-body">{{ cf.value|linebreaksbr }}</div>
+            {% else %}
             <div class="fw-semibold">
                 {% if cf.type == 'url' %}
                 <a href="{{ cf.value }}" {% if cf.is_external %}target="_blank" rel="noopener noreferrer"{% endif %} class="d-inline-flex align-items-center gap-1">
@@ -21,6 +26,7 @@
                 {{ cf.value }}
                 {% endif %}
             </div>
+            {% endif %}
         </div>
     </div>
     {% endif %}
