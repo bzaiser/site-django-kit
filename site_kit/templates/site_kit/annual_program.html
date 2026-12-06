@@ -32,18 +32,37 @@
     </div>
     {% endif %}
 
+    {% if program_status == 'draft' %}
+    <div class="alert alert-warning d-flex align-items-center gap-2 py-2 small mb-3 d-print-none" role="status">
+        <i class="bi bi-eye-slash-fill"></i>
+        <span><strong>Interne Vorschau:</strong> Dieses Programm ist noch im Entwurf und für Besucher nicht sichtbar.</span>
+    </div>
+    {% elif program_status == 'preview' %}
+    <div class="alert alert-info d-flex align-items-center gap-2 py-2 small mb-3 d-print-none" role="status">
+        <i class="bi bi-calendar2-week"></i>
+        <span><strong>Programmvorschau:</strong> Einzelne Kurstermine befinden sich noch in Planung.</span>
+    </div>
+    {% endif %}
+
     <div class="d-flex flex-wrap align-items-center gap-2 mb-4 d-print-none">
         {% for y in program_years %}
-        <a href="?jahr={{ y }}{% if active_category %}&kategorie={{ active_category }}{% endif %}{% if active_instructor %}&dozent={{ active_instructor }}{% endif %}"
+        <a href="?jahr={{ y }}{% if active_category %}&kategorie={{ active_category }}{% endif %}{% if active_instructor %}&dozent={{ active_instructor }}{% endif %}{% if include_unscheduled %}&planung=1{% endif %}"
            class="btn btn-sm rounded-pill {% if active_year == y %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ y }}</a>
         {% endfor %}
         {% if program_categories %}
         <span class="text-muted mx-1">|</span>
-        <a href="?jahr={{ active_year }}{% if active_instructor %}&dozent={{ active_instructor }}{% endif %}" class="btn btn-sm rounded-pill {% if not active_category %}btn-primary{% else %}btn-outline-secondary{% endif %}">Alle Kategorien</a>
+        <a href="?jahr={{ active_year }}{% if active_instructor %}&dozent={{ active_instructor }}{% endif %}{% if include_unscheduled %}&planung=1{% endif %}" class="btn btn-sm rounded-pill {% if not active_category %}btn-primary{% else %}btn-outline-secondary{% endif %}">Alle Kategorien</a>
         {% for c in program_categories %}
-        <a href="?jahr={{ active_year }}&kategorie={{ c.id }}{% if active_instructor %}&dozent={{ active_instructor }}{% endif %}"
+        <a href="?jahr={{ active_year }}&kategorie={{ c.id }}{% if active_instructor %}&dozent={{ active_instructor }}{% endif %}{% if include_unscheduled %}&planung=1{% endif %}"
            class="btn btn-sm rounded-pill {% if active_category == c.id|stringformat:'s' %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ c.name }}</a>
         {% endfor %}
+        {% endif %}
+        {% if unscheduled_count %}
+        <span class="text-muted mx-1">|</span>
+        <a href="?jahr={{ active_year }}{% if active_category %}&kategorie={{ active_category }}{% endif %}{% if active_instructor %}&dozent={{ active_instructor }}{% endif %}&planung={% if include_unscheduled %}0{% else %}1{% endif %}"
+           class="btn btn-sm rounded-pill {% if include_unscheduled %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+            <i class="bi bi-hourglass-split me-1"></i>In Planung ({{ unscheduled_count }})
+        </a>
         {% endif %}
     </div>
 

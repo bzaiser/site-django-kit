@@ -1233,11 +1233,16 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         yr = ((request.GET.get("jahr") or "").strip() if request else "") or str(cfg.get("program_year") or "").strip()
         cid = ((request.GET.get("kategorie") or "").strip() if request else "") or str(cfg.get("calendar_category") or "").strip()
         iref = (request.GET.get("dozent") or "").strip() if request else None
+        raw_plan = (request.GET.get("planung") or "").strip() if request else ""
+        inc_unsched = True if raw_plan == "1" else (False if raw_plan == "0" else None)
+        allow_draft = bool(request and getattr(request, "user", None) and request.user.is_authenticated and _has_site_editor_access(request.user))
         prog = _build_program_data(
             year=yr or None,
             cat_id=cid or None,
             instructor_ref=iref or None,
             program_slug=p_slug,
+            include_unscheduled=inc_unsched,
+            allow_draft=allow_draft,
         )
         items_list = prog["items"]
         try:
@@ -1254,6 +1259,9 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["program_title"] = prog["program_title"]
         data["program_obj"] = prog.get("program_obj")
         data["program_description"] = prog.get("program_description", "")
+        data["program_status"] = prog.get("program_status", "published")
+        data["unscheduled_count"] = prog.get("unscheduled_count", 0)
+        data["include_unscheduled"] = prog.get("include_unscheduled", False)
         data["program_slug"] = (p_slug if p_slug != "__all__" else "") or ""
         data["program_layout"] = pl if pl in ("cards", "compact", "carousel") else "cards"
         data["program_has_more"] = has_more or (lim > 0)
@@ -2153,13 +2161,23 @@ def person_detail_view(request, pk):
     return render(request, "site_kit/person_detail.html", ctx)
 
 
-def _build_program_data(year=None, cat_id=None, instructor_ref=None, program_slug=None) -> dict:
+def _build_program_data(
+    year=None,
+    cat_id=None,
+    instructor_ref=None,
+    program_slug=None,
+    include_unscheduled=None,
+    allow_draft=False,
+) -> dict:
     items = []
     categories = []
     instructors = []
     years = []
     program_title = "Jahresprogramm"
     program_obj = None
+    unscheduled_count = 0
+    effective_include_unscheduled = False
+    prog_status = "published"
     now = timezone.now()
     sel_year = int(year) if year and str(year).isdigit() else None
 
@@ -2173,6 +2191,9 @@ def _build_program_data(year=None, cat_id=None, instructor_ref=None, program_slu
             "program_title": program_title,
             "program_obj": None,
             "program_description": "",
+            "program_status": prog_status,
+            "unscheduled_count": 0,
+            "include_unscheduled": False,
         }
 
     try:
@@ -2183,7 +2204,10 @@ def _build_program_data(year=None, cat_id=None, instructor_ref=None, program_slu
         if program_slug == "__all__":
             program_obj = None
         elif program_slug:
-            program_obj = Program.objects.filter(slug=program_slug, is_public=True).first()
+            prog_qs = Program.objects.filter(slug=program_slug)
+            if not allow_draft:
+                prog_qs = prog_qs.filter(is_public=True)
+            program_obj = prog_qs.first()
             if not program_obj:
                 return {
                     "items": [],
@@ -2194,9 +2218,13 @@ def _build_program_data(year=None, cat_id=None, instructor_ref=None, program_slu
                     "program_title": program_title,
                     "program_obj": None,
                     "program_description": "",
+                    "program_status": prog_status,
+                    "unscheduled_count": 0,
+                    "include_unscheduled": False,
                     "not_found": True,
                 }
             program_title = program_obj.title
+            prog_status = getattr(program_obj, "status", "published") or ("published" if program_obj.is_public else "draft")
         else:
             program_obj = (
                 Program.objects.filter(slug="jahresprogramm", is_public=True).first()
@@ -2204,6 +2232,7 @@ def _build_program_data(year=None, cat_id=None, instructor_ref=None, program_slu
             )
             if program_obj:
                 program_title = program_obj.title
+                prog_status = getattr(program_obj, "status", "published") or ("published" if program_obj.is_public else "draft")
 
         categories = list(CalendarCategory.objects.filter(is_public_default=True).order_by("name").values("id", "name"))
         if not categories:
@@ -2227,11 +2256,6 @@ def _build_program_data(year=None, cat_id=None, instructor_ref=None, program_slu
                 if ev_id:
                     reg_counts[str(ev_id)] = reg_counts.get(str(ev_id), 0) + 1
 
-        ev_years = set(CalendarEvent.objects.filter(is_public=True).dates("start_at", "year"))
-        years = sorted({d.year for d in ev_years} | {now.year}, reverse=True)
-        if not sel_year:
-            sel_year = now.year
-
         base_qs = OfferingTemplate.objects.filter(show_in_program=True, is_active=True)
         if program_slug == "__all__":
             from django.db.models import Q as _Q
@@ -2244,6 +2268,16 @@ def _build_program_data(year=None, cat_id=None, instructor_ref=None, program_slu
                 base_qs = base_qs.filter(program=program_obj)
         else:
             base_qs = base_qs.filter(program__isnull=True)
+
+        ev_years = set(CalendarEvent.objects.filter(is_public=True, offering__in=base_qs).dates("start_at", "year"))
+        years = sorted({d.year for d in ev_years} | {now.year}, reverse=True)
+        if not sel_year:
+            sel_year = now.year
+
+        if include_unscheduled is not None:
+            effective_include_unscheduled = bool(include_unscheduled)
+        else:
+            effective_include_unscheduled = prog_status in ("draft", "preview")
 
         qs = base_qs.select_related("category").order_by("position", "title", "id")
         if cat_id and str(cat_id).isdigit():
@@ -2273,6 +2307,11 @@ def _build_program_data(year=None, cat_id=None, instructor_ref=None, program_slu
                     "is_full": is_full,
                     "can_register": bool(ev.allow_registration and not is_past and not is_full),
                 })
+
+            if not ev_rows:
+                unscheduled_count += 1
+                if not effective_include_unscheduled:
+                    continue
 
             inst_person = people_map.get(tpl.instructor_ref)
             resp_person = people_map.get(tpl.responsible_ref)
@@ -2304,6 +2343,9 @@ def _build_program_data(year=None, cat_id=None, instructor_ref=None, program_slu
         "program_title": program_title,
         "program_obj": program_obj,
         "program_description": program_obj.description if program_obj else "",
+        "program_status": prog_status,
+        "unscheduled_count": unscheduled_count,
+        "include_unscheduled": effective_include_unscheduled,
     }
 
 
@@ -2443,12 +2485,16 @@ def program_standard_view(request):
 
 
 def annual_program_view(request, program_slug=None, force_standard=False):
+    can_preview_draft = bool(request.user.is_authenticated and _has_site_editor_access(request.user))
     if not force_standard:
         if program_slug:
             if not apps.is_installed("cal_kit"):
                 raise Http404()
             from cal_kit.models import Program
-            if not Program.objects.filter(slug=program_slug, is_public=True).exists():
+            p_qs = Program.objects.filter(slug=program_slug)
+            if not can_preview_draft:
+                p_qs = p_qs.filter(is_public=True)
+            if not p_qs.exists():
                 raise Http404()
             sys_page = _ensure_system_page(f"programm-{program_slug}")
         else:
@@ -2470,11 +2516,15 @@ def annual_program_view(request, program_slug=None, force_standard=False):
     year = (request.GET.get("jahr") or "").strip()
     cat_id = (request.GET.get("kategorie") or "").strip()
     inst_ref = (request.GET.get("dozent") or "").strip()
+    raw_plan = (request.GET.get("planung") or "").strip()
+    inc_unsched = True if raw_plan == "1" else (False if raw_plan == "0" else None)
     prog = _build_program_data(
         year=year or None,
         cat_id=cat_id or None,
         instructor_ref=inst_ref or None,
         program_slug=program_slug,
+        include_unscheduled=inc_unsched,
+        allow_draft=can_preview_draft,
     )
     if prog.get("not_found"):
         raise Http404()
@@ -2493,6 +2543,9 @@ def annual_program_view(request, program_slug=None, force_standard=False):
         "program_title": prog["program_title"],
         "program_obj": prog.get("program_obj"),
         "program_description": prog.get("program_description", ""),
+        "program_status": prog.get("program_status", "published"),
+        "unscheduled_count": prog.get("unscheduled_count", 0),
+        "include_unscheduled": prog.get("include_unscheduled", False),
         "program_slug": program_slug or "",
     })
     return render(request, "site_kit/annual_program.html", ctx)
@@ -3511,8 +3564,11 @@ def manage_view(request):
             from cal_kit.models import Program
             programs = list(Program.objects.all())
             program_card_mode_choices = Program.CARD_MODE_CHOICES
+            program_status_choices = getattr(Program, "STATUS_CHOICES", [])
         except Exception:
-            pass
+            program_status_choices = []
+    else:
+        program_status_choices = []
     return render(
         request,
         "site_kit/manage.html",
@@ -3521,6 +3577,7 @@ def manage_view(request):
             "pages": pages,
             "programs": programs,
             "program_card_mode_choices": program_card_mode_choices,
+            "program_status_choices": program_status_choices,
             "can_edit_site_config": can_edit_config,
             "container_width_choices": SiteConfig.CONTAINER_WIDTH_CHOICES,
             "page_margin_choices": SiteConfig.PAGE_MARGIN_CHOICES,
@@ -3550,12 +3607,21 @@ def program_manage_view(request):
                     pos = int(request.POST.get("position") or 0)
                 except (TypeError, ValueError):
                     pos = 0
+                raw_st = (request.POST.get("status") or "").strip()
+                valid_statuses = dict(getattr(Program, "STATUS_CHOICES", []))
+                if raw_st in valid_statuses:
+                    prog_status = raw_st
+                    is_pub = raw_st != "draft"
+                else:
+                    is_pub = request.POST.get("is_public") == "on"
+                    prog_status = "published" if is_pub else "draft"
                 p = Program.objects.create(
                     title=title,
                     description=(request.POST.get("description") or "").strip(),
                     card_mode=(request.POST.get("card_mode") or "equal_max").strip(),
+                    status=prog_status,
                     show_in_nav=request.POST.get("show_in_nav") == "on",
-                    is_public=request.POST.get("is_public") == "on",
+                    is_public=is_pub,
                     is_featured=request.POST.get("is_featured") == "on",
                     position=pos,
                 )
@@ -3585,7 +3651,17 @@ def program_manage_view(request):
             except (TypeError, ValueError):
                 pass
             prog.show_in_nav = request.POST.get("show_in_nav") == "on"
-            prog.is_public = request.POST.get("is_public") == "on"
+            raw_st = (request.POST.get("status") or "").strip()
+            valid_statuses = dict(getattr(Program, "STATUS_CHOICES", []))
+            if raw_st in valid_statuses:
+                prog.status = raw_st
+                prog.is_public = raw_st != "draft"
+            else:
+                prog.is_public = request.POST.get("is_public") == "on"
+                if not prog.is_public:
+                    prog.status = "draft"
+                elif getattr(prog, "status", "published") == "draft":
+                    prog.status = "published"
             prog.is_featured = request.POST.get("is_featured") == "on"
             prog.save()
             old_page = PublicPage.objects.filter(slug=f"programm-{old_slug}").first()
