@@ -662,9 +662,9 @@
         <div class="row g-2 g-md-3" {% if not b %}data-add-section="artwork_gallery"{% endif %}>
             <input type="hidden" name="artwork_options_present" value="1">
             <div class="col-12 col-md-4">
-                <label class="form-label small mb-1">Künstler / Person (optional)</label>
+                <label class="form-label small mb-1">Person / Urheber (optional)</label>
                 <select name="linked_person_id" class="form-select form-select-sm">
-                    <option value="">Alle öffentlichen Künstler</option>
+                    <option value="">Alle öffentlichen Mitglieder</option>
                     {% for pp in public_persons %}<option value="{{ pp.id }}" {% if b and b.config_json.linked_person_id == pp.id|stringformat:'s' %}selected{% endif %}>{{ pp.full_name }}</option>{% endfor %}
                 </select>
             </div>

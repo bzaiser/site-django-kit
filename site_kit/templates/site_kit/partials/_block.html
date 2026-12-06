@@ -927,7 +927,7 @@
 
 {% elif item.block.block_type == 'artwork_gallery' %}
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
-    {% with aw_title=item.block.title|default:"Mitglieder-Werke & Künstler-Galerie" %}
+    {% with aw_title=item.block.title|default:"Mitglieder-Galerie" %}
     {% include "site_kit/partials/_block_header.html" with placement="top" title=aw_title subtitle=item.block.subtitle icon="bi-palette" item=item %}
     <div class="{{ item.block.block_padding_class }}">
         {% include "site_kit/partials/_block_header.html" with placement="body" title=aw_title subtitle=item.block.subtitle body_intro=item.block.body icon="bi-palette" item=item %}

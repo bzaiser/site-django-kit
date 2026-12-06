@@ -454,11 +454,11 @@ body {
                 <div>
                     <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-pencil-square me-1"></i>4. Deckblatt &amp; Vorwort</div>
                     <select id="pbCoverStyle" class="form-select form-select-sm mb-2">
-                        <option value="gallery" {% if print_cfg.cover_style == 'gallery' %}selected{% endif %}>Galerie-Deckblatt (Weiß + Titel-Kunstwerk)</option>
+                        <option value="gallery" {% if print_cfg.cover_style == 'gallery' %}selected{% endif %}>Galerie-Deckblatt (Weiß + Titelbild)</option>
                         <option value="hero_band" {% if print_cfg.cover_style == 'hero_band' %}selected{% endif %}>Farbiges Kopfbalken-Deckblatt</option>
                     </select>
                     <input type="url" id="pbCoverImg" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_image_url }}" placeholder="Titelbild-URL (z. B. /media/…)">
-                    <input type="text" id="pbCoverMotto" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_motto }}" placeholder="Motto (z. B. Jeder Mensch ist schöpferisch)">
+                    <input type="text" id="pbCoverMotto" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_motto }}" placeholder="Motto (optional, z. B. Leitspruch oder Jahresmotto)">
                     <input type="text" id="pbCoverSub" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_subtitle }}" placeholder="Untertitel (z. B. Kurse, Workshops &amp; Ausstellungen)">
                     <input type="text" id="pbForewordTitle" class="form-control form-control-sm mb-2" value="{{ print_cfg.foreword_title }}" placeholder="Vorwort-Überschrift">
                     <textarea id="pbForewordText" rows="2" class="form-control form-control-sm" placeholder="Optionales Grußwort für das Deckblatt…">{{ print_cfg.foreword_text }}</textarea>
