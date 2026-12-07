@@ -365,6 +365,82 @@ def _get_feeds_config(cfg: SiteConfig) -> dict:
     return out
 
 
+def _resolve_context_intern_target(request, cfg: SiteConfig, page: PublicPage | None = None) -> tuple[str, str]:
+    default_url = (getattr(cfg, "member_app_url", "") or "/app/").strip() or "/app/"
+    default_label = "Interner Bereich"
+    user = getattr(request, "user", None)
+    if not user or not user.is_authenticated:
+        return default_url, default_label
+
+    is_editor = bool(getattr(user, "is_staff", False) or getattr(user, "is_superuser", False) or _has_site_editor_access(user))
+    rm = getattr(request, "resolver_match", None)
+    url_name = getattr(rm, "url_name", "") if rm else ""
+    kwargs = getattr(rm, "kwargs", {}) if rm else {}
+
+    try:
+        # 1. Startseite & Inhaltsseiten
+        if url_name in ("home", "page_detail") and page and getattr(page, "id", None) and is_editor:
+            return reverse("site_kit:page_edit", args=[page.id]), f"Intern: Seite „{page.title}“ bearbeiten"
+
+        # 2. News-Detail -> direkt in den Beitrags-Editor
+        if url_name == "news_detail" and is_editor and apps.is_installed("list_kit"):
+            slug = kwargs.get("slug") or ""
+            from list_kit.models import Entry
+            entry = Entry.objects.filter(slug=slug).first() or (Entry.objects.filter(pk=int(slug)).first() if str(slug).isdigit() else None)
+            if entry:
+                return reverse("list_kit:entry_editor_edit", args=[entry.collection_id, entry.id]), "Intern: Beitrag bearbeiten"
+
+        # 3. News-Liste / Archiv -> Redaktions-Cockpit
+        if url_name in ("news_list", "news_archive") and is_editor:
+            return reverse("site_kit:cockpit"), "Intern: Redaktions-Cockpit"
+
+        # 4. Termin-Detail -> direkt in den Termin-Editor
+        if url_name == "event_detail" and is_editor and apps.is_installed("cal_kit"):
+            ev_pk = kwargs.get("pk")
+            if ev_pk:
+                return reverse("cal_kit:event_editor_edit", args=[ev_pk]), "Intern: Termin bearbeiten"
+
+        # 5. Termin-Liste -> Kalender
+        if url_name == "events_list" and is_editor and apps.is_installed("cal_kit"):
+            return reverse("cal_kit:calendar"), "Intern: Kalender öffnen"
+
+        # 6. Konkretes Programm -> Kursvorlagen dieses Programms
+        if url_name in ("program_detail", "program_detail_terms") and is_editor and apps.is_installed("cal_kit"):
+            pslug = kwargs.get("program_slug") or ""
+            from cal_kit.models import Program
+            prog = Program.objects.filter(slug=pslug).first()
+            if prog:
+                return f"{reverse('cal_kit:offering_list')}?program={prog.id}", f"Intern: Kursvorlagen ({prog.title})"
+            return reverse("cal_kit:offering_list"), "Intern: Kursvorlagen"
+
+        # 7. Programm-Hub -> Programme verwalten
+        if url_name in ("annual_program", "program_standard", "program_terms") and is_editor and apps.is_installed("cal_kit"):
+            return reverse("cal_kit:program_list"), "Intern: Programme verwalten"
+
+        # 8. Newsletter-Detail -> Newsletter-Editor
+        if url_name == "newsletter_detail" and is_editor:
+            from .models import NewsletterIssue
+            iss = NewsletterIssue.objects.filter(slug=kwargs.get("slug") or "").first()
+            if iss:
+                return reverse("site_kit:newsletter_editor", args=[iss.id]), "Intern: Newsletter bearbeiten"
+
+        # 9. Newsletter-Archiv -> Newsletter-Verwaltung
+        if url_name == "newsletter_archive" and is_editor:
+            return reverse("site_kit:newsletter_manage"), "Intern: Newsletter verwalten"
+
+        # 10. Dozenten / Personen -> Personen-Verwaltung
+        if url_name in ("lecturers_list", "person_detail") and is_editor and apps.is_installed("domain_kit"):
+            return reverse("domain_kit:persons"), "Intern: Personen verwalten"
+
+        # 11. Impressum / Datenschutz -> Einstellungen & Rechtliches
+        if url_name in ("imprint", "privacy") and is_editor:
+            return f"{reverse('site_kit:manage')}?tab=settings", "Intern: Rechtliches & Einstellungen"
+    except Exception:
+        pass
+
+    return default_url, default_label
+
+
 def _public_base_context(request, page: PublicPage | None = None) -> dict:
     request._ds_is_public_website = True
     cfg = SiteConfig.get_solo()
@@ -410,9 +486,12 @@ def _public_base_context(request, page: PublicPage | None = None) -> dict:
         else:
             web_items.append(w)
 
+    context_intern_url, context_intern_label = _resolve_context_intern_target(request, cfg, page=page)
     ctx = {
         "site_cfg": cfg,
         "feeds_cfg": _get_feeds_config(cfg),
+        "context_intern_url": context_intern_url,
+        "context_intern_label": context_intern_label,
         "public_nav_pages": nav_pages,
         "show_default_news_nav": "news" not in nav_keys,
         "show_default_events_nav": "termine" not in nav_keys,

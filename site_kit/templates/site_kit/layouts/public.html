@@ -308,7 +308,7 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
                 </a>
                 {% endif %}
                 {% if request.user.is_authenticated %}
-                    {% with wustyle=public_web_menu_style.user_style|default:'split' intern_url=site_cfg.member_app_url|default:'/app/' %}
+                    {% with wustyle=public_web_menu_style.user_style|default:'split' intern_url=site_cfg.member_app_url|default:'/app/' smart_intern_url=context_intern_url|default:site_cfg.member_app_url|default:'/app/' %}
                     {% if wustyle == 'avatar' %}
                     <div class="dropdown">
                         <button type="button"
@@ -324,10 +324,13 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
                             </li>
                             <li><hr class="dropdown-divider my-1"></li>
                             <li class="px-2 py-1">
-                                <a href="{{ intern_url }}" class="btn btn-sm btn-primary rounded-pill w-100 fw-semibold">
+                                <a href="{{ smart_intern_url }}" class="btn btn-sm btn-primary rounded-pill w-100 fw-semibold" title="{{ context_intern_label|default:'Interner Bereich' }}">
                                     <i class="bi {% if can_access_internal %}bi-speedometer2{% else %}bi-grid{% endif %} me-1"></i>{% if can_access_internal %}{% trans "Interner Bereich" %}{% else %}{% trans "Mitgliederbereich" %}{% endif %}
                                 </a>
                             </li>
+                            {% if smart_intern_url != intern_url %}
+                            <li><a class="dropdown-item small" href="{{ intern_url }}"><i class="bi bi-house-door me-2"></i>{% trans "Zur Übersicht (/app/)" %}</a></li>
+                            {% endif %}
                             <li><a class="dropdown-item small" href="/accounts/profile/"><i class="bi bi-person-circle me-2"></i>{% trans "Mein Profil" %}</a></li>
                             <li><a class="dropdown-item small" href="/accounts/profile/?tab=privacy"><i class="bi bi-shield-lock me-2"></i>{% trans "Datenschutz & Einwilligungen" %}</a></li>
                             {% if can_access_internal %}
@@ -345,8 +348,8 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
                         </ul>
                     </div>
                     {% else %}
-                    <div class="btn-group ds-user-split ds-user-split-primary" title="{{ request.user.get_full_name|default:request.user.username }}">
-                        <a href="{{ intern_url }}" class="ds-user-split-main">
+                    <div class="btn-group ds-user-split ds-user-split-primary" title="{{ context_intern_label|default:request.user.username }}">
+                        <a href="{{ smart_intern_url }}" class="ds-user-split-main" title="{{ context_intern_label|default:'Interner Bereich' }}">
                             {% if request.user.auth_kit_profile.avatar %}<img src="{{ request.user.auth_kit_profile.avatar.url }}" alt="{{ request.user.username }}" class="rounded-circle object-fit-cover border border-white border-opacity-50" style="width: 24px; height: 24px;">{% else %}<span class="ds-user-split-avatar">{{ request.user.auth_kit_profile.initials|default:request.user.username|slice:":2"|upper }}</span>{% endif %}
                             <span>{% if can_access_internal %}{% trans "Intern" %}{% else %}{% trans "Mitgliederbereich" %}{% endif %}</span>
                         </a>
@@ -360,10 +363,13 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
                             </li>
                             <li><hr class="dropdown-divider my-1"></li>
                             <li class="px-2 py-1">
-                                <a href="{{ intern_url }}" class="btn btn-sm btn-primary rounded-pill w-100 fw-semibold">
+                                <a href="{{ smart_intern_url }}" class="btn btn-sm btn-primary rounded-pill w-100 fw-semibold" title="{{ context_intern_label|default:'Interner Bereich' }}">
                                     <i class="bi {% if can_access_internal %}bi-speedometer2{% else %}bi-grid{% endif %} me-1"></i>{% if can_access_internal %}{% trans "Interner Bereich" %}{% else %}{% trans "Mitgliederbereich" %}{% endif %}
                                 </a>
                             </li>
+                            {% if smart_intern_url != intern_url %}
+                            <li><a class="dropdown-item small" href="{{ intern_url }}"><i class="bi bi-house-door me-2"></i>{% trans "Zur Übersicht (/app/)" %}</a></li>
+                            {% endif %}
                             <li><a class="dropdown-item small" href="/accounts/profile/"><i class="bi bi-person-circle me-2"></i>{% trans "Mein Profil" %}</a></li>
                             <li><a class="dropdown-item small" href="/accounts/profile/?tab=privacy"><i class="bi bi-shield-lock me-2"></i>{% trans "Datenschutz & Einwilligungen" %}</a></li>
                             {% if can_access_internal %}
