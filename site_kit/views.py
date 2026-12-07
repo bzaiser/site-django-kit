@@ -2653,11 +2653,16 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
     year = (request.GET.get("jahr") or "").strip()
     cat_id = (request.GET.get("kategorie") or "").strip()
     inst_ref = (request.GET.get("dozent") or "").strip()
+    raw_plan = (request.GET.get("planung") or "").strip()
+    inc_unsched = True if raw_plan == "1" else (False if raw_plan == "0" else None)
+    allow_draft = bool(studio_mode or (request.user.is_authenticated and _has_site_editor_access(request.user)))
     prog = _build_program_data(
         year=year or None,
         cat_id=cat_id or None,
         instructor_ref=inst_ref or None,
         program_slug=program_slug,
+        include_unscheduled=inc_unsched,
+        allow_draft=allow_draft,
     )
     if prog.get("not_found"):
         raise Http404()
@@ -2701,7 +2706,8 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
     if apps.is_installed("cal_kit"):
         try:
             from cal_kit.models import Program
-            available_programs = list(Program.objects.filter(is_public=True).order_by("sort_order", "title"))
+            p_qs = Program.objects.exclude(status="archived") if allow_draft else Program.objects.filter(is_public=True)
+            available_programs = list(p_qs.order_by("position", "title"))
         except Exception:
             pass
 
