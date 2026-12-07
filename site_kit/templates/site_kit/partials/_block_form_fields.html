@@ -565,6 +565,15 @@
                 <label class="form-label small mb-1">Anzahl Termine</label>
                 <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:6 }}{% else %}6{% endif %}" list="calEventLimitPresets" class="form-control form-control-sm">
             </div>
+            <div class="col-12 d-flex flex-wrap gap-3 small pt-1">
+                <input type="hidden" name="events_block_options_present" value="1">
+                <label class="form-check-label">
+                    <input type="checkbox" name="show_highlights" class="form-check-input me-1" {% if not b or b.config_json.show_highlights is None or b.config_json.show_highlights %}checked{% endif %}>★ Highlights hervorheben &amp; oben anzeigen
+                </label>
+                <label class="form-check-label">
+                    <input type="checkbox" name="show_category_badge" class="form-check-input me-1" {% if not b or b.config_json.show_category_badge is None or b.config_json.show_category_badge %}checked{% endif %}>Kategorie-Icon &amp; -Farbe anzeigen
+                </label>
+            </div>
         </div>
         {% endif %}
 

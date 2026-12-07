@@ -1203,15 +1203,25 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             data["site_cfg"] = SiteConfig.get_solo()
             data.update(ev_data)
         else:
+            show_highlights = bool(cfg.get("show_highlights", True))
+            show_category_badge = bool(cfg.get("show_category_badge", True))
+            data["show_highlights"] = show_highlights
+            data["show_category_badge"] = show_category_badge
             try:
                 from cal_kit.models import CalendarEvent
                 now = timezone.now()
-                qs = CalendarEvent.objects.filter(is_public=True, end_at__gte=now)
+                qs = CalendarEvent.objects.select_related("category").filter(is_public=True, end_at__gte=now)
                 cal_cat = (cfg.get("calendar_category") or "").strip()
                 if cal_cat.isdigit():
                     qs = qs.filter(category_id=int(cal_cat))
                     data["calendar_category_id"] = cal_cat
-                data["events"] = list(qs.order_by("start_at")[: max(1, min(100, limit))])
+                order_fields = ("-is_featured", "start_at") if show_highlights else ("start_at",)
+                ev_list = list(qs.order_by(*order_fields)[: max(1, min(100, limit))])
+                for ev in ev_list:
+                    cs = (ev.category.color_state if ev.category_id and ev.category else None) or ev.color_state or 1
+                    ev.resolved_color_css = f"var(--state-{cs}-color, var(--app-primary, #0d6efd))"
+                    ev.resolved_icon = (ev.icon or (ev.category.icon if ev.category_id and ev.category else "") or "").strip()
+                data["events"] = ev_list
             except Exception:
                 data["events"] = []
 
@@ -3542,6 +3552,9 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
             cfg["limit"] = 0
         elif raw_lim.isdigit():
             cfg["limit"] = max(1, min(100, int(raw_lim)))
+    if "events_block_options_present" in request.POST:
+        cfg["show_highlights"] = request.POST.get("show_highlights") == "on"
+        cfg["show_category_badge"] = request.POST.get("show_category_badge") == "on"
     if "program_slug" in request.POST or "program_layout_present" in request.POST:
         cfg["program_slug"] = (request.POST.get("program_slug") or "").strip()[:80]
         cfg["program_year"] = (request.POST.get("program_year") or "").strip()[:10]
