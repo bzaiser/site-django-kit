@@ -1218,9 +1218,13 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 order_fields = ("-is_featured", "start_at") if show_highlights else ("start_at",)
                 ev_list = list(qs.order_by(*order_fields)[: max(1, min(100, limit))])
                 for ev in ev_list:
-                    cs = (ev.category.color_state if ev.category_id and ev.category else None) or ev.color_state or 1
-                    ev.resolved_color_css = f"var(--state-{cs}-color, var(--app-primary, #0d6efd))"
-                    ev.resolved_icon = (ev.icon or (ev.category.icon if ev.category_id and ev.category else "") or "").strip()
+                    cs = ev.color_state or (ev.category.color_state if ev.category_id and ev.category else 1)
+                    ev.resolved_color_css = f"var(--theme-state-{cs}, var(--app-primary, #0d6efd))"
+                    raw_ev_icon = (ev.icon or "").strip()
+                    if raw_ev_icon == "none":
+                        ev.resolved_icon = ""
+                    else:
+                        ev.resolved_icon = raw_ev_icon or ((ev.category.icon if ev.category_id and ev.category else "") or "").strip()
                 data["events"] = ev_list
             except Exception:
                 data["events"] = []
