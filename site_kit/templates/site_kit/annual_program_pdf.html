@@ -144,21 +144,35 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
 {% for item in grp.items %}
 {% with o=item.offering %}
 <div class="card-wrap">
+    {% if print_cfg.show_images and o.resolved_image_url and print_cfg.image_position == 'top' %}
+    <div style="margin-bottom: 8px;">
+        <img src="{{ o.resolved_image_url }}" style="width: 100%; max-height: 150px; border: 1px solid #e2e8f0;" alt="">
+    </div>
+    {% endif %}
     <table class="card-head">
         <tr>
             {% if print_cfg.show_images and o.resolved_image_url %}
-            <td style="width: 126px; padding-right: 12px;">
-                <img src="{{ o.resolved_image_url }}" style="width: 118px; height: auto; border: 1px solid #e2e8f0;" alt="">
-            </td>
+                {% if print_cfg.image_position == 'left' or not print_cfg.image_position or print_cfg.image_position == 'alternate' and not forloop.counter|divisibleby:2 %}
+                <td style="width: 126px; padding-right: 12px;">
+                    <img src="{{ o.resolved_image_url }}" style="width: 118px; height: auto; border: 1px solid #e2e8f0;" alt="">
+                </td>
+                {% endif %}
             {% endif %}
             <td>
                 {% if o.category %}<div class="cat-pill">{{ o.category.name }}</div>{% endif %}
                 <h2 class="title">{{ o.title }}</h2>
                 {% if print_cfg.show_instructor and o.instructor_name %}<div class="sub">Leitung: {{ o.instructor_name }}</div>{% endif %}
-                {% if print_cfg.show_description != 'off' and it.description_text %}
-                <div class="desc">{% if print_cfg.show_description == 'short' %}{{ it.description_text|truncatechars:180 }}{% else %}{{ it.description_text|truncatechars:460|linebreaksbr }}{% endif %}</div>
+                {% if print_cfg.show_description != 'off' and item.description_text %}
+                <div class="desc">{% if print_cfg.show_description == 'short' %}{{ item.description_text|truncatechars:180 }}{% else %}{{ item.description_text|truncatechars:460|linebreaksbr }}{% endif %}</div>
                 {% endif %}
             </td>
+            {% if print_cfg.show_images and o.resolved_image_url %}
+                {% if print_cfg.image_position == 'right' or print_cfg.image_position == 'alternate' and forloop.counter|divisibleby:2 %}
+                <td style="width: 126px; padding-left: 12px;">
+                    <img src="{{ o.resolved_image_url }}" style="width: 118px; height: auto; border: 1px solid #e2e8f0;" alt="">
+                </td>
+                {% endif %}
+            {% endif %}
         </tr>
     </table>
     {% if print_cfg.show_notes %}

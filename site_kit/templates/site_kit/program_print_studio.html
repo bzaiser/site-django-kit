@@ -224,11 +224,15 @@ body {
 }
 .pb-card-top { display: flex; gap: 4.5mm; align-items: flex-start; }
 [data-layout="compact"] .pb-card-top { flex-direction: column; gap: 2.5mm; }
+[data-image-pos="right"]:not([data-layout="compact"]) .pb-card-top { flex-direction: row-reverse; }
+[data-image-pos="alternate"]:not([data-layout="compact"]) .pb-card:nth-child(even) .pb-card-top { flex-direction: row-reverse; }
+[data-image-pos="top"] .pb-card-top { flex-direction: column; gap: 2.5mm; }
 .pb-card-img-wrap {
     width: 44mm; aspect-ratio: 3 / 2; border-radius: 6px; overflow: hidden;
     flex-shrink: 0; background: var(--pb-surface); border: 1px solid var(--pb-border);
 }
 [data-layout="compact"] .pb-card-img-wrap { width: 100%; max-height: 36mm; }
+[data-image-pos="top"] .pb-card-img-wrap { width: 100%; max-height: 44mm; }
 .pb-card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pb-card-head-text { flex: 1; min-width: 0; }
 .pb-cat-badge {
@@ -323,6 +327,7 @@ body {
      data-show-cover="{% if print_cfg.show_cover %}1{% else %}0{% endif %}"
      data-show-toc="{% if print_cfg.show_toc %}1{% else %}0{% endif %}"
      data-show-images="{% if print_cfg.show_images %}1{% else %}0{% endif %}"
+     data-image-pos="{{ print_cfg.image_position|default:'left' }}"
      data-show-desc="{{ print_cfg.show_description }}"
      data-show-events="{% if print_cfg.show_events %}1{% else %}0{% endif %}"
      data-show-prices="{% if print_cfg.show_prices %}1{% else %}0{% endif %}"
@@ -416,6 +421,15 @@ body {
                                 <option value="full" {% if print_cfg.show_description == 'full' %}selected{% endif %}>Volltext</option>
                                 <option value="short" {% if print_cfg.show_description == 'short' %}selected{% endif %}>Kurz (Teaser)</option>
                                 <option value="off" {% if print_cfg.show_description == 'off' %}selected{% endif %}>Ausblenden</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small mb-1">Bildposition (Magazin / Faltblatt)</label>
+                            <select id="pbImagePos" class="form-select form-select-sm">
+                                <option value="left" {% if print_cfg.image_position == 'left' or not print_cfg.image_position %}selected{% endif %}>Links</option>
+                                <option value="right" {% if print_cfg.image_position == 'right' %}selected{% endif %}>Rechts</option>
+                                <option value="alternate" {% if print_cfg.image_position == 'alternate' %}selected{% endif %}>Abwechselnd (Magazin)</option>
+                                <option value="top" {% if print_cfg.image_position == 'top' %}selected{% endif %}>Oben (volle Breite)</option>
                             </select>
                         </div>
                     </div>
@@ -627,10 +641,10 @@ body {
                                             {% if o.category %}<div class="pb-cat-badge">{{ o.category.name }}</div>{% endif %}
                                             <h3 class="pb-card-title">{{ o.title }}</h3>
                                             {% if o.instructor_name %}<div class="pb-card-inst">Leitung: {{ o.instructor_name }}</div>{% endif %}
-                                            {% if it.description_text %}
+                                            {% if item.description_text %}
                                             <p class="pb-card-desc mt-1">
-                                                <span class="pb-desc-full">{{ it.description_text|truncatechars:460|linebreaksbr }}</span>
-                                                <span class="pb-desc-short">{{ it.description_text|truncatechars:160 }}</span>
+                                                <span class="pb-desc-full">{{ item.description_text|truncatechars:460|linebreaksbr }}</span>
+                                                <span class="pb-desc-short">{{ item.description_text|truncatechars:160 }}</span>
                                             </p>
                                             {% endif %}
                                         </div>
@@ -798,6 +812,7 @@ body {
         root.dataset.showCover = cfg.show_cover ? '1' : '0';
         root.dataset.showToc = cfg.show_toc ? '1' : '0';
         root.dataset.showImages = cfg.show_images ? '1' : '0';
+        root.dataset.imagePos = cfg.image_position || 'left';
         root.dataset.showDesc = cfg.show_description;
         root.dataset.showEvents = cfg.show_events ? '1' : '0';
         root.dataset.showPrices = cfg.show_prices ? '1' : '0';
@@ -847,6 +862,8 @@ body {
     if (elMargins) elMargins.addEventListener('change', function () { cfg.margins = elMargins.value; applyConfig(); });
     var elDesc = document.getElementById('pbDescMode');
     if (elDesc) elDesc.addEventListener('change', function () { cfg.show_description = elDesc.value; applyConfig(); });
+    var elImgPos = document.getElementById('pbImagePos');
+    if (elImgPos) elImgPos.addEventListener('change', function () { cfg.image_position = elImgPos.value; applyConfig(); });
 
     document.querySelectorAll('[data-pb-toggle]').forEach(function (cb) {
         cb.addEventListener('change', function () {

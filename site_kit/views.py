@@ -2571,6 +2571,7 @@ DEFAULT_PROGRAM_PRINT_CONFIG = {
     "show_cover": True,
     "show_toc": True,
     "show_images": True,
+    "image_position": "left",    # left | right | alternate | top
     "show_description": "full",  # full | short | off
     "show_events": True,
     "show_prices": True,
@@ -2652,6 +2653,8 @@ def _get_program_print_config(site_cfg: SiteConfig, program_slug: str = "") -> d
         cfg["margins"] = "normal"
     if cfg["show_description"] not in ("full", "short", "off"):
         cfg["show_description"] = "full"
+    if cfg.get("image_position") not in ("left", "right", "alternate", "top"):
+        cfg["image_position"] = "left"
     return cfg
 
 
