@@ -627,10 +627,10 @@ body {
                                             {% if o.category %}<div class="pb-cat-badge">{{ o.category.name }}</div>{% endif %}
                                             <h3 class="pb-card-title">{{ o.title }}</h3>
                                             {% if o.instructor_name %}<div class="pb-card-inst">Leitung: {{ o.instructor_name }}</div>{% endif %}
-                                            {% if o.description %}
+                                            {% if it.description_text %}
                                             <p class="pb-card-desc mt-1">
-                                                <span class="pb-desc-full">{{ o.description|striptags|truncatechars:460|linebreaksbr }}</span>
-                                                <span class="pb-desc-short">{{ o.description|striptags|truncatechars:160 }}</span>
+                                                <span class="pb-desc-full">{{ it.description_text|truncatechars:460|linebreaksbr }}</span>
+                                                <span class="pb-desc-short">{{ it.description_text|truncatechars:160 }}</span>
                                             </p>
                                             {% endif %}
                                         </div>

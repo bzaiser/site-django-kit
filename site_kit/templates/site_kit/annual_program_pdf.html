@@ -155,8 +155,8 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
                 {% if o.category %}<div class="cat-pill">{{ o.category.name }}</div>{% endif %}
                 <h2 class="title">{{ o.title }}</h2>
                 {% if print_cfg.show_instructor and o.instructor_name %}<div class="sub">Leitung: {{ o.instructor_name }}</div>{% endif %}
-                {% if print_cfg.show_description != 'off' and o.description %}
-                <div class="desc">{% if print_cfg.show_description == 'short' %}{{ o.description|striptags|truncatechars:180 }}{% else %}{{ o.description|striptags|truncatechars:460|linebreaksbr }}{% endif %}</div>
+                {% if print_cfg.show_description != 'off' and it.description_text %}
+                <div class="desc">{% if print_cfg.show_description == 'short' %}{{ it.description_text|truncatechars:180 }}{% else %}{{ it.description_text|truncatechars:460|linebreaksbr }}{% endif %}</div>
                 {% endif %}
             </td>
         </tr>

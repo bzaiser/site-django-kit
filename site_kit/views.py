@@ -2324,11 +2324,18 @@ def _build_program_data(
                 else:
                     from django.utils.html import escape, linebreaks
                     d_html = linebreaks(escape(raw_d))
+                from django.utils.html import strip_tags
+                d_plain = re.sub(r"<br\s*/?>|</(?:p|div|li|h[1-6])>", "\n", raw_d, flags=re.I)
+                d_plain = html.unescape(strip_tags(d_plain)).replace("\xa0", " ")
+                d_plain = re.sub(r"[ \t]+", " ", d_plain)
+                d_plain = re.sub(r"\n{3,}", "\n\n", d_plain).strip()
             else:
                 d_html = ""
+                d_plain = ""
             items.append({
                 "offering": tpl,
                 "description_html": d_html,
+                "description_text": d_plain,
                 "events": ev_rows,
                 "instructor_person": inst_person if (inst_person and inst_person.is_public) else None,
                 "responsible_person": resp_person,
