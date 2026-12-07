@@ -319,6 +319,52 @@ def save_web_menu_config(payload: dict) -> None:
     cfg.save()
 
 
+DEFAULT_FEEDS_CONFIG = {
+    "events_card_cols": 3,
+    "events_show_switcher": True,
+    "events_show_location": True,
+    "events_show_instructor": True,
+    "events_show_seats": True,
+    "events_show_category_filter": True,
+    "events_show_ical": True,
+    "news_layout": "grid_3",
+    "news_image_position": "top",
+    "news_per_page": 18,
+    "news_highlight_first": False,
+    "news_show_date": True,
+    "news_show_excerpt": True,
+    "news_show_archive_btn": True,
+    "news_show_rss": False,
+}
+
+
+def _get_feeds_config(cfg: SiteConfig) -> dict:
+    raw = getattr(cfg, "feeds_config_json", None)
+    out = dict(DEFAULT_FEEDS_CONFIG)
+    if isinstance(raw, dict):
+        for k, dv in DEFAULT_FEEDS_CONFIG.items():
+            if k in raw:
+                v = raw[k]
+                if isinstance(dv, bool):
+                    out[k] = bool(v)
+                elif isinstance(dv, int):
+                    try:
+                        out[k] = int(v)
+                    except (TypeError, ValueError):
+                        out[k] = dv
+                else:
+                    out[k] = str(v) if v is not None else dv
+    if out["events_card_cols"] not in (2, 3):
+        out["events_card_cols"] = 3
+    if out["news_layout"] not in ("grid_3", "grid_2", "magazine", "list"):
+        out["news_layout"] = "grid_3"
+    if out["news_image_position"] not in ("top", "left", "right", "none"):
+        out["news_image_position"] = "top"
+    if out["news_per_page"] not in (6, 12, 18, 24):
+        out["news_per_page"] = 18
+    return out
+
+
 def _public_base_context(request, page: PublicPage | None = None) -> dict:
     request._ds_is_public_website = True
     cfg = SiteConfig.get_solo()
@@ -366,6 +412,7 @@ def _public_base_context(request, page: PublicPage | None = None) -> dict:
 
     ctx = {
         "site_cfg": cfg,
+        "feeds_cfg": _get_feeds_config(cfg),
         "public_nav_pages": nav_pages,
         "show_default_news_nav": "news" not in nav_keys,
         "show_default_events_nav": "termine" not in nav_keys,
@@ -1535,7 +1582,8 @@ def news_list_view(request):
             archive_count = len(get_archived_entries(content_type="news"))
         except Exception:
             items = []
-    page_obj = Paginator(items, 18).get_page(request.GET.get("page"))
+    per_page = ctx.get("feeds_cfg", {}).get("news_per_page", 18)
+    page_obj = Paginator(items, per_page).get_page(request.GET.get("page"))
     ctx["news_items"] = page_obj
     ctx["page_obj"] = page_obj
     ctx["archive_count"] = archive_count
@@ -3517,6 +3565,7 @@ def cockpit_view(request):
         "site_kit/cockpit.html",
         {
             "site_cfg": cfg,
+            "feeds_cfg": _get_feeds_config(cfg),
             "pages": pages,
             "published_count": published_count,
             "draft_count": draft_count,
@@ -3543,9 +3592,45 @@ def manage_view(request):
             cfg.events_image_position = ep if ep in ("left", "right", "top", "none") else "left"
             cfg.events_show_description = request.POST.get("events_show_description") == "on"
             cfg.events_group_by_category = request.POST.get("events_group_by_category") == "on"
-            cfg.save(update_fields=["events_layout", "events_image_position", "events_show_description", "events_group_by_category"])
+            fc = _get_feeds_config(cfg)
+            try:
+                cols = int(request.POST.get("events_card_cols") or 3)
+            except (TypeError, ValueError):
+                cols = 3
+            fc["events_card_cols"] = cols if cols in (2, 3) else 3
+            fc["events_show_switcher"] = request.POST.get("events_show_switcher") == "on"
+            fc["events_show_location"] = request.POST.get("events_show_location") == "on"
+            fc["events_show_instructor"] = request.POST.get("events_show_instructor") == "on"
+            fc["events_show_seats"] = request.POST.get("events_show_seats") == "on"
+            fc["events_show_category_filter"] = request.POST.get("events_show_category_filter") == "on"
+            fc["events_show_ical"] = request.POST.get("events_show_ical") == "on"
+            cfg.feeds_config_json = fc
+            cfg.save(update_fields=[
+                "events_layout", "events_image_position", "events_show_description",
+                "events_group_by_category", "feeds_config_json",
+            ])
             messages.success(request, "Einstellungen für die Terminseite (/termine/) gespeichert.")
-            return redirect("site_kit:manage")
+            return redirect(f"{reverse('site_kit:manage')}?tab=feeds")
+        if request.POST.get("action") == "save_news_settings":
+            fc = _get_feeds_config(cfg)
+            nl = (request.POST.get("news_layout") or "grid_3").strip()
+            nip = (request.POST.get("news_image_position") or "top").strip()
+            try:
+                npp = int(request.POST.get("news_per_page") or 18)
+            except (TypeError, ValueError):
+                npp = 18
+            fc["news_layout"] = nl if nl in ("grid_3", "grid_2", "magazine", "list") else "grid_3"
+            fc["news_image_position"] = nip if nip in ("top", "left", "right", "none") else "top"
+            fc["news_per_page"] = npp if npp in (6, 12, 18, 24) else 18
+            fc["news_highlight_first"] = request.POST.get("news_highlight_first") == "on"
+            fc["news_show_date"] = request.POST.get("news_show_date") == "on"
+            fc["news_show_excerpt"] = request.POST.get("news_show_excerpt") == "on"
+            fc["news_show_archive_btn"] = request.POST.get("news_show_archive_btn") == "on"
+            fc["news_show_rss"] = request.POST.get("news_show_rss") == "on"
+            cfg.feeds_config_json = fc
+            cfg.save(update_fields=["feeds_config_json"])
+            messages.success(request, "Einstellungen für die Newsseite (/news/) gespeichert.")
+            return redirect(f"{reverse('site_kit:manage')}?tab=feeds")
         if not can_edit_config:
             return HttpResponseForbidden("Nur Leitung oder Administrator darf globale Webseiten-Einstellungen ändern.")
         if request.POST.get("action") == "reset_legal_defaults":
@@ -3626,6 +3711,7 @@ def manage_view(request):
         "site_kit/manage.html",
         {
             "site_cfg": cfg,
+            "feeds_cfg": _get_feeds_config(cfg),
             "pages": pages,
             "active_tab": active_tab,
             "programs": programs,

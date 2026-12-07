@@ -1,14 +1,14 @@
 {% load i18n %}
 <div class="card shadow-sm rounded-4 site-hover-row h-100 overflow-hidden site-ev-course">
     <div class="card-body {% if site_cfg.events_layout == 'row' or not site_cfg.events_layout %}py-2 px-3{% else %}py-3 px-3{% endif %} d-flex flex-column gap-2">
-        <div class="site-ev-media-wrap d-flex gap-3 {% if site_cfg.events_layout == 'cards' %}flex-column{% elif site_cfg.events_image_position == 'right' %}flex-row-reverse align-items-start{% elif site_cfg.events_image_position == 'top' %}flex-column{% else %}flex-row align-items-start{% endif %}">
+        <div class="site-ev-media-wrap d-flex gap-3 {% if site_cfg.events_image_position == 'right' %}flex-row-reverse align-items-start{% elif site_cfg.events_image_position == 'top' %}flex-column{% else %}flex-row align-items-start{% endif %}">
             {% if ev.image_url and site_cfg.events_image_position != 'none' %}
-            <img src="{{ ev.image_url }}" alt="{{ ev.title }}" class="site-ev-img rounded-3 object-fit-cover shadow-sm flex-shrink-0" style="{% if site_cfg.events_layout == 'cards' or site_cfg.events_image_position == 'top' %}width:100%;height:180px;{% else %}width:96px;height:72px;{% endif %}">
+            <img src="{{ ev.image_url }}" alt="{{ ev.title }}" class="site-ev-img rounded-3 object-fit-cover shadow-sm flex-shrink-0" style="{% if site_cfg.events_image_position == 'top' %}width:100%;height:180px;{% elif site_cfg.events_layout == 'stacked' %}width:160px;height:115px;{% else %}width:96px;height:72px;{% endif %}">
             {% endif %}
             <div class="flex-grow-1 min-w-0">
                 <div class="fw-bold">{{ ev.title }}</div>
-                {% if ev.location %}<div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ ev.location }}</div>{% endif %}
-                {% if ev.instructor_name %}<div class="small text-muted"><i class="bi bi-mortarboard me-1"></i>{{ ev.instructor_name }}</div>{% endif %}
+                {% if ev.location and feeds_cfg.events_show_location %}<div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>{{ ev.location }}</div>{% endif %}
+                {% if ev.instructor_name and feeds_cfg.events_show_instructor %}<div class="small text-muted"><i class="bi bi-mortarboard me-1"></i>{{ ev.instructor_name }}</div>{% endif %}
                 {% if ev.description and site_cfg.events_show_description %}<div class="small text-muted mt-1">{{ ev.description|striptags|truncatechars:160 }}</div>{% endif %}
             </div>
         </div>

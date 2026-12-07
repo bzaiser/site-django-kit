@@ -58,6 +58,7 @@ class SiteConfig(models.Model):
     program_hub_layout = models.CharField(max_length=24, choices=PROGRAM_HUB_LAYOUT_CHOICES, default="cards_large")
     block_header_style = models.CharField(max_length=16, choices=BLOCK_HEADER_STYLE_CHOICES, default="clean")
     program_print_config_json = models.JSONField(default=dict, blank=True)
+    feeds_config_json = models.JSONField(default=dict, blank=True)
     website_theme_locked = models.BooleanField(default=False)
     website_theme_json = models.JSONField(default=dict, blank=True)
 
