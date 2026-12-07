@@ -673,7 +673,7 @@
 <section class="mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3{% if item.header_style == 'divider' %} pb-2 border-bottom{% endif %}">
             <div>
-                <h2 class="h4 fw-bold mb-0 d-flex align-items-center gap-2"><i class="bi bi-journal-richtext text-primary"></i><span>{% if item.program_obj %}{{ item.program_obj.title }} {{ item.program_year }}{% elif item.block.title %}{{ item.block.title }}{% else %}{{ item.program_title|default:"Jahresprogramm" }} {{ item.program_year }}{% endif %}</span></h2>
+                <h2 class="h4 fw-bold mb-0 d-flex align-items-center gap-2"><i class="bi bi-journal-richtext text-primary"></i><span>{% if item.program_obj %}{{ item.program_obj.title }}{% if not item.program_title_has_year %} {{ item.program_year }}{% endif %}{% elif item.block.title %}{{ item.block.title }}{% else %}{{ item.program_title|default:"Jahresprogramm" }}{% if not item.program_title_has_year %} {{ item.program_year }}{% endif %}{% endif %}</span></h2>
                 {% if item.program_description %}<div class="text-muted small mt-1">{{ item.program_description }}</div>{% elif item.block.subtitle %}<div class="{% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} small mt-1">{{ item.block.subtitle }}</div>{% endif %}
                 {% if item.block.body %}<div class="small text-muted mt-1 text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
             </div>

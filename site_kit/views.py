@@ -1257,6 +1257,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         data["program_items"] = items_list
         data["program_year"] = prog["year"]
         data["program_title"] = prog["program_title"]
+        data["program_title_has_year"] = prog.get("program_title_has_year", False)
         data["program_obj"] = prog.get("program_obj")
         data["program_description"] = prog.get("program_description", "")
         data["program_status"] = prog.get("program_status", "published")
@@ -2341,6 +2342,7 @@ def _build_program_data(
         "years": years,
         "year": sel_year or now.year,
         "program_title": program_title,
+        "program_title_has_year": bool(re.search(r"\b20\d{2}\b", program_title or "")),
         "program_obj": program_obj,
         "program_description": program_obj.description if program_obj else "",
         "program_status": prog_status,
@@ -2541,6 +2543,7 @@ def annual_program_view(request, program_slug=None, force_standard=False):
         "active_category": cat_id,
         "active_instructor": inst_ref,
         "program_title": prog["program_title"],
+        "program_title_has_year": prog.get("program_title_has_year", False),
         "program_obj": prog.get("program_obj"),
         "program_description": prog.get("program_description", ""),
         "program_status": prog.get("program_status", "published"),
@@ -3557,25 +3560,43 @@ def manage_view(request):
     for sys_slug in ("news", "termine", "programm"):
         _ensure_system_page(sys_slug)
     pages = PublicPage.objects.all()
+    active_tab = (request.GET.get("tab") or "pages").strip()
+    if active_tab not in ("pages", "programs", "feeds", "settings"):
+        active_tab = "pages"
     programs = []
+    active_programs = []
+    archived_programs = []
     program_card_mode_choices = []
+    program_status_choices = []
     if apps.is_installed("cal_kit"):
         try:
-            from cal_kit.models import Program
+            from cal_kit.models import OfferingTemplate, Program
             programs = list(Program.objects.all())
+            for pr in programs:
+                if pr.slug == "jahresprogramm":
+                    pr.offering_count = OfferingTemplate.objects.filter(
+                        Q(program=pr) | Q(program__isnull=True), is_active=True
+                    ).count()
+                else:
+                    pr.offering_count = OfferingTemplate.objects.filter(program=pr, is_active=True).count()
+                if getattr(pr, "status", "published") == "archived":
+                    archived_programs.append(pr)
+                else:
+                    active_programs.append(pr)
             program_card_mode_choices = Program.CARD_MODE_CHOICES
             program_status_choices = getattr(Program, "STATUS_CHOICES", [])
         except Exception:
             program_status_choices = []
-    else:
-        program_status_choices = []
     return render(
         request,
         "site_kit/manage.html",
         {
             "site_cfg": cfg,
             "pages": pages,
+            "active_tab": active_tab,
             "programs": programs,
+            "active_programs": active_programs,
+            "archived_programs": archived_programs,
             "program_card_mode_choices": program_card_mode_choices,
             "program_status_choices": program_status_choices,
             "can_edit_site_config": can_edit_config,
@@ -3611,7 +3632,7 @@ def program_manage_view(request):
                 valid_statuses = dict(getattr(Program, "STATUS_CHOICES", []))
                 if raw_st in valid_statuses:
                     prog_status = raw_st
-                    is_pub = raw_st != "draft"
+                    is_pub = raw_st in ("preview", "published")
                 else:
                     is_pub = request.POST.get("is_public") == "on"
                     prog_status = "published" if is_pub else "draft"
@@ -3620,7 +3641,7 @@ def program_manage_view(request):
                     description=(request.POST.get("description") or "").strip(),
                     card_mode=(request.POST.get("card_mode") or "equal_max").strip(),
                     status=prog_status,
-                    show_in_nav=request.POST.get("show_in_nav") == "on",
+                    show_in_nav=False if prog_status == "archived" else (request.POST.get("show_in_nav") == "on"),
                     is_public=is_pub,
                     is_featured=request.POST.get("is_featured") == "on",
                     position=pos,
@@ -3655,12 +3676,14 @@ def program_manage_view(request):
             valid_statuses = dict(getattr(Program, "STATUS_CHOICES", []))
             if raw_st in valid_statuses:
                 prog.status = raw_st
-                prog.is_public = raw_st != "draft"
+                prog.is_public = raw_st in ("preview", "published")
+                if raw_st == "archived":
+                    prog.show_in_nav = False
             else:
                 prog.is_public = request.POST.get("is_public") == "on"
                 if not prog.is_public:
                     prog.status = "draft"
-                elif getattr(prog, "status", "published") == "draft":
+                elif getattr(prog, "status", "published") in ("draft", "archived"):
                     prog.status = "published"
             prog.is_featured = request.POST.get("is_featured") == "on"
             prog.save()
@@ -3689,12 +3712,95 @@ def program_manage_view(request):
                 sc.nav_config_json = nav_cfg
                 sc.save(update_fields=["nav_config_json"])
             messages.success(request, f"Programm „{prog.title}“ aktualisiert.")
+        elif action == "duplicate":
+            import os
+            from django.core.files.base import ContentFile
+            from cal_kit.models import OfferingTemplate
+            src = get_object_or_404(Program, pk=request.POST.get("program_id"))
+            base_title = f"{src.title[:128]} – Kopie"
+            new_title = base_title
+            n = 2
+            while Program.objects.filter(title=new_title).exists():
+                suffix = f" – Kopie {n}"
+                new_title = f"{src.title[:140 - len(suffix)]}{suffix}"
+                n += 1
+            dup_prog = Program.objects.create(
+                title=new_title[:140],
+                description=src.description,
+                card_mode=src.card_mode,
+                status="draft",
+                show_in_nav=False,
+                is_public=False,
+                is_featured=False,
+                position=src.position + 1,
+            )
+            if src.slug == "jahresprogramm":
+                src_offerings = OfferingTemplate.objects.filter(
+                    Q(program=src) | Q(program__isnull=True), is_active=True
+                ).order_by("position", "title", "id")
+            else:
+                src_offerings = OfferingTemplate.objects.filter(
+                    program=src, is_active=True
+                ).order_by("position", "title", "id")
+            copied = 0
+            for tpl in src_offerings:
+                new_off = OfferingTemplate(
+                    user=request.user,
+                    program=dup_prog,
+                    category=tpl.category,
+                    title=tpl.title,
+                    description=tpl.description,
+                    bring_along_note=tpl.bring_along_note,
+                    material_note=tpl.material_note,
+                    default_location=tpl.default_location,
+                    default_duration_minutes=tpl.default_duration_minutes,
+                    min_participants=tpl.min_participants,
+                    max_participants=tpl.max_participants,
+                    instructor_ref=tpl.instructor_ref,
+                    instructor_name=tpl.instructor_name,
+                    responsible_ref=tpl.responsible_ref,
+                    responsible_name=tpl.responsible_name,
+                    contract_ref=tpl.contract_ref,
+                    fee_amount=tpl.fee_amount,
+                    fee_non_member=tpl.fee_non_member,
+                    fee_reduced=tpl.fee_reduced,
+                    honorarium_amount=tpl.honorarium_amount,
+                    show_in_program=tpl.show_in_program,
+                    approval_status=tpl.approval_status,
+                    is_active=True,
+                    position=tpl.position,
+                    image_url=tpl.image_url,
+                    media_asset=tpl.media_asset,
+                )
+                if tpl.image:
+                    try:
+                        with tpl.image.open("rb") as f:
+                            data = f.read()
+                        new_off.image.save(os.path.basename(tpl.image.name), ContentFile(data), save=False)
+                    except Exception:
+                        pass
+                new_off.save()
+                copied += 1
+            messages.success(request, f"Programm „{dup_prog.title}“ als Entwurf mit {copied} Vorlagen angelegt.")
+        elif action == "archive":
+            prog = get_object_or_404(Program, pk=request.POST.get("program_id"))
+            prog.status = "archived"
+            prog.is_public = False
+            prog.show_in_nav = False
+            prog.save(update_fields=["status", "is_public", "show_in_nav"])
+            messages.success(request, f"Programm „{prog.title}“ archiviert.")
+        elif action == "restore":
+            prog = get_object_or_404(Program, pk=request.POST.get("program_id"))
+            prog.status = "draft"
+            prog.is_public = False
+            prog.save(update_fields=["status", "is_public"])
+            messages.success(request, f"Programm „{prog.title}“ als Entwurf wiederhergestellt.")
         elif action == "delete":
             prog = get_object_or_404(Program, pk=request.POST.get("program_id"))
             title = prog.title
             prog.delete()
             messages.success(request, f"Programm „{title}“ gelöscht.")
-    return redirect("site_kit:manage")
+    return redirect(f"{reverse('site_kit:manage')}?tab=programs")
 
 
 @_editor_required
