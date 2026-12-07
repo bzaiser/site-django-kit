@@ -1,0 +1,264 @@
+{% extends "design_studio/layouts/base.html" %}
+{% load i18n %}
+
+{% block title %}{% if issue %}{{ issue.subject }} – Newsletter-Editor{% else %}Neuer Newsletter{% endif %}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+        <a href="{% url 'site_kit:newsletter_manage' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-arrow-left me-1"></i>Übersicht</a>
+        <h3 class="fw-bold mb-0">{% if issue %}Newsletter bearbeiten{% else %}Neue Newsletter-Ausgabe{% endif %}</h3>
+        {% if issue and issue.status == 'sent' %}<span class="badge text-bg-success">Versendet ({{ issue.sent_count }})</span>{% elif issue %}<span class="badge text-bg-warning">Entwurf</span>{% endif %}
+    </div>
+    {% if issue %}
+    <div class="d-flex gap-2">
+        <a href="{% url 'site_kit:newsletter_detail' issue.slug %}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-eye me-1"></i>Online-Ansicht</a>
+    </div>
+    {% endif %}
+</div>
+
+<form method="post" id="nlEditorForm">
+    {% csrf_token %}
+    <input type="hidden" name="sections_json" id="nlSectionsJson" value="{{ sections_json_str }}">
+
+    <div class="row g-4">
+        <div class="col-lg-7 d-flex flex-column gap-3">
+            {# Kopfdaten & Vorwort #}
+            <div class="card shadow-sm border-0">
+                <div class="card-header fw-bold"><i class="bi bi-card-heading me-1 text-primary"></i>1. Kopfdaten &amp; Vorwort</div>
+                <div class="card-body p-3 d-flex flex-column gap-2">
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Betreff / Titel der Ausgabe *</label>
+                        <input type="text" name="subject" class="form-control form-control-sm fw-semibold" value="{% if issue %}{{ issue.subject }}{% endif %}" placeholder="z. B. Herbst-Newsletter: Rückblick, freie Kursplätze &amp; Weihnachtsfeier" required>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Absender / Signatur</label>
+                            <input type="text" name="sender_name" class="form-control form-control-sm" value="{% if issue %}{{ issue.sender_name }}{% else %}{{ default_sender }}{% endif %}" placeholder="z. B. Vorstand … oder Kunstbeirat …">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Vorschautext (Postfach-Preheader)</label>
+                            <input type="text" name="preheader" class="form-control form-control-sm" value="{% if issue %}{{ issue.preheader }}{% endif %}" placeholder="Kurzer Teaser im E-Mail-Postfach">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Anrede</label>
+                        <input type="text" name="greeting" class="form-control form-control-sm" value="{% if issue %}{{ issue.greeting }}{% else %}Liebe Vereinsmitglieder und Freunde,{% endif %}">
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Einleitung / Persönliches Vorwort</label>
+                        <textarea name="intro_html" rows="5" class="form-control form-control-sm" placeholder="Kurze persönliche Begrüßung, Rückblick oder Überblick …">{% if issue %}{{ issue.intro_html }}{% endif %}</textarea>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="show_toc" id="nlShowToc" {% if not issue or issue.show_toc %}checked{% endif %}>
+                        <label class="form-check-label small" for="nlShowToc">Automatisches Inhaltsverzeichnis („In dieser Ausgabe“) oben anzeigen</label>
+                    </div>
+                </div>
+            </div>
+
+            {# News-Picker #}
+            {% if news_options %}
+            <div class="card shadow-sm border-0">
+                <div class="card-header fw-bold"><i class="bi bi-newspaper me-1 text-primary"></i>2. Rückblick &amp; News von der Webseite übernehmen</div>
+                <div class="card-body p-3" style="max-height: 260px; overflow-y: auto;">
+                    <div class="d-flex flex-column gap-2">
+                        {% for n in news_options %}
+                        <label class="d-flex align-items-start gap-2 small border rounded-2 p-2 bg-body-tertiary bg-opacity-50" style="cursor:pointer;">
+                            <input type="checkbox" name="news_ids" value="{{ n.id }}" class="form-check-input mt-1" {% if n.id in selected_news_ids %}checked{% endif %}>
+                            <div>
+                                <div class="fw-semibold">{{ n.title }}</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">{{ n.created_at|date:"d.m.Y" }}</div>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {# Kurs- & Termin-Picker #}
+            {% if event_options %}
+            <div class="card shadow-sm border-0">
+                <div class="card-header fw-bold"><i class="bi bi-calendar-event me-1 text-primary"></i>3. Kommende Kurse &amp; Termine (inkl. freie Plätze)</div>
+                <div class="card-body p-3" style="max-height: 320px; overflow-y: auto;">
+                    <div class="d-flex flex-column gap-2">
+                        {% for ev in event_options %}
+                        <div class="border rounded-2 p-2 bg-body-tertiary bg-opacity-50 small">
+                            <label class="d-flex align-items-start gap-2 mb-1" style="cursor:pointer;">
+                                <input type="checkbox" name="event_ids" value="{{ ev.id }}" class="form-check-input mt-1" {% if ev.id in selected_event_ids %}checked{% endif %}>
+                                <div>
+                                    <span class="fw-semibold">{{ ev.title }}</span>
+                                    <span class="text-muted ms-1">· {{ ev.start_at|date:"d.m.Y H:i" }}</span>
+                                </div>
+                            </label>
+                            <input type="text" name="event_note_{{ ev.id }}" class="form-control form-control-sm mt-1"
+                                   value="{% for k, v in event_notes.items %}{% if k == ev.id|stringformat:'s' %}{{ v }}{% endif %}{% endfor %}"
+                                   placeholder="Optionaler Hinweis (z. B. Zusatztermin!, Noch 2 Plätze frei …)">
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {# Freie strukturierte Abschnitte #}
+            <div class="card shadow-sm border-0">
+                <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-layout-text-sidebar-reverse me-1 text-primary"></i>4. Freie Meldungen (Vereinsleben, Tipps, Hinweise)</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2" id="nlAddSectionBtn"><i class="bi bi-plus-lg me-1"></i>Abschnitt</button>
+                </div>
+                <div class="card-body p-3">
+                    <div id="nlSectionsList" class="d-flex flex-column gap-3"></div>
+                    <div id="nlSectionsEmpty" class="small text-muted text-center py-2">Noch keine freien Abschnitte – z. B. für neue Mitglieder, Offene Werkstatt, externe Ausstellungen oder Weihnachtsfeier.</div>
+                </div>
+            </div>
+
+            {# Flyer / Dokumente & Abschluss #}
+            <div class="card shadow-sm border-0">
+                <div class="card-header fw-bold"><i class="bi bi-paperclip me-1 text-primary"></i>5. Flyer / Dokumente &amp; Abschluss</div>
+                <div class="card-body p-3 d-flex flex-column gap-3">
+                    {% if doc_options %}
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Öffentliche Dokumente / Flyer verlinken</label>
+                        <div class="d-flex flex-column gap-1" style="max-height: 160px; overflow-y: auto;">
+                            {% for d in doc_options %}
+                            <label class="form-check-label small">
+                                <input type="checkbox" name="doc_ids" value="{{ d.id }}" class="form-check-input me-1" {% if d.id in selected_doc_ids %}checked{% endif %}>{{ d.title }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Optionales Zitat / Spruch zum Abschluss</label>
+                        <textarea name="quote_text" rows="2" class="form-control form-control-sm" placeholder="z. B. ein inspirierender Spruch oder Gedicht (optional)">{% if issue %}{{ issue.quote_text }}{% endif %}</textarea>
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Grußformel</label>
+                        <input type="text" name="closing_text" class="form-control form-control-sm" value="{% if issue %}{{ issue.closing_text }}{% else %}Herzliche Grüße{% endif %}">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Rechte Spalte: Speichern, Testmail, Echt-Versand & Live-Vorschau #}
+        <div class="col-lg-5 d-flex flex-column gap-3">
+            <div class="card shadow-sm border-0 sticky-lg-top" style="top: 5rem;">
+                <div class="card-header fw-bold"><i class="bi bi-send me-1 text-primary"></i>Speichern &amp; Versenden</div>
+                <div class="card-body p-3 d-flex flex-column gap-3">
+                    <button type="submit" name="action" value="save" class="btn btn-primary rounded-pill fw-semibold w-100">
+                        <i class="bi bi-save me-1"></i>Entwurf speichern &amp; Vorschau aktualisieren
+                    </button>
+
+                    <div class="border-top pt-3">
+                        <label class="form-label small fw-semibold mb-1">Test-E-Mail senden</label>
+                        <div class="input-group input-group-sm">
+                            <input type="email" name="test_email" class="form-control" value="{{ default_test_email }}" placeholder="test@beispiel.de">
+                            <button type="submit" name="action" value="send_test" class="btn btn-outline-primary">Test senden</button>
+                        </div>
+                    </div>
+
+                    <div class="border-top pt-3">
+                        <div class="small text-muted mb-2">
+                            Aktive Abonnenten im Verteiler: <strong>{{ active_sub_count }}</strong>
+                        </div>
+                        <button type="submit" name="action" value="send_now"
+                                class="btn btn-success rounded-pill fw-semibold w-100"
+                                {% if active_sub_count == 0 %}disabled{% endif %}
+                                onclick="return confirm('Newsletter „' + (document.querySelector('[name=subject]').value || '') + '“ jetzt an alle {{ active_sub_count }} aktiven Abonnenten versenden?');">
+                            <i class="bi bi-send-check me-1"></i>Jetzt an {{ active_sub_count }} Empfänger versenden
+                        </button>
+                    </div>
+
+                    {% if issue %}
+                    <div class="border-top pt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold">E-Mail-Vorschau</span>
+                            <a href="{% url 'site_kit:newsletter_preview' issue.id %}" target="_blank" class="small text-decoration-none">Groß öffnen &rarr;</a>
+                        </div>
+                        <iframe src="{% url 'site_kit:newsletter_preview' issue.id %}" class="w-100 border rounded-3 bg-white" style="height: 460px;"></iframe>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+(function () {
+    var hidden = document.getElementById('nlSectionsJson');
+    var listEl = document.getElementById('nlSectionsList');
+    var emptyEl = document.getElementById('nlSectionsEmpty');
+    var addBtn = document.getElementById('nlAddSectionBtn');
+    var form = document.getElementById('nlEditorForm');
+    if (!hidden || !listEl || !addBtn) return;
+
+    var sections = [];
+    try { sections = JSON.parse(hidden.value || '[]'); } catch (e) { sections = []; }
+    if (!Array.isArray(sections)) sections = [];
+
+    function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function syncHidden() {
+        var rows = listEl.querySelectorAll('[data-sec-row]');
+        var out = [];
+        rows.forEach(function (r) {
+            out.push({
+                category: r.querySelector('[data-f="category"]').value,
+                title: r.querySelector('[data-f="title"]').value,
+                body: r.querySelector('[data-f="body"]').value,
+                link_label: r.querySelector('[data-f="link_label"]').value,
+                link_url: r.querySelector('[data-f="link_url"]').value
+            });
+        });
+        hidden.value = JSON.stringify(out);
+    }
+
+    function render() {
+        listEl.innerHTML = '';
+        emptyEl.classList.toggle('d-none', sections.length > 0);
+        sections.forEach(function (sec, idx) {
+            var card = document.createElement('div');
+            card.className = 'border rounded-3 p-2 bg-body-tertiary bg-opacity-50';
+            card.setAttribute('data-sec-row', '1');
+            card.innerHTML =
+                '<div class="d-flex justify-content-between align-items-center mb-2">' +
+                    '<span class="small fw-semibold text-muted">Abschnitt ' + (idx + 1) + '</span>' +
+                    '<button type="button" class="btn btn-sm btn-link text-danger p-0" data-del="' + idx + '"><i class="bi bi-trash3"></i> Entfernen</button>' +
+                '</div>' +
+                '<div class="row g-2">' +
+                    '<div class="col-md-4"><input type="text" data-f="category" class="form-control form-control-sm" placeholder="Kategorie (z. B. Vereinsleben)" value="' + esc(sec.category) + '"></div>' +
+                    '<div class="col-md-8"><input type="text" data-f="title" class="form-control form-control-sm fw-semibold" placeholder="Überschrift (z. B. Offene Werkstatt)" value="' + esc(sec.title) + '"></div>' +
+                    '<div class="col-12"><textarea data-f="body" rows="3" class="form-control form-control-sm" placeholder="Text …">' + esc(sec.body) + '</textarea></div>' +
+                    '<div class="col-md-5"><input type="text" data-f="link_label" class="form-control form-control-sm" placeholder="Link-Text (optional)" value="' + esc(sec.link_label) + '"></div>' +
+                    '<div class="col-md-7"><input type="text" data-f="link_url" class="form-control form-control-sm" placeholder="https://… oder mailto:…" value="' + esc(sec.link_url) + '"></div>' +
+                '</div>';
+            listEl.appendChild(card);
+        });
+        listEl.querySelectorAll('[data-del]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                syncHidden();
+                try { sections = JSON.parse(hidden.value || '[]'); } catch (e) {}
+                sections.splice(parseInt(btn.getAttribute('data-del'), 10), 1);
+                render();
+                syncHidden();
+            });
+        });
+    }
+
+    addBtn.addEventListener('click', function () {
+        syncHidden();
+        try { sections = JSON.parse(hidden.value || '[]'); } catch (e) {}
+        sections.push({ category: '', title: '', body: '', link_label: '', link_url: '' });
+        render();
+        syncHidden();
+    });
+
+    form.addEventListener('submit', syncHidden);
+    render();
+})();
+</script>
+{% endblock %}

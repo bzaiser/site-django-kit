@@ -1,0 +1,121 @@
+{% extends "site_kit/layouts/public.html" %}
+{% load i18n %}
+
+{% block title %}{{ issue.subject }} – {{ site_cfg.site_name }}{% endblock %}
+
+{% block content %}
+<div class="{{ site_cfg.container_class|default:'container' }} py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 d-print-none">
+        <a href="{% url 'site_kit:newsletter_archive' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i>Alle Newsletter
+        </a>
+        <div class="d-flex gap-2">
+            {% if is_draft_preview %}
+            <span class="badge text-bg-warning d-inline-flex align-items-center px-3">Entwurf-Vorschau (noch nicht versendet)</span>
+            <a href="{% url 'site_kit:newsletter_editor' issue.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3"><i class="bi bi-pencil me-1"></i>Bearbeiten</a>
+            {% endif %}
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="window.print()"><i class="bi bi-printer me-1"></i>Drucken</button>
+        </div>
+    </div>
+
+    <article class="card shadow-sm mx-auto" style="max-width: 760px;">
+        <div class="card-body p-4 p-md-5">
+            <div class="border-bottom pb-3 mb-4">
+                <div class="small text-primary fw-bold text-uppercase">{{ branding.org_name }}</div>
+                <h1 class="h2 fw-bold mt-1 mb-1">{{ issue.subject }}</h1>
+                {% if issue.sent_at %}
+                <div class="small text-muted">Ausgabe vom {{ issue.sent_at|date:"d.m.Y" }} · {{ sender_name }}</div>
+                {% endif %}
+            </div>
+
+            {% if toc_items %}
+            <div class="bg-body-tertiary rounded-3 p-3 mb-4 small">
+                <div class="fw-bold text-uppercase text-muted mb-1" style="font-size: 0.72rem;">In dieser Ausgabe</div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for t in toc_items %}<span class="badge bg-body text-body border">{{ t }}</span>{% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if issue.greeting %}<p class="fw-semibold mb-2">{{ issue.greeting }}</p>{% endif %}
+            {% if intro_html %}<div class="mb-4">{{ intro_html|safe }}</div>{% endif %}
+
+            {% if news_items %}
+            <h2 class="h5 fw-bold text-primary border-bottom pb-2 mb-3">Rückblick &amp; Aktuelles</h2>
+            <div class="d-flex flex-column gap-3 mb-4">
+                {% for n in news_items %}
+                <div class="card border shadow-none">
+                    <div class="card-body p-3 d-flex flex-column flex-sm-row gap-3">
+                        {% if n.image_url %}
+                        <img src="{{ n.image_url }}" alt="{{ n.title }}" class="rounded-3 flex-shrink-0" style="width: 140px; height: 100px; object-fit: cover;">
+                        {% endif %}
+                        <div>
+                            <h3 class="h6 fw-bold mb-1"><a href="{{ n.url }}" class="text-decoration-none text-reset">{{ n.title }}</a></h3>
+                            {% if n.summary %}<p class="small text-muted mb-2">{{ n.summary }}</p>{% endif %}
+                            <a href="{{ n.url }}" class="small fw-semibold text-decoration-none">Weiterlesen &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if event_items %}
+            <h2 class="h5 fw-bold text-primary border-bottom pb-2 mb-3">Kurse &amp; Termine</h2>
+            <div class="d-flex flex-column gap-3 mb-4">
+                {% for ev in event_items %}
+                <div class="border rounded-3 p-3 bg-body-tertiary bg-opacity-50">
+                    <div class="small fw-semibold text-primary">{{ ev.start_at|date:"l, d.m.Y · H:i" }} Uhr{% if ev.location %} · {{ ev.location }}{% endif %}</div>
+                    <div class="fw-bold fs-5">{{ ev.title }}</div>
+                    {% if ev.instructor %}<div class="small text-muted mb-2">mit <strong>{{ ev.instructor }}</strong></div>{% endif %}
+                    {% if ev.note %}<div class="alert alert-warning py-1 px-2 small mb-2">{{ ev.note }}</div>{% endif %}
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                        <a href="{{ ev.reg_url }}" class="btn btn-sm btn-primary rounded-pill px-3">{% if ev.allow_registration %}Details &amp; Anmeldung{% else %}Details ansehen{% endif %}</a>
+                        {% if ev.free_seats is not None %}
+                        <span class="small fw-semibold {% if ev.free_seats > 0 %}text-success{% else %}text-danger{% endif %}">
+                            {% if ev.free_seats > 0 %}Noch {{ ev.free_seats }} {% if ev.free_seats == 1 %}Platz{% else %}Plätze{% endif %} frei{% else %}Aktuell ausgebucht{% endif %}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if sections %}
+            <div class="d-flex flex-column gap-3 mb-4">
+                {% for sec in sections %}
+                <div class="border-start border-3 border-primary bg-body-tertiary bg-opacity-50 rounded-end-3 p-3">
+                    {% if sec.category %}<div class="small fw-bold text-primary text-uppercase mb-1" style="font-size: 0.72rem;">{{ sec.category }}</div>{% endif %}
+                    {% if sec.title %}<h3 class="h6 fw-bold mb-1">{{ sec.title }}</h3>{% endif %}
+                    {% if sec.body_html %}<div class="small">{{ sec.body_html|safe }}</div>{% endif %}
+                    {% if sec.link_url %}<a href="{{ sec.link_url }}" class="small fw-semibold d-inline-block mt-1">{{ sec.link_label|default:sec.link_url }} &rarr;</a>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if doc_items %}
+            <h2 class="h6 fw-bold text-primary border-bottom pb-2 mb-2">Flyer &amp; Dokumente</h2>
+            <ul class="list-unstyled mb-4">
+                {% for d in doc_items %}
+                <li class="mb-1"><i class="bi bi-paperclip me-1"></i><a href="{{ d.url }}" class="fw-semibold">{{ d.title }}</a></li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+
+            {% if issue.quote_text %}
+            <blockquote class="bg-body-tertiary border rounded-3 p-3 text-center fst-italic text-muted mb-4">
+                {{ issue.quote_text|linebreaksbr }}
+            </blockquote>
+            {% endif %}
+
+            <div class="border-top pt-3">
+                {% if issue.closing_text %}<p class="mb-1">{{ issue.closing_text }}</p>{% endif %}
+                <div class="fw-bold">{{ sender_name }}</div>
+                {% if branding.tagline %}<div class="small text-muted fst-italic mt-1">{{ branding.tagline }}</div>{% endif %}
+            </div>
+        </div>
+    </article>
+</div>
+{% endblock %}

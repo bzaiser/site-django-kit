@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ issue.subject }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f3f5f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;line-height:1.55;">
+{% if issue.preheader %}
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{{ issue.preheader }}</div>
+{% endif %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3f5f8;padding:20px 12px;">
+  <tr>
+    <td align="center">
+      {% if for_email %}
+      <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;width:100%;margin-bottom:10px;">
+        <tr>
+          <td style="font-size:12px;color:#64748b;text-align:right;">
+            Wird diese E-Mail nicht richtig angezeigt? <a href="{{ online_url }}" style="color:{{ branding.primary_color }};text-decoration:underline;">Diese Ausgabe online ansehen</a>
+          </td>
+        </tr>
+      </table>
+      {% endif %}
+
+      <table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="max-width:640px;width:100%;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;">
+        {# Header #}
+        <tr>
+          <td style="padding:24px 28px;border-bottom:3px solid {{ branding.primary_color }};background-color:#ffffff;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td valign="middle">
+                  {% if branding.logo_url %}
+                  <img src="{{ branding.logo_url }}" alt="{{ branding.org_name }}" style="max-height:44px;width:auto;display:block;margin-bottom:8px;">
+                  {% endif %}
+                  <div style="font-size:13px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:{{ branding.primary_color }};">{{ branding.org_name }}</div>
+                  <h1 style="margin:6px 0 0 0;font-size:22px;line-height:1.25;color:#0f172a;">{{ issue.subject }}</h1>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        {# TOC #}
+        {% if toc_items %}
+        <tr>
+          <td style="padding:14px 28px;background-color:#f8fafc;border-bottom:1px solid #e2e8f0;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;margin-bottom:6px;">In dieser Ausgabe</div>
+            <div style="font-size:13px;color:#334155;">
+              {% for t in toc_items %}
+              <span style="display:inline-block;margin-right:10px;margin-bottom:4px;">&bull; {{ t }}</span>
+              {% endfor %}
+            </div>
+          </td>
+        </tr>
+        {% endif %}
+
+        {# Greeting & Intro #}
+        <tr>
+          <td style="padding:24px 28px 16px 28px;">
+            {% if issue.greeting %}
+            <p style="margin:0 0 12px 0;font-size:15px;font-weight:600;color:#0f172a;">{{ issue.greeting }}</p>
+            {% endif %}
+            {% if intro_html %}
+            <div style="font-size:15px;color:#334155;">{{ intro_html|safe }}</div>
+            {% endif %}
+          </td>
+        </tr>
+
+        {# News Section #}
+        {% if news_items %}
+        <tr>
+          <td style="padding:8px 28px 16px 28px;">
+            <h2 style="margin:0 0 14px 0;font-size:17px;color:{{ branding.primary_color }};border-bottom:1px solid #e2e8f0;padding-bottom:6px;">Rückblick &amp; Aktuelles</h2>
+            {% for n in news_items %}
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:14px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background-color:#ffffff;">
+              <tr>
+                {% if n.image_url %}
+                <td width="140" valign="top" style="padding:12px 0 12px 12px;">
+                  <a href="{{ n.url }}"><img src="{{ n.image_url }}" alt="{{ n.title }}" width="128" style="display:block;width:128px;height:96px;object-fit:cover;border-radius:8px;"></a>
+                </td>
+                {% endif %}
+                <td valign="top" style="padding:12px 14px;">
+                  <div style="font-size:15px;font-weight:700;color:#0f172a;margin-bottom:4px;">
+                    <a href="{{ n.url }}" style="color:#0f172a;text-decoration:none;">{{ n.title }}</a>
+                  </div>
+                  {% if n.summary %}
+                  <div style="font-size:13px;color:#475569;margin-bottom:8px;">{{ n.summary }}</div>
+                  {% endif %}
+                  <a href="{{ n.url }}" style="font-size:13px;font-weight:600;color:{{ branding.primary_color }};text-decoration:none;">Weiterlesen &rarr;</a>
+                </td>
+              </tr>
+            </table>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endif %}
+
+        {# Courses & Events Section #}
+        {% if event_items %}
+        <tr>
+          <td style="padding:8px 28px 16px 28px;">
+            <h2 style="margin:0 0 14px 0;font-size:17px;color:{{ branding.primary_color }};border-bottom:1px solid #e2e8f0;padding-bottom:6px;">Kurse &amp; Termine</h2>
+            {% for ev in event_items %}
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:12px;border:1px solid #e2e8f0;border-radius:10px;background-color:#f8fafc;">
+              <tr>
+                <td style="padding:14px 16px;">
+                  <div style="font-size:12px;font-weight:700;color:{{ branding.primary_color }};margin-bottom:2px;">
+                    {{ ev.start_at|date:"l, d.m.Y · H:i" }} Uhr{% if ev.location %} · {{ ev.location }}{% endif %}
+                  </div>
+                  <div style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:4px;">{{ ev.title }}</div>
+                  {% if ev.instructor %}
+                  <div style="font-size:13px;color:#475569;margin-bottom:6px;">mit <strong>{{ ev.instructor }}</strong></div>
+                  {% endif %}
+                  {% if ev.note %}
+                  <div style="font-size:13px;color:#0f172a;background-color:#fef3c7;border-radius:6px;padding:6px 10px;margin-bottom:8px;">{{ ev.note }}</div>
+                  {% endif %}
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td>
+                        <a href="{{ ev.reg_url }}" style="display:inline-block;padding:7px 14px;background-color:{{ branding.primary_color }};color:#ffffff;font-size:13px;font-weight:600;text-decoration:none;border-radius:999px;">
+                          {% if ev.allow_registration %}Details &amp; Anmeldung{% else %}Details ansehen{% endif %}
+                        </a>
+                      </td>
+                      {% if ev.free_seats is not None %}
+                      <td style="padding-left:10px;font-size:12px;color:{% if ev.free_seats > 0 %}#15803d{% else %}#b91c1c{% endif %};font-weight:600;">
+                        {% if ev.free_seats > 0 %}Noch {{ ev.free_seats }} {% if ev.free_seats == 1 %}Platz{% else %}Plätze{% endif %} frei{% else %}Aktuell ausgebucht{% endif %}
+                      </td>
+                      {% endif %}
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endif %}
+
+        {# Free Structured Sections #}
+        {% if sections %}
+        <tr>
+          <td style="padding:8px 28px 16px 28px;">
+            {% for sec in sections %}
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:14px;border-left:3px solid {{ branding.primary_color }};background-color:#f8fafc;border-radius:0 10px 10px 0;">
+              <tr>
+                <td style="padding:14px 16px;">
+                  {% if sec.category %}
+                  <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:{{ branding.primary_color }};margin-bottom:3px;">{{ sec.category }}</div>
+                  {% endif %}
+                  {% if sec.title %}
+                  <div style="font-size:16px;font-weight:700;color:#0f172a;margin-bottom:6px;">{{ sec.title }}</div>
+                  {% endif %}
+                  {% if sec.body_html %}
+                  <div style="font-size:14px;color:#334155;">{{ sec.body_html|safe }}</div>
+                  {% endif %}
+                  {% if sec.link_url %}
+                  <div style="margin-top:8px;">
+                    <a href="{{ sec.link_url }}" style="font-size:13px;font-weight:600;color:{{ branding.primary_color }};text-decoration:underline;">{{ sec.link_label|default:sec.link_url }} &rarr;</a>
+                  </div>
+                  {% endif %}
+                </td>
+              </tr>
+            </table>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endif %}
+
+        {# Flyer & Documents #}
+        {% if doc_items %}
+        <tr>
+          <td style="padding:8px 28px 16px 28px;">
+            <h2 style="margin:0 0 10px 0;font-size:16px;color:{{ branding.primary_color }};border-bottom:1px solid #e2e8f0;padding-bottom:6px;">Flyer &amp; Dokumente</h2>
+            {% for d in doc_items %}
+            <div style="margin-bottom:6px;font-size:14px;">
+              &#128206; <a href="{{ d.url }}" style="color:{{ branding.primary_color }};text-decoration:underline;font-weight:600;">{{ d.title }}</a>
+            </div>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endif %}
+
+        {# Quote Box #}
+        {% if issue.quote_text %}
+        <tr>
+          <td style="padding:8px 28px 16px 28px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc;border-radius:10px;border:1px solid #e2e8f0;">
+              <tr>
+                <td style="padding:16px 20px;font-style:italic;font-size:14px;color:#334155;text-align:center;">
+                  {{ issue.quote_text|linebreaksbr }}
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        {% endif %}
+
+        {# Closing & Signature #}
+        <tr>
+          <td style="padding:12px 28px 24px 28px;">
+            {% if issue.closing_text %}
+            <p style="margin:0 0 6px 0;font-size:15px;color:#334155;">{{ issue.closing_text }}</p>
+            {% endif %}
+            <p style="margin:0;font-size:15px;font-weight:700;color:#0f172a;">{{ sender_name }}</p>
+            {% if branding.tagline %}
+            <p style="margin:6px 0 0 0;font-size:12px;font-style:italic;color:#64748b;">{{ branding.tagline }}</p>
+            {% endif %}
+          </td>
+        </tr>
+
+        {# Footer #}
+        <tr>
+          <td style="padding:18px 28px;background-color:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;">
+            <div style="font-weight:700;color:#334155;margin-bottom:4px;">{{ branding.org_name }}</div>
+            {% if branding.address %}<div>{{ branding.address }}</div>{% endif %}
+            <div>
+              {% if branding.phone %}Tel: {{ branding.phone }}{% endif %}
+              {% if branding.email %}{% if branding.phone %} · {% endif %}<a href="mailto:{{ branding.email }}" style="color:#64748b;">{{ branding.email }}</a>{% endif %}
+              {% if branding.website %}{% if branding.phone or branding.email %} · {% endif %}<a href="{{ branding.website }}" style="color:#64748b;">{{ branding.website }}</a>{% endif %}
+            </div>
+            <div style="margin-top:10px;padding-top:10px;border-top:1px solid #e2e8f0;">
+              <a href="{{ online_url }}" style="color:{{ branding.primary_color }};text-decoration:underline;">Online ansehen</a>
+              &nbsp;&middot;&nbsp;
+              <a href="{{ archive_url }}" style="color:{{ branding.primary_color }};text-decoration:underline;">Newsletter-Archiv</a>
+              {% if unsubscribe_url %}
+              &nbsp;&middot;&nbsp;
+              <a href="{{ unsubscribe_url }}" style="color:#64748b;text-decoration:underline;">Newsletter abbestellen</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

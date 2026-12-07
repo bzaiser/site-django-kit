@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import newsletter_views, views
 
 app_name = "site_kit"
 
@@ -44,4 +44,15 @@ urlpatterns = [
     path("site/manage/pages/new/", views.page_create_view, name="page_create"),
     path("site/manage/pages/<int:pk>/", views.page_edit_view, name="page_edit"),
     path("site/manage/pages/<int:pk>/delete/", views.page_delete_view, name="page_delete"),
+    path("newsletter/", newsletter_views.newsletter_archive_view, name="newsletter_archive"),
+    path("newsletter/abonnieren/", newsletter_views.newsletter_subscribe_view, name="newsletter_subscribe"),
+    path("newsletter/bestaetigen/<uuid:token>/", newsletter_views.newsletter_confirm_view, name="newsletter_confirm"),
+    path("newsletter/abmelden/<uuid:token>/", newsletter_views.newsletter_unsubscribe_view, name="newsletter_unsubscribe"),
+    path("newsletter/<slug:slug>/", newsletter_views.newsletter_detail_view, name="newsletter_detail"),
+    path("site/newsletter/", newsletter_views.newsletter_manage_view, name="newsletter_manage"),
+    path("site/newsletter/neu/", newsletter_views.newsletter_editor_view, name="newsletter_new"),
+    path("site/newsletter/<int:pk>/editor/", newsletter_views.newsletter_editor_view, name="newsletter_editor"),
+    path("site/newsletter/<int:pk>/preview/", newsletter_views.newsletter_preview_iframe_view, name="newsletter_preview"),
+    path("site/newsletter/<int:pk>/duplicate/", newsletter_views.newsletter_duplicate_view, name="newsletter_duplicate"),
+    path("site/newsletter/<int:pk>/delete/", newsletter_views.newsletter_delete_view, name="newsletter_delete"),
 ]

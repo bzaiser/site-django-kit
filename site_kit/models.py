@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 from django.utils.text import slugify
 
@@ -132,6 +134,7 @@ class PageBlock(models.Model):
         ("downloads", "Downloads (domain_kit)"),
         ("faq_list", "FAQ-Akkordeon (list_kit)"),
         ("public_form", "Öffentliches Formular (list_kit)"),
+        ("newsletter_signup", "Newsletter-Anmeldung (Opt-In)"),
         ("quick_links", "Schnellzugriffe / Link-Kacheln"),
         ("program_hub", "Programme-Übersicht / Hub (cal_kit)"),
         ("annual_program", "Jahresprogramm / Angebotskatalog (cal_kit)"),
@@ -445,3 +448,77 @@ class PageBlock(models.Model):
     def is_compact(self) -> bool:
         cfg = self.config_json if isinstance(self.config_json, dict) else {}
         return bool(cfg.get("compact"))
+
+
+class NewsletterSubscriber(models.Model):
+    STATUS_CHOICES = [
+        ("pending", "Wartet auf Bestätigung (Opt-In)"),
+        ("active", "Aktiv"),
+        ("unsubscribed", "Abgemeldet (Opt-Out)"),
+    ]
+    SOURCE_CHOICES = [
+        ("web_optin", "Webseite (Double-Opt-In)"),
+        ("member_import", "Mitgliederliste"),
+        ("manual", "Manuell"),
+    ]
+    email = models.EmailField(unique=True, max_length=180)
+    name = models.CharField(max_length=140, blank=True, default="")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending", db_index=True)
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default="web_optin")
+    person_ref = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    confirm_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    unsubscribe_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    unsubscribed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "email"]
+
+    def __str__(self):
+        return f"{self.email} ({self.status})"
+
+
+class NewsletterIssue(models.Model):
+    STATUS_CHOICES = [
+        ("draft", "Entwurf"),
+        ("sent", "Versendet"),
+    ]
+    subject = models.CharField(max_length=200)
+    slug = models.SlugField(max_length=220, unique=True, blank=True)
+    preheader = models.CharField(max_length=220, blank=True, default="")
+    sender_name = models.CharField(max_length=140, blank=True, default="")
+    greeting = models.CharField(max_length=200, blank=True, default="Liebe Vereinsmitglieder und Freunde,")
+    intro_html = models.TextField(blank=True, default="")
+    show_toc = models.BooleanField(default=True)
+    selected_news_ids_json = models.JSONField(default=list, blank=True)
+    selected_event_ids_json = models.JSONField(default=list, blank=True)
+    event_notes_json = models.JSONField(default=dict, blank=True)
+    sections_json = models.JSONField(default=list, blank=True)
+    selected_doc_ids_json = models.JSONField(default=list, blank=True)
+    quote_text = models.TextField(blank=True, default="")
+    closing_text = models.CharField(max_length=180, blank=True, default="Herzliche Grüße")
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default="draft", db_index=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    sent_count = models.PositiveIntegerField(default=0)
+    failed_count = models.PositiveIntegerField(default=0)
+    rendered_snapshot_html = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-sent_at", "-created_at", "-id"]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.subject)[:180] or "newsletter"
+            cand = base
+            idx = 2
+            while NewsletterIssue.objects.filter(slug=cand).exclude(pk=self.pk).exists():
+                cand = f"{base}-{idx}"
+                idx += 1
+            self.slug = cand
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.subject

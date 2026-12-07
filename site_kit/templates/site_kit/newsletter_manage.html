@@ -1,0 +1,203 @@
+{% extends "design_studio/layouts/base.html" %}
+{% load i18n %}
+
+{% block title %}Newsletter verwalten{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-0"><i class="bi bi-envelope-paper me-2 text-primary"></i>Newsletter</h3>
+        <div class="text-muted small">Ausgaben zusammenstellen, als Vorschau prüfen, versenden und Abonnenten (Opt-In/Opt-Out) verwalten</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'site_kit:newsletter_archive' %}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Öffentliches Archiv
+        </a>
+        <a href="{% url 'site_kit:cockpit' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-pencil-square me-1"></i>Redaktion
+        </a>
+        <a href="{% url 'site_kit:newsletter_new' %}" class="btn btn-sm btn-primary rounded-pill px-3">
+            <i class="bi bi-plus-lg me-1"></i>Neue Ausgabe
+        </a>
+    </div>
+</div>
+
+<ul class="nav folder-tabs-bar mb-0" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link{% if active_tab != 'subscribers' %} active{% endif %}" id="nl-tab-issues" data-bs-toggle="tab" data-bs-target="#nl-pane-issues" type="button" role="tab">
+            <i class="bi bi-journal-text me-1"></i>Ausgaben
+            <span class="badge bg-body-secondary text-body border ms-1">{{ issues|length }}</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link{% if active_tab == 'subscribers' %} active{% endif %}" id="nl-tab-subs" data-bs-toggle="tab" data-bs-target="#nl-pane-subs" type="button" role="tab">
+            <i class="bi bi-people me-1"></i>Abonnenten
+            <span class="badge text-bg-success ms-1">{{ active_count }} aktiv</span>
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content ds-tab-panel p-3 p-md-4">
+    {# TAB 1: AUSGABEN #}
+    <div class="tab-pane fade{% if active_tab != 'subscribers' %} show active{% endif %}" id="nl-pane-issues" role="tabpanel">
+        {% if issues %}
+        <div class="d-flex flex-column gap-2">
+            {% for iss in issues %}
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="fw-bold">{{ iss.subject }}</span>
+                            {% if iss.status == 'sent' %}
+                            <span class="badge text-bg-success">Versendet</span>
+                            <span class="small text-muted">{{ iss.sent_at|date:"d.m.Y H:i" }} · {{ iss.sent_count }} Empfänger{% if iss.failed_count %} ({{ iss.failed_count }} Fehler){% endif %}</span>
+                            {% else %}
+                            <span class="badge text-bg-warning">Entwurf</span>
+                            <span class="small text-muted">Aktualisiert {{ iss.updated_at|date:"d.m.Y H:i" }}</span>
+                            {% endif %}
+                        </div>
+                        {% if iss.sender_name %}<div class="small text-muted">Absender: {{ iss.sender_name }}</div>{% endif %}
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-1">
+                        <a href="{% url 'site_kit:newsletter_editor' iss.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3"><i class="bi bi-pencil me-1"></i>Bearbeiten</a>
+                        <a href="{% url 'site_kit:newsletter_detail' iss.slug %}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Online-Ansicht öffnen"><i class="bi bi-eye me-1"></i>Online</a>
+                        <form method="post" action="{% url 'site_kit:newsletter_duplicate' iss.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Als Vorlage kopieren"><i class="bi bi-copy me-1"></i>Kopieren</button>
+                        </form>
+                        <form method="post" action="{% url 'site_kit:newsletter_delete' iss.id %}" class="d-inline" onsubmit="return confirm('Ausgabe „{{ iss.subject|escapejs }}“ wirklich löschen?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Löschen"><i class="bi bi-trash3"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-4">
+            <p class="mb-2">Noch keine Newsletter-Ausgaben angelegt.</p>
+            <a href="{% url 'site_kit:newsletter_new' %}" class="btn btn-sm btn-primary rounded-pill px-3"><i class="bi bi-plus-lg me-1"></i>Erste Ausgabe erstellen</a>
+        </div>
+        {% endif %}
+    </div>
+
+    {# TAB 2: ABONNENTEN #}
+    <div class="tab-pane fade{% if active_tab == 'subscribers' %} show active{% endif %}" id="nl-pane-subs" role="tabpanel">
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="border rounded-3 p-3 bg-body-tertiary bg-opacity-50 text-center">
+                    <div class="fs-4 fw-bold text-success">{{ active_count }}</div>
+                    <div class="small text-muted">Aktive Empfänger</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded-3 p-3 bg-body-tertiary bg-opacity-50 text-center">
+                    <div class="fs-4 fw-bold text-warning">{{ pending_count }}</div>
+                    <div class="small text-muted">Warten auf Opt-In</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="border rounded-3 p-3 bg-body-tertiary bg-opacity-50 text-center">
+                    <div class="fs-4 fw-bold text-secondary">{{ unsub_count }}</div>
+                    <div class="small text-muted">Abgemeldet (Opt-Out geschützt)</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-lg-6">
+                <form method="post" class="card shadow-sm border-0 h-100">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_subscriber">
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-person-plus me-1 text-primary"></i>Empfänger manuell hinzufügen</h6>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-sm-6">
+                                <label class="form-label small mb-1">E-Mail *</label>
+                                <input type="email" name="email" class="form-control form-control-sm" placeholder="name@beispiel.de" required>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label small mb-1">Name</label>
+                                <input type="text" name="name" class="form-control form-control-sm" placeholder="Optional">
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">Hinzufügen</button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            {% if has_domain_kit %}
+            <div class="col-lg-6">
+                <form method="post" class="card shadow-sm border-0 h-100">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="import_members">
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-2"><i class="bi bi-people me-1 text-primary"></i>Aus Personenliste übernehmen</h6>
+                        <div class="row g-2 align-items-end">
+                            <div class="col-sm-6">
+                                <label class="form-label small mb-1">Kategorie (optional)</label>
+                                <select name="category_id" class="form-select form-select-sm">
+                                    <option value="">Alle Kategorien</option>
+                                    {% for c in person_categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label small mb-1">Rolle (optional)</label>
+                                <select name="role_id" class="form-select form-select-sm">
+                                    <option value="">Alle Rollen</option>
+                                    {% for r in person_roles %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-12 d-flex justify-content-between align-items-center">
+                                <span class="small text-muted">Bereits abgemeldete Adressen bleiben gesperrt.</span>
+                                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-3">Übernehmen</button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>E-Mail</th>
+                        <th>Name</th>
+                        <th>Status</th>
+                        <th>Quelle</th>
+                        <th class="text-end">Aktion</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sub in subscribers %}
+                    <tr>
+                        <td class="fw-semibold small">{{ sub.email }}</td>
+                        <td class="small">{{ sub.name|default:"—" }}</td>
+                        <td>
+                            {% if sub.status == 'active' %}<span class="badge text-bg-success">Aktiv</span>
+                            {% elif sub.status == 'pending' %}<span class="badge text-bg-warning">Opt-In offen</span>
+                            {% else %}<span class="badge text-bg-secondary">Abgemeldet</span>{% endif %}
+                        </td>
+                        <td class="small text-muted">{{ sub.get_source_display }}</td>
+                        <td class="text-end">
+                            <form method="post" class="d-inline" onsubmit="return confirm('Abonnent {{ sub.email|escapejs }} entfernen?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_subscriber">
+                                <input type="hidden" name="subscriber_id" value="{{ sub.id }}">
+                                <button type="submit" class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash3"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted py-3 small">Noch keine Abonnenten eingetragen.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

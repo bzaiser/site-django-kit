@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:20px 12px;background-color:#f3f5f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;">
+        <tr>
+          <td style="padding:22px 26px;border-bottom:3px solid {{ branding.primary_color }};">
+            {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="{{ branding.org_name }}" style="max-height:38px;margin-bottom:8px;display:block;">{% endif %}
+            <h1 style="margin:0;font-size:19px;color:#0f172a;">Newsletter-Anmeldung bestätigen</h1>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:22px 26px;font-size:15px;line-height:1.55;color:#334155;">
+            <p style="margin:0 0 12px 0;">Hallo{% if subscriber.name %} {{ subscriber.name }}{% endif %},</p>
+            <p style="margin:0 0 18px 0;">vielen Dank für Ihr Interesse am Newsletter von <strong>{{ branding.org_name }}</strong>. Bitte bestätigen Sie Ihre E-Mail-Adresse mit einem Klick auf den folgenden Button:</p>
+            <p style="margin:0 0 18px 0;">
+              <a href="{{ confirm_url }}" style="display:inline-block;padding:10px 22px;background-color:{{ branding.primary_color }};color:#ffffff;font-weight:600;text-decoration:none;border-radius:999px;">Anmeldung jetzt bestätigen</a>
+            </p>
+            <p style="margin:0;font-size:12px;color:#64748b;">Falls Sie sich nicht angemeldet haben, können Sie diese E-Mail einfach ignorieren.</p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
