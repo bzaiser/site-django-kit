@@ -101,7 +101,8 @@
             <div class="card-header fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span><i class="bi bi-journals me-1"></i> Angebote &amp; Programme (auf der Webseite)</span>
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <a href="/calendar/offerings/" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                    {% url 'cal_kit:offering_list' as cal_offerings_top_url %}
+                    <a href="{{ cal_offerings_top_url|default:'/calendar/offerings/' }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                         <i class="bi bi-collection me-1"></i>Angebots-Vorlagen &amp; Reihenfolge
                     </a>
                     <a href="{% url 'site_kit:program_print_studio' %}" class="btn btn-sm btn-primary rounded-pill px-3">

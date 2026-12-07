@@ -9,6 +9,7 @@ escape = html.escape
 from django.apps import apps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -3587,6 +3588,8 @@ def manage_view(request):
             program_status_choices = getattr(Program, "STATUS_CHOICES", [])
         except Exception:
             program_status_choices = []
+    if active_tab == "programs" and not program_card_mode_choices:
+        active_tab = "pages"
     return render(
         request,
         "site_kit/manage.html",
