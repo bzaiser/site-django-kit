@@ -782,7 +782,7 @@
         {% endfor %}
     </div>
     {% else %}
-    {% include "site_kit/partials/_program_cards.html" with program_items=item.program_items program_obj=item.program_obj %}
+    {% include "site_kit/partials/_program_cards.html" with program_items=item.program_items program_obj=item.program_obj unscheduled_count=item.unscheduled_count active_year=item.program_year active_category=item.active_category %}
     {% endif %}
     {% if item.program_has_more %}
     <div class="mt-3 text-end">

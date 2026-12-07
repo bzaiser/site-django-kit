@@ -2271,7 +2271,7 @@ def _build_program_data(
         else:
             base_qs = base_qs.filter(program__isnull=True)
 
-        ev_years = set(CalendarEvent.objects.filter(is_public=True, offering__in=base_qs).dates("start_at", "year"))
+        ev_years = set(CalendarEvent.objects.filter(is_public=True, offering_template__in=base_qs).dates("start_at", "year"))
         years = sorted({d.year for d in ev_years} | {now.year}, reverse=True)
         if not sel_year:
             sel_year = now.year
@@ -3575,11 +3575,14 @@ def manage_view(request):
             programs = list(Program.objects.all())
             for pr in programs:
                 if pr.slug == "jahresprogramm":
-                    pr.offering_count = OfferingTemplate.objects.filter(
+                    pr_qs = OfferingTemplate.objects.filter(
                         Q(program=pr) | Q(program__isnull=True), is_active=True
-                    ).count()
+                    )
                 else:
-                    pr.offering_count = OfferingTemplate.objects.filter(program=pr, is_active=True).count()
+                    pr_qs = OfferingTemplate.objects.filter(program=pr, is_active=True)
+                pr.offering_count = pr_qs.count()
+                pr.scheduled_count = pr_qs.filter(events__is_public=True).distinct().count()
+                pr.unscheduled_count = max(0, pr.offering_count - pr.scheduled_count)
                 if getattr(pr, "status", "published") == "archived":
                     archived_programs.append(pr)
                 else:

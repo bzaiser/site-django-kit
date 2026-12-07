@@ -95,7 +95,18 @@
     {% endwith %}
     {% empty %}
     <div class="col-12">
-        <div class="card shadow-sm p-4 text-center text-muted">Aktuell sind keine öffentlichen Angebote im Programm hinterlegt.</div>
+        <div class="card shadow-sm p-4 text-center text-muted">
+            {% if unscheduled_count %}
+            <div class="mb-2">Für {{ active_year }} stehen noch keine festen Termine fest ({{ unscheduled_count }} Angebote in Planung).</div>
+            <div>
+                <a href="?jahr={{ active_year }}{% if active_category %}&kategorie={{ active_category }}{% endif %}&planung=1" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                    <i class="bi bi-hourglass-split me-1"></i>Angebote in Planung ansehen ({{ unscheduled_count }})
+                </a>
+            </div>
+            {% else %}
+            Aktuell sind keine öffentlichen Angebote im Programm hinterlegt.
+            {% endif %}
+        </div>
     </div>
     {% endfor %}
 </div>
