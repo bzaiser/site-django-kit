@@ -2753,6 +2753,15 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
         or auto_contacts
     )
 
+    raw_pt = (prog.get("program_title") or "Jahresprogramm").strip()
+    yr_m = re.search(r"\b(20\d{2})\b", raw_pt)
+    if yr_m:
+        program_display_year = yr_m.group(1)
+        program_title_base = re.sub(r"\s*\b" + program_display_year + r"\b\s*", " ", raw_pt).strip(" –-:") or raw_pt
+    else:
+        program_display_year = str(prog["year"])
+        program_title_base = raw_pt
+
     ctx.update({
         "program_items": all_items if studio_mode else visible_items,
         "all_program_items": all_items,
@@ -2762,6 +2771,9 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
         "active_year": prog["year"],
         "active_category": cat_id,
         "program_title": prog["program_title"],
+        "program_title_has_year": prog.get("program_title_has_year", False),
+        "program_title_base": program_title_base,
+        "program_display_year": program_display_year,
         "program_description": prog.get("program_description", ""),
         "program_slug": program_slug or "",
         "available_programs": available_programs,

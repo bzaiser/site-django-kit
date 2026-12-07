@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>{{ program_title|default:"Jahresprogramm" }} {{ active_year }}</title>
+<title>{{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</title>
 <style>
 {% with accent=branding.primary_color|default:'#2563eb' %}
 @page {
@@ -116,7 +116,7 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
             </td>
             {% endif %}
             <td>
-                <div class="hero-title">{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }} {{ active_year }}</div>
+                <div class="hero-title">{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</div>
                 {% if print_cfg.cover_subtitle or branding.tagline or site_cfg.tagline %}<div class="hero-sub">{{ print_cfg.cover_subtitle|default:branding.tagline|default:site_cfg.tagline }}</div>{% endif %}
             </td>
             {% if branding.channel.show_letterhead %}
@@ -222,7 +222,7 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
     <table style="width:100%;">
         <tr>
             <td>{{ branding.footer_text|default:branding.org_name }} {% if branding.address %}· {{ branding.address|linebreaksbr }}{% endif %}</td>
-            <td style="text-align:right;">{% if is_pdf_render %}Seite <pdf:pagenumber> von <pdf:pagecount>{% else %}{{ program_title|default:"Jahresprogramm" }} {{ active_year }}{% endif %}</td>
+            <td style="text-align:right;">{% if is_pdf_render %}Seite <pdf:pagenumber> von <pdf:pagecount>{% else %}{{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}{% endif %}</td>
         </tr>
     </table>
 </div>

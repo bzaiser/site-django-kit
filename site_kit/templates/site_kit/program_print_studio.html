@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }} {{ active_year }}</title>
+<title>{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</title>
 <link href="{% static 'design_studio/vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
 <link href="{% static 'design_studio/vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
 <style id="dynamicPageRule">@page { size: A4 portrait; margin: 14mm 14mm 16mm 14mm; }</style>
@@ -342,7 +342,7 @@ body {
             </a>
             <div class="fw-bold small d-none d-sm-block">
                 <i class="bi bi-book text-primary me-1"></i>
-                {% if studio_mode %}Programm-Druck-Studio{% else %}{{ program_title|default:"Jahresprogramm" }} {{ active_year }}{% endif %}
+                {% if studio_mode %}Programm-Druck-Studio{% else %}{{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}{% endif %}
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -517,7 +517,7 @@ body {
                                 <div id="pbCoverMottoPreview" class="pb-gal-motto">{{ print_cfg.cover_motto|default:branding.tagline|default:site_cfg.tagline }}</div>
                             </div>
                             <div class="pb-gal-center">
-                                <h1 class="pb-gal-title">{{ program_title|default:"Jahresprogramm" }} <strong>{{ active_year }}</strong></h1>
+                                <h1 class="pb-gal-title">{{ program_title_base|default:program_title|default:"Jahresprogramm" }} <strong>{{ program_display_year|default:active_year }}</strong></h1>
                                 <div id="pbCoverSubPreviewGal" class="small text-muted mb-3">{{ print_cfg.cover_subtitle }}</div>
                                 <div id="pbCoverArtworkWrap" class="pb-gal-artwork {% if not print_cfg.cover_image_url %}d-none{% endif %}">
                                     <img id="pbCoverArtworkImg" src="{{ print_cfg.cover_image_url }}" alt="{{ program_title }}">
@@ -546,9 +546,9 @@ body {
                                 <div class="d-flex justify-content-between align-items-start gap-3">
                                     <div>
                                         <div class="pb-cover-kicker">{{ branding.org_name|default:site_cfg.site_name }}</div>
-                                        <h1 class="pb-cover-title">{{ program_title|default:"Jahresprogramm" }}</h1>
+                                        <h1 class="pb-cover-title">{{ program_title_base|default:program_title|default:"Jahresprogramm" }}</h1>
                                         <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-                                            <span class="pb-cover-year">{{ active_year }}</span>
+                                            <span class="pb-cover-year">{{ program_display_year|default:active_year }}</span>
                                             <span id="pbCoverSubPreview" class="small opacity-90">{{ print_cfg.cover_subtitle|default:branding.tagline|default:site_cfg.tagline }}</span>
                                         </div>
                                     </div>
@@ -580,7 +580,7 @@ body {
                         <div class="d-flex align-items-center gap-3">
                             {% if branding.logo_url %}<img src="{{ branding.logo_url }}" alt="" style="max-height: 40px; max-width: 100px; object-fit: contain;">{% endif %}
                             <div>
-                                <h1>{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }} {{ active_year }}</h1>
+                                <h1>{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</h1>
                                 {% if branding.tagline or site_cfg.tagline %}<div class="small text-muted">{{ branding.tagline|default:site_cfg.tagline }}</div>{% endif %}
                             </div>
                         </div>
@@ -765,7 +765,7 @@ body {
 
                     <footer class="pb-doc-footer">
                         <span>{{ branding.footer_text|default:branding.org_name }}</span>
-                        <span>{{ program_title|default:"Jahresprogramm" }} {{ active_year }}</span>
+                        <span>{{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</span>
                     </footer>
                 </article>
             </div>
