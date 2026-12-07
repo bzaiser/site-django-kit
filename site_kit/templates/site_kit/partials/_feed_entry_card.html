@@ -1,4 +1,4 @@
-{% load design_studio_media %}<div class="card shadow-sm h-100 overflow-hidden position-relative d-flex flex-column">
+{% load design_studio_media %}<div class="card shadow-sm h-100 overflow-hidden position-relative d-flex flex-column{% if n.is_pinned %} border-top border-2 border-primary{% endif %}">
     {% with pos=item.block.image_position|default:'top-center' %}
     {% if item.image_wrap and 'left' in pos or item.image_wrap and 'right' in pos %}
     <div class="card-body p-3 flex-grow-1">
@@ -16,6 +16,7 @@
             {% endif %}
             {% endwith %}
             {% endif %}
+            {% if n.is_pinned %}<div class="mb-1"><span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle"><i class="bi bi-pin-angle-fill me-1"></i>Aktuell</span></div>{% endif %}
             <div class="fw-bold mb-1 site-feed-title"><a href="{{ detail_url }}" class="text-decoration-none text-reset {% if item.news_density != 'compact' %}stretched-link{% endif %}">{{ n.title }}</a></div>
             {% if n.resolved_subtitle %}<div class="small fw-medium text-body-secondary mb-1 site-feed-title">{{ n.resolved_subtitle }}</div>{% endif %}
             {% if item.show_entry_person and n.public_person %}
@@ -67,6 +68,7 @@
         {% endwith %}
         {% endif %}
         <div class="card-body p-3 flex-grow-1 min-w-0">
+            {% if n.is_pinned %}<div class="mb-1"><span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle"><i class="bi bi-pin-angle-fill me-1"></i>Aktuell</span></div>{% endif %}
             <div class="fw-bold mb-1 site-feed-title"><a href="{{ detail_url }}" class="text-decoration-none text-reset {% if item.news_density != 'compact' %}stretched-link{% endif %}">{{ n.title }}</a></div>
             {% if n.resolved_subtitle %}<div class="small fw-medium text-body-secondary mb-1 site-feed-title">{{ n.resolved_subtitle }}</div>{% endif %}
             {% if item.show_entry_person and n.public_person %}

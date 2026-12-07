@@ -47,7 +47,7 @@
                     <div class="{% if img_url and nip != 'none' %}col-md-7{% else %}col-12{% endif %}">
                         <div class="card-body p-4 d-flex flex-column justify-content-between h-100 gap-2">
                             <div>
-                                {% if entry.is_pinned %}<span class="badge text-bg-primary mb-2">Angepinnt</span>{% endif %}
+                                {% if entry.is_pinned %}<span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle mb-2"><i class="bi bi-pin-angle-fill me-1"></i>Aktuell</span>{% endif %}
                                 <h2 class="h3 fw-bold mb-2"><a href="{% url 'site_kit:news_detail' entry.slug %}" class="text-decoration-none text-reset stretched-link">{{ entry.title }}</a></h2>
                                 {% if entry.resolved_subtitle %}<div class="fw-medium text-body-secondary mb-2">{{ entry.resolved_subtitle }}</div>{% endif %}
                                 {% if entry.preview_html and feeds_cfg.news_show_excerpt %}<div class="text-muted mb-0 site-rich-preview">{{ entry.preview_html|truncatechars_html:260|safe }}</div>{% endif %}
@@ -70,7 +70,7 @@
                         {% endif %}
                         {% endwith %}
                         <div class="min-w-0">
-                            <h2 class="h6 fw-bold mb-0"><a href="{% url 'site_kit:news_detail' entry.slug %}" class="text-decoration-none text-reset stretched-link">{{ entry.title }}</a></h2>
+                            <h2 class="h6 fw-bold mb-0">{% if entry.is_pinned %}<span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle me-1"><i class="bi bi-pin-angle-fill me-1"></i>Aktuell</span>{% endif %}<a href="{% url 'site_kit:news_detail' entry.slug %}" class="text-decoration-none text-reset stretched-link">{{ entry.title }}</a></h2>
                             {% if entry.resolved_subtitle %}<div class="small text-muted text-truncate">{{ entry.resolved_subtitle }}</div>{% endif %}
                         </div>
                     </div>
@@ -89,7 +89,7 @@
                         <img src="{{ img_url }}" alt="{{ entry.title }}" loading="lazy" decoding="async" class="rounded-3 object-fit-cover flex-shrink-0" style="{% if nlay == 'magazine' %}width: 180px; height: 128px;{% else %}width: 104px; height: 80px;{% endif %}">
                         {% endif %}
                         <div class="flex-grow-1 min-w-0">
-                            {% if entry.is_pinned %}<span class="badge text-bg-primary mb-1">Angepinnt</span>{% endif %}
+                            {% if entry.is_pinned %}<span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle mb-1"><i class="bi bi-pin-angle-fill me-1"></i>Aktuell</span>{% endif %}
                             <h2 class="h5 fw-bold mb-1"><a href="{% url 'site_kit:news_detail' entry.slug %}" class="text-decoration-none text-reset stretched-link">{{ entry.title }}</a></h2>
                             {% if entry.resolved_subtitle %}<div class="small fw-medium text-body-secondary mb-1">{{ entry.resolved_subtitle }}</div>{% endif %}
                             {% if entry.preview_html and feeds_cfg.news_show_excerpt %}<div class="small text-muted mb-0 site-rich-preview">{{ entry.preview_html|truncatechars_html:160|safe }}</div>{% endif %}
@@ -103,7 +103,7 @@
                 {% endif %}
                 <div class="card-body p-3 d-flex flex-column justify-content-between gap-2">
                     <div>
-                        {% if entry.is_pinned %}<span class="badge text-bg-primary mb-1">Angepinnt</span>{% endif %}
+                        {% if entry.is_pinned %}<span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle mb-1"><i class="bi bi-pin-angle-fill me-1"></i>Aktuell</span>{% endif %}
                         <h2 class="h5 fw-bold mb-1"><a href="{% url 'site_kit:news_detail' entry.slug %}" class="text-decoration-none text-reset stretched-link">{{ entry.title }}</a></h2>
                         {% if entry.resolved_subtitle %}<div class="small fw-medium text-body-secondary mb-1">{{ entry.resolved_subtitle }}</div>{% endif %}
                         {% if entry.preview_html and feeds_cfg.news_show_excerpt %}<div class="small text-muted mb-0 site-rich-preview">{{ entry.preview_html|truncatechars_html:140|safe }}</div>{% endif %}
