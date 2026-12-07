@@ -10,6 +10,7 @@ urlpatterns = [
     path("news/", views.news_list_view, name="news_list"),
     path("news/archiv/", views.news_archive_view, name="news_archive"),
     path("news/feed.xml", views.news_rss_view, name="news_rss"),
+    path("news/<slug:slug>/foto/", views.news_photo_download_view, name="news_photo_download"),
     path("news/<slug:slug>/", views.news_detail_view, name="news_detail"),
     path("eintrag/<int:pk>/", views.collection_entry_detail_view, name="collection_entry_detail"),
     path("termine/", views.events_list_view, name="events_list"),

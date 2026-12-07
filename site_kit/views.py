@@ -1696,6 +1696,46 @@ def news_archive_view(request):
     return render(request, "site_kit/news_archive.html", ctx)
 
 
+def news_photo_download_view(request, slug):
+    import mimetypes
+    import os
+    from django.http import FileResponse
+    if not apps.is_installed("list_kit"):
+        raise Http404()
+    from list_kit.models import Entry
+    entry = Entry.objects.filter(slug=slug, visibility="public").first()
+    if not entry and str(slug).isdigit():
+        entry = Entry.objects.filter(pk=int(slug), visibility="public").first()
+    if not entry:
+        raise Http404()
+    file_field = None
+    if getattr(entry, "cover_media_asset_id", None) and getattr(entry, "cover_media_asset", None) and entry.cover_media_asset.file:
+        file_field = entry.cover_media_asset.file
+    elif getattr(entry, "cover_image", None):
+        file_field = entry.cover_image
+    else:
+        first_img = entry.images.first()
+        if first_img:
+            if getattr(first_img, "media_asset_id", None) and getattr(first_img, "media_asset", None) and first_img.media_asset.file:
+                file_field = first_img.media_asset.file
+            elif getattr(first_img, "image", None):
+                file_field = first_img.image
+    if file_field:
+        try:
+            ext = os.path.splitext(file_field.name)[1].lower() or ".jpg"
+            ctype, _ = mimetypes.guess_type(file_field.name)
+            resp = FileResponse(file_field.open("rb"), content_type=ctype or "application/octet-stream")
+            dl_name = f"{entry.slug or entry.id}{ext}"
+            resp["Content-Disposition"] = f'inline; filename="{dl_name}"'
+            return resp
+        except Exception:
+            pass
+    ext_url = (entry.resolved_primary_image_url or "").strip()
+    if ext_url:
+        return redirect(ext_url)
+    raise Http404()
+
+
 def news_detail_view(request, slug):
     if not apps.is_installed("list_kit"):
         raise Http404()
