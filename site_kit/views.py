@@ -1295,6 +1295,8 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         except Exception:
             data["people"] = []
         data["show_photos"] = cfg.get("show_photos", True)
+        data["show_job_title"] = cfg.get("show_job_title", True)
+        data["show_email"] = cfg.get("show_email", True)
         data["person_col_span"] = int(cfg.get("person_col_span") or 4)
         pcs = cfg.get("person_card_style") or "card"
         data["person_card_style"] = pcs
@@ -3417,12 +3419,14 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["compact"] = request.POST.get("compact") == "on"
     if "show_photos" in request.POST or "people_layout_present" in request.POST:
         cfg["show_photos"] = request.POST.get("show_photos") == "on"
+        cfg["show_job_title"] = request.POST.get("show_job_title") == "on"
+        cfg["show_email"] = request.POST.get("show_email") == "on"
     if "person_col_span" in request.POST:
         raw_pcs = (request.POST.get("person_col_span") or "").strip()
         cfg["person_col_span"] = int(raw_pcs) if raw_pcs.isdigit() and int(raw_pcs) in (12, 6, 4, 3) else 4
     if "person_card_style" in request.POST:
         pcs = (request.POST.get("person_card_style") or "card").strip()
-        cfg["person_card_style"] = pcs if pcs in ("card", "horizontal", "flat") else "card"
+        cfg["person_card_style"] = pcs if pcs in ("card", "horizontal", "flat", "minimal") else "card"
     if "people_layout" in request.POST:
         pl = (request.POST.get("people_layout") or "grid").strip()
         cfg["people_layout"] = pl if pl in ("grid", "carousel") else "grid"

@@ -206,6 +206,7 @@
                     <option value="card" {% if not b or b.config_json.person_card_style == 'card' or not b.config_json.person_card_style %}selected{% endif %}>Standard-Karte</option>
                     <option value="horizontal" {% if b and b.config_json.person_card_style == 'horizontal' %}selected{% endif %}>Visitenkarte</option>
                     <option value="flat" {% if b and b.config_json.person_card_style == 'flat' %}selected{% endif %}>Dezent (ohne Rahmen)</option>
+                    <option value="minimal" {% if b and b.config_json.person_card_style == 'minimal' %}selected{% endif %}>Minimal (Nur Name / Funktion / E-Mail)</option>
                 </select>
             </div>
             <div class="col-6 col-md-3">
@@ -221,6 +222,16 @@
             <div class="col-6 col-md-3">
                 <label class="form-label small mb-1">Max. Anzahl</label>
                 <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:12 }}{% else %}12{% endif %}" class="form-control form-control-sm">
+            </div>
+            <div class="col-12 col-md-9 d-flex flex-wrap align-items-end gap-3 pb-1">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" name="show_job_title" id="pplShowJob-{{ uid|default:'add' }}" {% if not b or b.config_json.show_job_title|default_if_none:True %}checked{% endif %}>
+                    <label class="form-check-label small" for="pplShowJob-{{ uid|default:'add' }}">Funktion (Jobtitel) anzeigen</label>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" name="show_email" id="pplShowEmail-{{ uid|default:'add' }}" {% if not b or b.config_json.show_email|default_if_none:True %}checked{% endif %}>
+                    <label class="form-check-label small" for="pplShowEmail-{{ uid|default:'add' }}">E-Mail anzeigen</label>
+                </div>
             </div>
         </div>
         {% endif %}
