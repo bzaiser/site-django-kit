@@ -144,6 +144,7 @@ class PageBlock(models.Model):
         ("video", "Video (Upload / YouTube / Vimeo)"),
         ("stats_bar", "Kennzahlen-Leiste"),
         ("shop_catalog", "Shop / Produktkatalog (commerce_kit)"),
+        ("community_feed", "Community-Feed (community_kit)"),
         ("rich_html", "HTML / WYSIWYG (Admin-Layout)"),
     ]
     COL_SPAN_CHOICES = [

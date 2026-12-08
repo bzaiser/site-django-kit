@@ -161,9 +161,25 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
                     "default_icon": "bi-bag",
                     "default_display": "text_only",
                     "default_visible": True,
-                    "match_url_names": ("shop",),
+                    "match_url_names": ("shop", "shop_checkout"),
                     "page_id": None,
                 })
+        except Exception:
+            pass
+
+    if apps.is_installed("community_kit"):
+        try:
+            comm_url = reverse("community_kit:feed")
+            base.append({
+                "key": "community",
+                "url": comm_url,
+                "default_label": "Community",
+                "default_icon": "bi-people",
+                "default_display": "text_only",
+                "default_visible": True,
+                "match_url_names": (),
+                "page_id": None,
+            })
         except Exception:
             pass
 
@@ -1380,10 +1396,13 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
 
     elif block.block_type == "shop_catalog" and apps.is_installed("commerce_kit"):
         try:
+            from commerce_kit.cart import get_cart_summary
             from commerce_kit.models import CommerceSettings, Product, ProductCategory
             scfg = CommerceSettings.get_solo()
             cat_slug = ((request.GET.get("shop_kat") or "").strip() if request else "") or (cfg.get("category_slug") or "").strip()
             qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
+            if apps.is_installed("apps.moodsticks"):
+                qs = qs.select_related("mood_profile").prefetch_related("mood_relations__mood")
             if cat_slug:
                 qs = qs.filter(category__slug=cat_slug)
             try:
@@ -1396,9 +1415,26 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             data["shop_products"] = list(qs)
             data["shop_categories"] = list(ProductCategory.objects.all())
             data["shop_active_cat"] = cat_slug
+            data["shop_cart"] = get_cart_summary(request) if request else None
         except Exception:
             data["shop_products"] = []
             data["shop_categories"] = []
+
+    elif block.block_type == "community_feed" and apps.is_installed("community_kit"):
+        try:
+            from community_kit.models import CommunityPost, CommunitySettings
+            try:
+                lim = max(1, min(24, int(cfg.get("limit") or 6)))
+            except (TypeError, ValueError):
+                lim = 6
+            data["community_cfg"] = CommunitySettings.get_solo()
+            data["community_posts"] = list(
+                CommunityPost.objects.filter(is_published=True)
+                .select_related("author")
+                .prefetch_related("comments")[:lim]
+            )
+        except Exception:
+            data["community_posts"] = []
 
     elif block.block_type == "quick_links":
         data["quick_links"] = cfg.get("links") if isinstance(cfg.get("links"), list) else []
@@ -2220,6 +2256,7 @@ def events_list_view(request):
 def public_shop_page_view(request):
     if not apps.is_installed("commerce_kit"):
         raise Http404()
+    from commerce_kit.cart import get_cart_summary
     from commerce_kit.models import CommerceSettings, Product, ProductCategory
 
     scfg = CommerceSettings.get_solo()
@@ -2227,6 +2264,8 @@ def public_shop_page_view(request):
         raise Http404()
     cat_slug = (request.GET.get("shop_kat") or "").strip()
     qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
+    if apps.is_installed("apps.moodsticks"):
+        qs = qs.select_related("mood_profile").prefetch_related("mood_relations__mood")
     if cat_slug:
         qs = qs.filter(category__slug=cat_slug)
     ctx = _public_base_context(request)
@@ -2235,8 +2274,29 @@ def public_shop_page_view(request):
         "shop_products": list(qs),
         "shop_categories": list(ProductCategory.objects.all()),
         "shop_active_cat": cat_slug,
+        "shop_cart": get_cart_summary(request),
     })
     return render(request, "site_kit/shop.html", ctx)
+
+
+def public_shop_checkout_view(request):
+    if not apps.is_installed("commerce_kit"):
+        raise Http404()
+    from commerce_kit.cart import get_cart_summary
+    from commerce_kit.models import CommerceSettings, Order
+
+    scfg = CommerceSettings.get_solo()
+    if not scfg.enable_shop:
+        raise Http404()
+    done_num = (request.GET.get("done") or "").strip()
+    done_order = Order.objects.filter(order_number=done_num).prefetch_related("items").first() if done_num else None
+    ctx = _public_base_context(request)
+    ctx.update({
+        "shop_cfg": scfg,
+        "shop_cart": get_cart_summary(request),
+        "done_order": done_order,
+    })
+    return render(request, "site_kit/shop_checkout.html", ctx)
 
 
 def event_detail_view(request, pk):

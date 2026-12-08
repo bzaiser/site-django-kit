@@ -1,13 +1,28 @@
-{% if shop_categories %}
-<div class="d-flex flex-wrap gap-2 mb-4">
-    <a href="{{ request.path }}" class="btn btn-sm rounded-pill {% if not shop_active_cat %}btn-primary{% else %}btn-outline-secondary{% endif %}">Alle</a>
-    {% for cat in shop_categories %}
-    <a href="{{ request.path }}?shop_kat={{ cat.slug }}" class="btn btn-sm rounded-pill {% if shop_active_cat == cat.slug %}btn-primary{% else %}btn-outline-secondary{% endif %}">
-        {% if cat.icon %}<i class="bi {{ cat.icon }} me-1"></i>{% endif %}{{ cat.name }}
-    </a>
-    {% endfor %}
+{% url 'moodsticks:mood_finder' as mood_finder_url %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="d-flex flex-wrap gap-2">
+        {% if shop_categories %}
+        <a href="{{ request.path }}" class="btn btn-sm rounded-pill {% if not shop_active_cat %}btn-primary{% else %}btn-outline-secondary{% endif %}">Alle</a>
+        {% for cat in shop_categories %}
+        <a href="{{ request.path }}?shop_kat={{ cat.slug }}" class="btn btn-sm rounded-pill {% if shop_active_cat == cat.slug %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+            {% if cat.icon %}<i class="bi {{ cat.icon }} me-1"></i>{% endif %}{{ cat.name }}
+        </a>
+        {% endfor %}
+        {% endif %}
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        {% if mood_finder_url %}
+        <a href="{{ mood_finder_url }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-compass me-1"></i>Stimmungs-Finder
+        </a>
+        {% endif %}
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#siteCartOffcanvas" aria-controls="siteCartOffcanvas">
+            <i class="bi bi-cart3"></i>
+            <span>Warenkorb</span>
+            <span class="badge rounded-pill text-bg-light text-dark site-cart-count">{{ shop_cart.total_items|default:0 }}</span>
+        </button>
+    </div>
 </div>
-{% endif %}
 
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
     {% for p in shop_products %}
@@ -18,71 +33,43 @@
             {% endif %}
             <div class="card-body d-flex flex-column">
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                    <h5 class="card-title mb-0">{{ p.title }}</h5>
+                    <h5 class="card-title mb-0 d-flex align-items-center gap-2">
+                        {% if p.mood_profile and p.mood_profile.color_hex %}
+                        <span class="rounded-circle d-inline-block flex-shrink-0" style="width:12px;height:12px;background:{{ p.mood_profile.color_hex }};"></span>
+                        {% endif %}
+                        <span>{{ p.title }}</span>
+                    </h5>
                     {% if p.category %}
                     <span class="badge bg-body-secondary text-body border rounded-pill fw-normal">{{ p.category.name }}</span>
                     {% endif %}
                 </div>
                 {% if p.description %}
-                <p class="card-text text-muted small">{{ p.description|truncatewords:24 }}</p>
+                <p class="card-text text-muted small mb-2">{{ p.description|truncatewords:24 }}</p>
+                {% endif %}
+                {% if p.mood_relations.all %}
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    {% for rel in p.mood_relations.all %}
+                    <span class="badge bg-body-secondary text-body border rounded-pill fw-normal small">
+                        {{ rel.mood.icon }} {{ rel.mood.name }}: {{ rel.impact_percentage }}%
+                    </span>
+                    {% endfor %}
+                </div>
                 {% endif %}
                 <div class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between gap-2">
                     <div>
                         <div class="fs-5 fw-bold">{{ p.price_gross }} {{ shop_cfg.currency_symbol|default:"€" }}</div>
                         <div class="small text-muted">
-                            {% if p.stock_quantity > 0 %}<i class="bi bi-check-circle text-success me-1"></i>Auf Lager{% else %}<i class="bi bi-clock text-warning me-1"></i>Auf Bestellung{% endif %}
+                            inkl. MwSt.{% if shop_cfg.enable_shipping %}, zzgl. Versand{% endif %}
                         </div>
                     </div>
-                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#siteShopOrderModal{{ p.id }}">
-                        <i class="bi bi-bag-plus me-1"></i>Bestellen
+                    <button type="button"
+                            class="btn btn-primary btn-sm rounded-pill px-3 site-add-to-cart-btn"
+                            data-add-url="{% url 'commerce_kit:cart_add' p.id %}"
+                            data-product-id="{{ p.id }}">
+                        <i class="bi bi-cart-plus me-1"></i>In den Korb
                     </button>
                 </div>
             </div>
-        </div>
-    </div>
-
-    <div class="modal fade" id="siteShopOrderModal{{ p.id }}" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <form method="post" action="{% url 'commerce_kit:shop' %}" class="modal-content">
-                {% csrf_token %}
-                <input type="hidden" name="product_id" value="{{ p.id }}">
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-bag-check me-2"></i>{{ p.title }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
-                </div>
-                <div class="modal-body d-flex flex-column gap-3">
-                    <div class="d-flex justify-content-between align-items-center bg-body-tertiary rounded-3 p-2 px-3 small">
-                        <span>Einzelpreis inkl. MwSt.</span>
-                        <strong>{{ p.price_gross }} {{ shop_cfg.currency_symbol|default:"€" }}</strong>
-                    </div>
-                    <div>
-                        <label class="form-label small fw-semibold">Menge</label>
-                        <input type="number" name="quantity" class="form-control" value="1" min="1" max="99" required>
-                    </div>
-                    <div>
-                        <label class="form-label small fw-semibold">Name *</label>
-                        <input type="text" name="customer_name" class="form-control" required>
-                    </div>
-                    <div>
-                        <label class="form-label small fw-semibold">E-Mail *</label>
-                        <input type="email" name="customer_email" class="form-control" required>
-                    </div>
-                    <div>
-                        <label class="form-label small fw-semibold">Lieferadresse</label>
-                        <textarea name="shipping_address" class="form-control" rows="2" placeholder="Straße, PLZ Ort"></textarea>
-                    </div>
-                    {% if shop_cfg.enable_shipping %}
-                    <div class="small text-muted">
-                        Versand: {{ shop_cfg.default_shipping_cost }} {{ shop_cfg.currency_symbol|default:"€" }}{% if shop_cfg.free_shipping_from %} (versandkostenfrei ab {{ shop_cfg.free_shipping_from }} {{ shop_cfg.currency_symbol|default:"€" }}){% endif %}
-                    </div>
-                    {% endif %}
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Abbrechen</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-3"><i class="bi bi-check2 me-1"></i>Verbindlich anfragen</button>
-                </div>
-            </form>
         </div>
     </div>
     {% empty %}
@@ -91,3 +78,153 @@
     </div>
     {% endfor %}
 </div>
+
+<!-- Offcanvas Warenkorb-Drawer (einmal pro Seite) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="siteCartOffcanvas" aria-labelledby="siteCartOffcanvasLabel">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title fw-bold" id="siteCartOffcanvasLabel">
+            <i class="bi bi-cart3 me-2 text-primary"></i>Dein Warenkorb
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Schließen"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column">
+        <div id="siteCartItems" class="d-flex flex-column gap-2 flex-grow-1">
+            {% for it in shop_cart.items %}
+            <div class="card border shadow-none">
+                <div class="card-body p-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="fw-semibold small text-truncate">{{ it.title }}</div>
+                        <div class="small text-muted">{{ it.unit_price }} {{ shop_cart.currency }} / Stk.</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle px-2 py-0 site-cart-qty-btn" data-pid="{{ it.product_id }}" data-qty="{{ it.qty|add:'-1' }}">&minus;</button>
+                        <span class="px-2 fw-semibold small">{{ it.qty }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle px-2 py-0 site-cart-qty-btn" data-pid="{{ it.product_id }}" data-qty="{{ it.qty|add:'1' }}">+</button>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center text-muted py-5 small">Dein Warenkorb ist noch leer.</div>
+            {% endfor %}
+        </div>
+
+        <div id="siteCartSummary" class="border-top pt-3 mt-3 {% if not shop_cart.items %}d-none{% endif %}">
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Zwischensumme</span>
+                <span id="siteCartSubtotal">{{ shop_cart.subtotal|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
+            </div>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">Versandkosten</span>
+                <span id="siteCartShipping">{{ shop_cart.shipping_cost|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
+            </div>
+            <div id="siteCartFreeNote" class="small text-info mb-2 {% if not shop_cart.free_shipping_remaining or shop_cart.free_shipping_remaining == 0 %}d-none{% endif %}">
+                Noch <strong id="siteCartFreeVal">{{ shop_cart.free_shipping_remaining }} {{ shop_cart.currency|default:"€" }}</strong> bis versandkostenfrei!
+            </div>
+            <div class="d-flex justify-content-between fw-bold fs-5 border-top pt-2 mb-3">
+                <span>Gesamtsumme</span>
+                <span id="siteCartTotal">{{ shop_cart.total_gross|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
+            </div>
+            <a href="{% url 'site_kit:shop_checkout' %}" class="btn btn-primary w-100 rounded-pill py-2 fw-semibold">
+                <i class="bi bi-credit-card me-1"></i>Zur Kasse gehen
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    if (window.__siteCartBound) return;
+    window.__siteCartBound = true;
+
+    function getCookie(name) {
+        const m = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+        return m ? decodeURIComponent(m[2]) : "";
+    }
+
+    function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+
+    function renderCart(cart) {
+        document.querySelectorAll(".site-cart-count").forEach((el) => { el.textContent = cart.total_items; });
+        const listEl = document.getElementById("siteCartItems");
+        const sumEl = document.getElementById("siteCartSummary");
+        if (!listEl || !sumEl) return;
+
+        if (!cart.items || !cart.items.length) {
+            listEl.innerHTML = '<div class="text-center text-muted py-5 small">Dein Warenkorb ist noch leer.</div>';
+            sumEl.classList.add("d-none");
+            return;
+        }
+        sumEl.classList.remove("d-none");
+        listEl.innerHTML = cart.items.map((it) => `
+            <div class="card border shadow-none">
+                <div class="card-body p-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="fw-semibold small text-truncate d-flex align-items-center gap-1">
+                            ${it.color_hex ? `<span class="rounded-circle d-inline-block flex-shrink-0" style="width:10px;height:10px;background:${escapeHtml(it.color_hex)};"></span>` : ""}
+                            <span>${escapeHtml(it.title)}</span>
+                        </div>
+                        <div class="small text-muted">${escapeHtml(it.unit_price)} ${escapeHtml(cart.currency)} / Stk.</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle px-2 py-0 site-cart-qty-btn" data-pid="${it.product_id}" data-qty="${it.qty - 1}">&minus;</button>
+                        <span class="px-2 fw-semibold small">${it.qty}</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle px-2 py-0 site-cart-qty-btn" data-pid="${it.product_id}" data-qty="${it.qty + 1}">+</button>
+                    </div>
+                </div>
+            </div>
+        `).join("");
+
+        document.getElementById("siteCartSubtotal").textContent = cart.subtotal + " " + cart.currency;
+        document.getElementById("siteCartShipping").textContent = cart.shipping_cost + " " + cart.currency;
+        document.getElementById("siteCartTotal").textContent = cart.total_gross + " " + cart.currency;
+        const freeNote = document.getElementById("siteCartFreeNote");
+        const freeVal = document.getElementById("siteCartFreeVal");
+        if (freeNote && freeVal) {
+            const rem = parseFloat(cart.free_shipping_remaining || "0");
+            freeNote.classList.toggle("d-none", !(rem > 0));
+            freeVal.textContent = cart.free_shipping_remaining + " " + cart.currency;
+        }
+    }
+
+    async function postCart(url, bodyObj) {
+        const fd = new URLSearchParams(bodyObj || {});
+        const resp = await fetch(url, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": getCookie("csrftoken"),
+                "X-Requested-With": "XMLHttpRequest",
+                "Accept": "application/json",
+            },
+            body: fd,
+        });
+        const data = await resp.json();
+        if (data && data.ok && data.cart) {
+            renderCart(data.cart);
+        }
+        return data;
+    }
+
+    document.addEventListener("click", async (ev) => {
+        const addBtn = ev.target.closest(".site-add-to-cart-btn");
+        if (addBtn) {
+            ev.preventDefault();
+            const url = addBtn.getAttribute("data-add-url");
+            await postCart(url, { quantity: "1" });
+            const offEl = document.getElementById("siteCartOffcanvas");
+            if (offEl && window.bootstrap && bootstrap.Offcanvas) {
+                bootstrap.Offcanvas.getOrCreateInstance(offEl).show();
+            }
+            return;
+        }
+        const qtyBtn = ev.target.closest(".site-cart-qty-btn");
+        if (qtyBtn) {
+            ev.preventDefault();
+            const pid = qtyBtn.getAttribute("data-pid");
+            const qty = qtyBtn.getAttribute("data-qty");
+            await postCart(`/commerce/cart/update/${pid}/`, { quantity: qty });
+        }
+    });
+})();
+</script>

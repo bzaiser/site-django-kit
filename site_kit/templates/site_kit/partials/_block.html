@@ -1124,7 +1124,18 @@
     <div class="{{ item.block.block_padding_class }}">
         {% include "site_kit/partials/_block_header.html" with placement="body" title=shop_title subtitle=item.block.subtitle body_intro=item.block.body icon="bi-bag" item=item %}
     {% endwith %}
-        {% include "site_kit/partials/_shop_catalog_body.html" with shop_cfg=item.shop_cfg shop_products=item.shop_products shop_categories=item.shop_categories shop_active_cat=item.shop_active_cat %}
+        {% include "site_kit/partials/_shop_catalog_body.html" with shop_cfg=item.shop_cfg shop_products=item.shop_products shop_categories=item.shop_categories shop_active_cat=item.shop_active_cat shop_cart=item.shop_cart %}
+    </div>
+</section>
+
+{% elif item.block.block_type == 'community_feed' %}
+<section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
+    {% with comm_title=item.block.title|default:"Community" %}
+    {% include "site_kit/partials/_block_header.html" with placement="top" title=comm_title subtitle=item.block.subtitle icon="bi-people" item=item %}
+    <div class="{{ item.block.block_padding_class }}">
+        {% include "site_kit/partials/_block_header.html" with placement="body" title=comm_title subtitle=item.block.subtitle body_intro=item.block.body icon="bi-people" item=item %}
+    {% endwith %}
+        {% include "site_kit/partials/_community_feed_body.html" with community_posts=item.community_posts community_cfg=item.community_cfg %}
     </div>
 </section>
 
