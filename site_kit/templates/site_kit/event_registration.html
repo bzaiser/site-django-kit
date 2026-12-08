@@ -15,8 +15,9 @@
                 {{ event_obj.start_at|date:"d.m.Y · H:i" }}{% if event_obj.location %} · {{ event_obj.location }}{% endif %}{% if event_obj.instructor_name %} · {{ event_obj.instructor_name }}{% endif %}
             </div>
             {% if is_full %}
-            <div class="alert alert-danger py-2 small mt-2 mb-0">
-                <strong>Hinweis:</strong> Dieser Kurs ist aktuell ausgebucht ({{ reg_count }}/{{ event_obj.max_participants }}). Sie können dennoch eine Anfrage für die Warteliste senden.
+            <div class="alert alert-warning py-2 small mt-2 mb-0">
+                <i class="bi bi-clock-history me-1"></i><strong>Ausgebucht ({{ reg_count }}/{{ event_obj.max_participants }}) — Automatische Warteliste aktiv:</strong>
+                Ihre Anmeldung wird automatisch auf die Warteliste gesetzt. Sobald ein Platz frei wird, benachrichtigen wir Sie per E-Mail.
             </div>
             {% elif event_obj.max_participants %}
             <div class="alert alert-success py-2 small mt-2 mb-0">
@@ -56,7 +57,9 @@
                     <i class="bi bi-file-earmark-text me-1"></i>Es gelten unsere <a href="{% url 'site_kit:program_terms' %}" target="_blank" class="fw-semibold">Teilnahmebedingungen &amp; Stornoregeln</a>.
                 </div>
                 <div>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4">Anmeldung absenden</button>
+                    <button type="submit" class="btn {% if is_full %}btn-warning{% else %}btn-primary{% endif %} rounded-pill px-4">
+                        {% if is_full %}<i class="bi bi-clock-history me-1"></i>Auf Warteliste eintragen{% else %}Anmeldung absenden{% endif %}
+                    </button>
                 </div>
             </form>
         </div>

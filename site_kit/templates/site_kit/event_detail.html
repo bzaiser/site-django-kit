@@ -54,8 +54,8 @@
                         {% elif max_participants %}
                         <span class="badge text-bg-success">Noch {{ seats_left }} Plätze frei</span>
                         {% endif %}
-                        <a href="{% url 'site_kit:event_registration' %}?event={{ ev.id }}" class="btn btn-sm {% if is_full %}btn-outline-secondary{% else %}btn-primary{% endif %} rounded-pill px-4">
-                            {% if is_full %}Warteliste / Anfrage{% else %}Jetzt anmelden{% endif %}
+                        <a href="{% url 'site_kit:event_registration' %}?event={{ ev.id }}" class="btn btn-sm {% if is_full %}btn-outline-warning{% else %}btn-primary{% endif %} rounded-pill px-4">
+                            {% if is_full %}<i class="bi bi-clock-history me-1"></i>Auf die Warteliste{% else %}Jetzt anmelden{% endif %}
                         </a>
                     </div>
                     {% endif %}

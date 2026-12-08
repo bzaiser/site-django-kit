@@ -2550,17 +2550,7 @@ def _build_program_data(
             for p in Person.objects.all():
                 people_map[f"person:{p.id}"] = p
 
-        reg_counts = {}
-        if apps.is_installed("list_kit"):
-            from list_kit.models import Entry
-            for ev_id in (
-                Entry.objects.filter(collection__template__slug="kurs-anmeldung")
-                .exclude(status__iexact="Abgelehnt")
-                .exclude(status__iexact="Abgesagt")
-                .values_list("custom_data_json__event_id", flat=True)
-            ):
-                if ev_id:
-                    reg_counts[str(ev_id)] = reg_counts.get(str(ev_id), 0) + 1
+        reg_counts = _get_event_registration_counts()
 
         base_qs = OfferingTemplate.objects.filter(show_in_program=True, is_active=True)
         if program_slug == "__all__":
@@ -2612,6 +2602,7 @@ def _build_program_data(
                     "is_past": is_past,
                     "is_full": is_full,
                     "can_register": bool(ev.allow_registration and not is_past and not is_full),
+                    "can_waitlist": bool(ev.allow_registration and not is_past and is_full),
                 })
 
             if not ev_rows:
@@ -2704,6 +2695,7 @@ def offering_preview_view(request, pk):
             "is_past": is_past,
             "is_full": is_full,
             "can_register": bool(ev.allow_registration and not is_past and not is_full),
+            "can_waitlist": bool(ev.allow_registration and not is_past and is_full),
         })
 
     inst_person = people_map.get(tpl.instructor_ref)
