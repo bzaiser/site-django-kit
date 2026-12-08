@@ -28,6 +28,7 @@ urlpatterns = [
     path("programm/<slug:program_slug>/studio/", views.program_print_studio_view, name="program_detail_print_studio"),
     path("programm/<slug:program_slug>/pdf/", views.annual_program_pdf_view, name="program_detail_pdf"),
     path("programm/<slug:program_slug>/", views.annual_program_view, name="program_detail"),
+    path("shop/", views.public_shop_page_view, name="shop"),
     path("anmeldung/", views.event_registration_view, name="event_registration"),
     path("formular/<slug:slug>/", views.public_form_view, name="public_form"),
     path("dokument/<int:pk>/ansehen/", views.public_document_view, name="public_doc_view"),

@@ -1117,6 +1117,17 @@
     </div>
 </section>
 
+{% elif item.block.block_type == 'shop_catalog' %}
+<section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
+    {% with shop_title=item.block.title|default:"Shop" %}
+    {% include "site_kit/partials/_block_header.html" with placement="top" title=shop_title subtitle=item.block.subtitle icon="bi-bag" item=item %}
+    <div class="{{ item.block.block_padding_class }}">
+        {% include "site_kit/partials/_block_header.html" with placement="body" title=shop_title subtitle=item.block.subtitle body_intro=item.block.body icon="bi-bag" item=item %}
+    {% endwith %}
+        {% include "site_kit/partials/_shop_catalog_body.html" with shop_cfg=item.shop_cfg shop_products=item.shop_products shop_categories=item.shop_categories shop_active_cat=item.shop_active_cat %}
+    </div>
+</section>
+
 {% elif item.block.block_type == 'rich_html' %}
 {% with ip=item.image_pos_norm|default:'middle-right' %}
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>

@@ -150,6 +150,23 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
             except Exception:
                 pass
 
+    if apps.is_installed("commerce_kit"):
+        try:
+            from commerce_kit.models import CommerceSettings
+            if CommerceSettings.get_solo().enable_shop:
+                base.append({
+                    "key": "shop",
+                    "url": reverse("site_kit:shop"),
+                    "default_label": "Shop",
+                    "default_icon": "bi-bag",
+                    "default_display": "text_only",
+                    "default_visible": True,
+                    "match_url_names": ("shop",),
+                    "page_id": None,
+                })
+        except Exception:
+            pass
+
     resolved = []
     for idx, item in enumerate(base):
         ov = saved_items.get(item["key"]) if isinstance(saved_items.get(item["key"]), dict) else {}
@@ -1361,6 +1378,28 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
     elif block.block_type == "program_hub":
         data.update(_build_program_hub_data())
 
+    elif block.block_type == "shop_catalog" and apps.is_installed("commerce_kit"):
+        try:
+            from commerce_kit.models import CommerceSettings, Product, ProductCategory
+            scfg = CommerceSettings.get_solo()
+            cat_slug = ((request.GET.get("shop_kat") or "").strip() if request else "") or (cfg.get("category_slug") or "").strip()
+            qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
+            if cat_slug:
+                qs = qs.filter(category__slug=cat_slug)
+            try:
+                lim = int(cfg.get("limit") or 0)
+            except (TypeError, ValueError):
+                lim = 0
+            if lim > 0:
+                qs = qs[:lim]
+            data["shop_cfg"] = scfg
+            data["shop_products"] = list(qs)
+            data["shop_categories"] = list(ProductCategory.objects.all())
+            data["shop_active_cat"] = cat_slug
+        except Exception:
+            data["shop_products"] = []
+            data["shop_categories"] = []
+
     elif block.block_type == "quick_links":
         data["quick_links"] = cfg.get("links") if isinstance(cfg.get("links"), list) else []
         ll = (cfg.get("links_layout") or "grid_3").strip()
@@ -2176,6 +2215,28 @@ def events_list_view(request):
     ctx = _public_base_context(request, page=sys_page)
     ctx["blocks"] = [_resolve_block_data(b, request=request) for b in sys_page.blocks.filter(is_visible=True)]
     return render(request, "site_kit/page.html", ctx)
+
+
+def public_shop_page_view(request):
+    if not apps.is_installed("commerce_kit"):
+        raise Http404()
+    from commerce_kit.models import CommerceSettings, Product, ProductCategory
+
+    scfg = CommerceSettings.get_solo()
+    if not scfg.enable_shop:
+        raise Http404()
+    cat_slug = (request.GET.get("shop_kat") or "").strip()
+    qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
+    if cat_slug:
+        qs = qs.filter(category__slug=cat_slug)
+    ctx = _public_base_context(request)
+    ctx.update({
+        "shop_cfg": scfg,
+        "shop_products": list(qs),
+        "shop_categories": list(ProductCategory.objects.all()),
+        "shop_active_cat": cat_slug,
+    })
+    return render(request, "site_kit/shop.html", ctx)
 
 
 def event_detail_view(request, pk):

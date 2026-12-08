@@ -143,6 +143,7 @@ class PageBlock(models.Model):
         ("artwork_gallery", "Mitglieder-Werke / Künstler-Galerie (list_kit)"),
         ("video", "Video (Upload / YouTube / Vimeo)"),
         ("stats_bar", "Kennzahlen-Leiste"),
+        ("shop_catalog", "Shop / Produktkatalog (commerce_kit)"),
         ("rich_html", "HTML / WYSIWYG (Admin-Layout)"),
     ]
     COL_SPAN_CHOICES = [
