@@ -222,6 +222,97 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
     margin-top: 0;
     margin-bottom: 0;
 }
+
+/* Block Darstellung (style_variant) Vererbung auf innere Karten, Karussells, Listen & Videos */
+.site-sv-flat .card,
+.site-sv-flat .site-card-carousel .card,
+.site-sv-flat .metric-card,
+.site-sv-flat .site-program-card,
+.site-sv-flat .mw-artwork-card,
+.site-sv-flat .list-group {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent) !important;
+}
+.site-sv-flat .carousel,
+.site-sv-flat .carousel-inner,
+.site-sv-flat .ratio.shadow-sm,
+.site-sv-flat video.shadow-sm,
+.site-sv-flat .carousel-control-prev span,
+.site-sv-flat .carousel-control-next span {
+    box-shadow: none !important;
+}
+.site-sv-flat .carousel.bg-body-tertiary {
+    background: transparent !important;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.site-sv-flat .list-group-item {
+    background: transparent !important;
+}
+
+.site-sv-flat_solid .card,
+.site-sv-flat_solid .site-card-carousel .card,
+.site-sv-flat_solid .metric-card,
+.site-sv-flat_solid .site-program-card,
+.site-sv-flat_solid .mw-artwork-card,
+.site-sv-flat_solid .list-group {
+    background: var(--app-card-bg, var(--bs-body-bg, #ffffff)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent) !important;
+}
+.site-sv-flat_solid .carousel,
+.site-sv-flat_solid .carousel-inner,
+.site-sv-flat_solid .ratio.shadow-sm,
+.site-sv-flat_solid video.shadow-sm {
+    box-shadow: none !important;
+}
+
+.site-sv-solid .card,
+.site-sv-solid .site-card-carousel .card,
+.site-sv-solid .metric-card,
+.site-sv-solid .site-program-card,
+.site-sv-solid .mw-artwork-card {
+    background: var(--app-card-bg, var(--bs-body-bg, #ffffff)) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.site-sv-subtle .card,
+.site-sv-subtle .site-card-carousel .card,
+.site-sv-subtle .metric-card,
+.site-sv-subtle .site-program-card,
+.site-sv-subtle .mw-artwork-card,
+.site-sv-subtle .list-group {
+    background: color-mix(in srgb, var(--bs-body-bg, #ffffff) 92%, var(--app-primary, #0d6efd) 8%) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent) !important;
+}
+.site-sv-subtle .carousel,
+.site-sv-subtle .carousel-inner {
+    box-shadow: none !important;
+}
+
+.site-sv-primary .card,
+.site-sv-primary .site-card-carousel .card,
+.site-sv-primary .metric-card,
+.site-sv-primary .site-program-card,
+.site-sv-primary .mw-artwork-card,
+.site-sv-primary .list-group,
+.site-sv-bg_image .card,
+.site-sv-bg_image .site-card-carousel .card,
+.site-sv-bg_image .metric-card,
+.site-sv-bg_image .site-program-card,
+.site-sv-bg_image .mw-artwork-card,
+.site-sv-bg_image .list-group {
+    background: var(--app-card-bg, var(--bs-body-bg, #ffffff)) !important;
+    color: var(--bs-body-color, #212529) !important;
+}
 </style>
 {% endblock %}
 

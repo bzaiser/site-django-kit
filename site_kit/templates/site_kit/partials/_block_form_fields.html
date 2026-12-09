@@ -92,8 +92,7 @@
                     {% for ck, cl in col_choices %}<option value="{{ ck }}" {% if b and b.col_span == ck %}selected{% endif %}>{{ cl }}</option>{% endfor %}
                 </select>
             </div>
-            {% if not b or b.block_type != 'stats_bar' and b.block_type != 'program_hub' and b.block_type != 'annual_program' %}
-            <div class="col-6 col-md-4 col-xl-3" {% if not b %}data-add-hide-for="stats_bar,program_hub,annual_program"{% endif %}>
+            <div class="col-6 col-md-4 col-xl-3">
                 <label class="form-label small mb-1">Darstellung</label>
                 <select name="style_variant" class="form-select form-select-sm">
                     <option value="card" {% if b and b.style_variant == 'card' %}selected{% endif %}>Design-Standard (ggf. durchscheinend)</option>
@@ -105,7 +104,7 @@
                     <option value="bg_image" {% if b and b.style_variant == 'bg_image' %}selected{% endif %}>Hintergrundbild</option>
                 </select>
             </div>
-            <div class="col-6 col-md-4 col-xl-3" {% if not b %}data-add-hide-for="stats_bar,program_hub,annual_program"{% endif %}>
+            <div class="col-6 col-md-4 col-xl-3">
                 <label class="form-label small mb-1">Randgröße / Innenabstand</label>
                 <select name="block_padding" class="form-select form-select-sm">
                     <option value="normal" {% if not b or b.block_padding == 'normal' %}selected{% endif %}>Standard</option>
@@ -114,7 +113,6 @@
                     <option value="none" {% if b and b.block_padding == 'none' %}selected{% endif %}>Randlos (ohne Rand)</option>
                 </select>
             </div>
-            {% endif %}
             <div class="col-12 col-md-6 col-xl-4">
                 <label class="form-label small mb-1"><i class="bi bi-hash text-primary me-1"></i>Anker / Sprungmarke <span class="text-muted">(optional)</span></label>
                 <div class="input-group input-group-sm">

@@ -312,19 +312,20 @@ class PageBlock(models.Model):
     @property
     def card_wrapper_class(self) -> str:
         sv = self.style_variant
+        sv_cls = f"site-sv-{sv}"
         has_bg = bool(self.resolved_bg_image_url)
         txt = (" " + ("text-white" if self.is_dark_surface else "text-dark")) if has_bg else ""
         if sv == "flat":
-            return f"py-2{' rounded-4 overflow-hidden px-3' if has_bg else ''}{txt} h-100"
+            return f"{sv_cls} py-2{' rounded-4 overflow-hidden px-3' if has_bg else ''}{txt} h-100"
         if sv == "flat_solid":
-            return f"rounded-4 overflow-hidden{txt} h-100"
+            return f"{sv_cls} rounded-4 overflow-hidden{txt} h-100"
         if sv == "subtle":
-            return f"rounded-4 overflow-hidden border{txt} h-100"
+            return f"{sv_cls} rounded-4 overflow-hidden border{txt} h-100"
         if sv == "primary":
-            return f"rounded-4 overflow-hidden shadow-sm {'text-white' if (not has_bg or self.is_dark_surface) else 'text-dark'} h-100"
+            return f"{sv_cls} rounded-4 overflow-hidden shadow-sm {'text-white' if (not has_bg or self.is_dark_surface) else 'text-dark'} h-100"
         if sv == "bg_image":
-            return f"rounded-4 overflow-hidden shadow-sm {'text-white' if self.bg_overlay == 'dark' else 'text-dark'} h-100"
-        return f"card shadow-sm rounded-4 overflow-hidden{txt} h-100"
+            return f"{sv_cls} rounded-4 overflow-hidden shadow-sm {'text-white' if self.bg_overlay == 'dark' else 'text-dark'} h-100"
+        return f"{sv_cls} card shadow-sm rounded-4 overflow-hidden{txt} h-100"
 
     @property
     def card_wrapper_style(self) -> str:
