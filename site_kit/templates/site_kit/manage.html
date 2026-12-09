@@ -65,9 +65,21 @@
         <div class="card shadow-sm">
             <div class="card-header fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span><i class="bi bi-file-earmark-richtext me-1"></i> {% trans "Alle Seiten" %}</span>
-                <form method="post" action="{% url 'site_kit:page_create' %}" class="d-flex gap-2">
+                <form method="post" action="{% url 'site_kit:page_create' %}" class="d-flex flex-wrap align-items-center gap-2">
                     {% csrf_token %}
-                    <input type="text" name="title" class="form-control form-control-sm" style="min-width: 220px;" placeholder="Neue Seite (z. B. Über uns)" required>
+                    <input type="text" name="title" class="form-control form-control-sm" style="min-width: 190px;" placeholder="Neue Seite (z. B. Über uns)" required>
+                    {% if page_templates %}
+                    <select name="template_key" class="form-select form-select-sm" style="max-width: 210px;" title="Optional: aus Seiten-Vorlage erstellen">
+                        <option value="">— Leere Seite —</option>
+                        {% for tpl in page_templates %}
+                        <option value="{{ tpl.key }}">{{ tpl.name }} ({{ tpl.block_count }} Blöcke)</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-check form-check-inline mb-0 small fw-normal">
+                        <input class="form-check-input" type="checkbox" name="apply_layout" id="skCreateApplyLayout">
+                        <label class="form-check-label" for="skCreateApplyLayout" title="Container-Breite, Ränder und Kopfzeilen-Stil der Vorlage übernehmen">Layout</label>
+                    </div>
+                    {% endif %}
                     <input type="hidden" name="is_published" value="on">
                     <input type="hidden" name="show_in_nav" value="on">
                     <button type="submit" class="btn btn-primary btn-sm rounded-pill px-3 flex-shrink-0"><i class="bi bi-plus-lg me-1"></i>Anlegen</button>
@@ -77,14 +89,23 @@
                 {% for p in pages %}
                 <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2">
                     <div>
-                        <div class="fw-semibold">{{ p.title }} {% if p.is_home %}<span class="badge text-bg-primary ms-1">Start</span>{% endif %}</div>
+                        <div class="fw-semibold">{{ p.title }} {% if p.is_home %}<span class="badge text-bg-primary ms-1">Start</span>{% endif %} {% if not p.is_published %}<span class="badge text-bg-secondary ms-1">Entwurf</span>{% endif %}</div>
                         <div class="small text-muted font-monospace">{% if p.slug == 'news' %}/news/{% elif p.slug == 'termine' %}/termine/{% elif p.slug == 'programm' %}/programm/{% elif p.slug|slice:":9" == 'programm-' %}/programm/{{ p.slug|slice:"9:" }}/{% else %}/seite/{{ p.slug }}/{% endif %}</div>
                     </div>
-                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <div class="d-flex flex-wrap align-items-center gap-1 flex-shrink-0">
                         <a href="{% url 'site_kit:page_edit' p.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
                             <i class="bi bi-grid-1x2 me-1"></i>Blöcke bearbeiten
                         </a>
-                        <form method="post" action="{% url 'site_kit:page_delete' p.id %}" onsubmit="return confirm('Seite „{{ p.title|escapejs }}“ wirklich löschen?');">
+                        <form method="post" action="{% url 'site_kit:page_duplicate' p.id %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Seite inkl. aller Blöcke kopieren">
+                                <i class="bi bi-copy"></i>
+                            </button>
+                        </form>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 sk-open-save-tpl-btn" data-url="{% url 'site_kit:page_save_template' p.id %}" data-title="{{ p.title }}" data-bs-toggle="modal" data-bs-target="#skSavePageTemplateModal" title="Seite als wiederverwendbare Vorlage speichern">
+                            <i class="bi bi-bookmark-plus"></i>
+                        </button>
+                        <form method="post" action="{% url 'site_kit:page_delete' p.id %}" onsubmit="return confirm('Seite „{{ p.title|escapejs }}“ wirklich löschen?');" class="d-inline">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Seite löschen"><i class="bi bi-trash3"></i></button>
                         </form>
@@ -92,6 +113,45 @@
                 </div>
                 {% empty %}
                 <div class="p-3 text-muted small">Noch keine Seiten vorhanden.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        {# Seiten-Vorlagen Übersicht #}
+        <div class="card shadow-sm mt-3">
+            <div class="card-header fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="bi bi-bookmarks me-1"></i> {% trans "Seiten-Vorlagen" %} <span class="badge bg-body-secondary text-body border ms-1">{{ page_templates|length }}</span></span>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#skImportPageTemplateModal">
+                    <i class="bi bi-upload me-1"></i>Vorlage importieren (.json)
+                </button>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for tpl in page_templates %}
+                <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2">
+                    <div>
+                        <div class="fw-semibold">
+                            {{ tpl.name }}
+                            <span class="badge bg-body-secondary text-body border ms-1">{{ tpl.category }}</span>
+                            <span class="badge bg-body-secondary text-body border">{{ tpl.block_count }} Blöcke</span>
+                            {% if tpl.source == 'file' %}<span class="badge text-bg-info ms-1">Starter</span>{% endif %}
+                        </div>
+                        {% if tpl.description %}<div class="small text-muted">{{ tpl.description }}</div>{% endif %}
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <a href="{% url 'site_kit:page_template_export' %}?template={{ tpl.key|urlencode }}" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Als JSON exportieren">
+                            <i class="bi bi-download"></i>
+                        </a>
+                        {% if tpl.deletable %}
+                        <form method="post" action="{% url 'site_kit:page_template_delete' %}" onsubmit="return confirm('Seiten-Vorlage „{{ tpl.name|escapejs }}“ wirklich löschen?');" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="template_key" value="{{ tpl.key }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Vorlage löschen"><i class="bi bi-trash3"></i></button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="p-3 text-muted small">Noch keine Seiten-Vorlagen gespeichert. Klicke oben bei einer Seite auf <i class="bi bi-bookmark-plus"></i>, um sie als Vorlage zu speichern.</div>
                 {% endfor %}
             </div>
         </div>
@@ -540,6 +600,15 @@
                             </div>
                             <div><label class="form-label small fw-semibold mb-1">Kontakt-E-Mail</label><input type="email" name="contact_email" class="form-control form-control-sm" value="{{ site_cfg.contact_email }}"></div>
                             <div><label class="form-label small fw-semibold mb-1">Footer-Text</label><input type="text" name="footer_text" class="form-control form-control-sm" value="{{ site_cfg.footer_text }}"></div>
+                            <div class="border-top pt-2 mt-1">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="skDemoSwitcherToggle" name="enable_demo_design_switcher" {% if site_cfg.enable_demo_design_switcher %}checked{% endif %}>
+                                    <label class="form-check-label small fw-semibold" for="skDemoSwitcherToggle">
+                                        <i class="bi bi-palette2 me-1 text-primary"></i>Öffentlichen Demo-Design-Umschalter einblenden
+                                    </label>
+                                </div>
+                                <div class="form-text" style="font-size:0.74rem;">Zeigt Besuchern unten rechts einen Button zum Live-Testen aller 1-Klick-Designs (nur pro Browser-Session, verändert die Datenbank nicht).</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -591,6 +660,94 @@ document.addEventListener('DOMContentLoaded', function () {
             bootstrap.Tab.getOrCreateInstance(btn).show();
         }
     }
+    document.querySelectorAll('.sk-open-save-tpl-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var form = document.getElementById('skSavePageTemplateForm');
+            var nameIn = document.getElementById('skSaveTplName');
+            if (form && btn.dataset.url) form.action = btn.dataset.url;
+            if (nameIn && btn.dataset.title) nameIn.value = btn.dataset.title;
+        });
+    });
 });
 </script>
+
+{# Modal: Seite als Vorlage speichern #}
+<div class="modal fade" id="skSavePageTemplateModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form id="skSavePageTemplateForm" method="post" action="" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-bookmark-plus text-primary me-2"></i>Seite als Vorlage speichern</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small fw-bold" for="skSaveTplName">Vorlagen-Name</label>
+                    <input type="text" id="skSaveTplName" name="template_name" class="form-control form-control-sm" maxlength="120" required>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="skSaveTplCat">Kategorie</label>
+                    <select id="skSaveTplCat" name="category" class="form-select form-select-sm">
+                        {% for ck, cl in page_template_categories %}
+                        <option value="{{ ck }}">{{ cl }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="skSaveTplDesc">Beschreibung (optional)</label>
+                    <input type="text" id="skSaveTplDesc" name="description" class="form-control form-control-sm" maxlength="240" placeholder="z. B. Flat Onepager mit Hero, News und Terminen">
+                </div>
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="skSaveTplLayout" name="include_layout" value="1" checked>
+                    <label class="form-check-label small" for="skSaveTplLayout">Aktuelle Layout-Rahmenwerte mit speichern (Breite, Rand, Kopfzeilen-Stil)</label>
+                </div>
+                {% if starter_pages_available %}
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="skSaveTplStarter" name="save_to_starter" value="1">
+                    <label class="form-check-label small fw-semibold" for="skSaveTplStarter">
+                        <i class="bi bi-box-seam me-1 text-primary"></i>Auch im Starter-Template speichern (für künftige neue Apps)
+                    </label>
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Abbrechen</button>
+                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">Vorlage speichern</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{# Modal: Seiten-Vorlage importieren #}
+<div class="modal fade" id="skImportPageTemplateModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" action="{% url 'site_kit:page_template_import' %}" enctype="multipart/form-data" class="modal-content">
+            {% csrf_token %}
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-upload text-primary me-2"></i>Seiten-Vorlage importieren</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small fw-bold" for="skImportTplFile">JSON-Datei auswählen</label>
+                    <input type="file" id="skImportTplFile" name="template_file" class="form-control form-control-sm" accept=".json,application/json">
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold" for="skImportTplJson">Oder JSON direkt einfügen</label>
+                    <textarea id="skImportTplJson" name="template_json" rows="4" class="form-control form-control-sm font-monospace" placeholder='{"name": "...", "blocks": [...]}'></textarea>
+                </div>
+                {% if starter_pages_available %}
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="skImportTplStarter" name="save_to_starter" value="1">
+                    <label class="form-check-label small" for="skImportTplStarter">Auch im Starter-Template ablegen</label>
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Abbrechen</button>
+                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold">Importieren</button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}

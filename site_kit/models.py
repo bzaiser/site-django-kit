@@ -61,6 +61,7 @@ class SiteConfig(models.Model):
     feeds_config_json = models.JSONField(default=dict, blank=True)
     website_theme_locked = models.BooleanField(default=False)
     website_theme_json = models.JSONField(default=dict, blank=True)
+    enable_demo_design_switcher = models.BooleanField(default=False)
 
     @classmethod
     def get_solo(cls):
@@ -525,3 +526,44 @@ class NewsletterIssue(models.Model):
 
     def __str__(self):
         return self.subject
+
+
+class PageTemplate(models.Model):
+    """Reusable public page blueprint (blocks + optional SiteConfig layout frame)."""
+
+    CATEGORY_CHOICES = [
+        ("startseite", "Startseite"),
+        ("onepager", "Onepager"),
+        ("landingpage", "Landingpage"),
+        ("info", "Info / Über uns"),
+        ("demo", "Demo / Showcase"),
+    ]
+
+    name = models.CharField(max_length=120)
+    slug = models.SlugField(max_length=140, unique=True)
+    category = models.CharField(max_length=24, choices=CATEGORY_CHOICES, default="startseite")
+    description = models.CharField(max_length=240, blank=True, default="")
+    blocks_json = models.JSONField(default=list, blank=True)
+    layout_json = models.JSONField(default=dict, blank=True)
+    is_builtin = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["category", "name", "id"]
+        verbose_name = "Seiten-Vorlage"
+        verbose_name_plural = "Seiten-Vorlagen"
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.name)[:120] or "vorlage"
+            cand = base
+            idx = 2
+            while PageTemplate.objects.filter(slug=cand).exclude(pk=self.pk).exists():
+                cand = f"{base[:110]}-{idx}"
+                idx += 1
+            self.slug = cand
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name

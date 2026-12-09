@@ -3920,6 +3920,7 @@ def manage_view(request):
             cfg.home_nav_mode = hnm
         if "home_nav_label" in request.POST:
             cfg.home_nav_label = (request.POST.get("home_nav_label") or "Start").strip()[:40] or "Start"
+        cfg.enable_demo_design_switcher = request.POST.get("enable_demo_design_switcher") == "on"
         cfg.save()
         messages.success(request, "Webseiten-Einstellungen gespeichert.")
         return redirect("site_kit:manage")
@@ -3959,6 +3960,8 @@ def manage_view(request):
             program_status_choices = []
     if active_tab == "programs" and not program_card_mode_choices:
         active_tab = "pages"
+    from .models import PageTemplate
+    from .page_templates import get_starter_pages_dir, list_all_page_templates
     return render(
         request,
         "site_kit/manage.html",
@@ -3966,6 +3969,9 @@ def manage_view(request):
             "site_cfg": cfg,
             "feeds_cfg": _get_feeds_config(cfg),
             "pages": pages,
+            "page_templates": list_all_page_templates(),
+            "page_template_categories": PageTemplate.CATEGORY_CHOICES,
+            "starter_pages_available": get_starter_pages_dir() is not None,
             "active_tab": active_tab,
             "programs": programs,
             "active_programs": active_programs,
@@ -4202,6 +4208,25 @@ def system_page_edit_view(request, slug):
 def page_create_view(request):
     if request.method == "POST":
         title = (request.POST.get("title") or "").strip()
+        template_key = (request.POST.get("template_key") or "").strip()
+        apply_layout = request.POST.get("apply_layout") == "on"
+        if template_key:
+            from .page_templates import instantiate_page_from_template
+            p = instantiate_page_from_template(
+                template_key,
+                title=title,
+                is_home=request.POST.get("is_home") == "on",
+                is_published=request.POST.get("is_published") == "on",
+                apply_layout=apply_layout,
+            )
+            if p:
+                p.show_in_nav = request.POST.get("show_in_nav") == "on"
+                p.save(update_fields=["show_in_nav"])
+                messages.success(request, f"Seite „{p.title}“ aus Vorlage erstellt.")
+                _warn_if_reserved_nav_page(request, p)
+                return redirect("site_kit:page_edit", pk=p.id)
+            messages.error(request, "Seiten-Vorlage nicht gefunden.")
+            return redirect("site_kit:manage")
         if title:
             p = PublicPage.objects.create(
                 title=title[:160],
@@ -4212,6 +4237,119 @@ def page_create_view(request):
             messages.success(request, f"Seite „{p.title}“ erstellt.")
             _warn_if_reserved_nav_page(request, p)
             return redirect("site_kit:page_edit", pk=p.id)
+    return redirect("site_kit:manage")
+
+
+@_editor_required
+def page_duplicate_view(request, pk):
+    page = get_object_or_404(PublicPage, pk=pk)
+    if request.method == "POST":
+        from .page_templates import duplicate_public_page
+        new_title = (request.POST.get("title") or "").strip()
+        copy_page = duplicate_public_page(page, new_title=new_title, publish=False)
+        messages.success(request, f"Seite „{page.title}“ wurde als „{copy_page.title}“ kopiert (inkl. {copy_page.blocks.count()} Blöcken).")
+        return redirect("site_kit:page_edit", pk=copy_page.id)
+    return redirect("site_kit:manage")
+
+
+@_editor_required
+def page_save_as_template_view(request, pk):
+    page = get_object_or_404(PublicPage, pk=pk)
+    if request.method == "POST":
+        from .page_templates import save_page_as_template
+        name = (request.POST.get("template_name") or page.title).strip()[:120]
+        category = (request.POST.get("category") or "startseite").strip()
+        description = (request.POST.get("description") or "").strip()[:240]
+        include_layout = request.POST.get("include_layout") in ("1", "on", "true")
+        save_to_starter = request.POST.get("save_to_starter") in ("1", "on", "true")
+        tpl, starter_path = save_page_as_template(
+            page,
+            name=name,
+            category=category,
+            description=description,
+            include_layout=include_layout,
+            save_to_starter=save_to_starter,
+        )
+        msg = f"Seiten-Vorlage „{tpl.name}“ gespeichert ({len(tpl.blocks_json)} Blöcke)."
+        if starter_path:
+            msg += " Auch im Starter-Template abgelegt."
+        messages.success(request, msg)
+    return redirect("site_kit:manage")
+
+
+@_editor_required
+def page_template_delete_view(request):
+    if request.method == "POST":
+        from .models import PageTemplate
+        from .page_templates import delete_page_template_file_in_starter
+        tpl_key = (request.POST.get("template_key") or "").strip()
+        also_starter = request.POST.get("delete_starter") in ("1", "on", "true")
+        if tpl_key.startswith("db:"):
+            slug = tpl_key.split(":", 1)[1].strip()
+            deleted, _ = PageTemplate.objects.filter(slug=slug, is_builtin=False).delete()
+            removed_file = delete_page_template_file_in_starter(slug) if also_starter else False
+            if deleted or removed_file:
+                messages.success(request, "Seiten-Vorlage gelöscht.")
+            else:
+                messages.warning(request, "Vorlage konnte nicht gelöscht werden.")
+        elif tpl_key.startswith("file:"):
+            slug = tpl_key.split(":", 1)[1].strip()
+            if delete_page_template_file_in_starter(slug):
+                messages.success(request, "Starter-Seiten-Vorlage gelöscht.")
+            else:
+                messages.warning(request, "Datei-Vorlage ist schreibgeschützt.")
+    return redirect("site_kit:manage")
+
+
+@_editor_required
+def page_template_export_view(request):
+    from .page_templates import resolve_page_template, serialize_page_template_json
+    tpl_key = (request.GET.get("template") or "").strip()
+    tpl = resolve_page_template(tpl_key)
+    if not tpl:
+        return HttpResponse("Seiten-Vorlage nicht gefunden.", status=404)
+    payload = serialize_page_template_json(tpl)
+    resp = HttpResponse(payload, content_type="application/json; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="page-template-{tpl["slug"]}.json"'
+    return resp
+
+
+@_editor_required
+def page_template_import_view(request):
+    if request.method == "POST":
+        from .models import PageTemplate
+        from .page_templates import parse_page_template_json, save_page_template_to_starter
+        raw_text = ""
+        if request.FILES.get("template_file"):
+            try:
+                raw_text = request.FILES["template_file"].read().decode("utf-8")
+            except Exception:
+                messages.error(request, "Datei konnte nicht als UTF-8 gelesen werden.")
+                return redirect("site_kit:manage")
+        else:
+            raw_text = (request.POST.get("template_json") or "").strip()
+        if not raw_text:
+            messages.error(request, "Bitte eine JSON-Vorlage auswählen oder einfügen.")
+            return redirect("site_kit:manage")
+        parsed, err = parse_page_template_json(raw_text)
+        if err or not parsed:
+            messages.error(request, err or "Ungültige Seiten-Vorlage.")
+            return redirect("site_kit:manage")
+        tpl, _ = PageTemplate.objects.update_or_create(
+            slug=parsed["slug"],
+            defaults={
+                "name": parsed["name"],
+                "category": parsed["category"],
+                "description": parsed["description"],
+                "blocks_json": parsed["blocks"],
+                "layout_json": parsed["layout"],
+            },
+        )
+        if request.POST.get("save_to_starter") in ("1", "on", "true"):
+            save_page_template_to_starter(
+                tpl.slug, tpl.name, tpl.category, tpl.description, parsed["blocks"], parsed["layout"]
+            )
+        messages.success(request, f"Seiten-Vorlage „{tpl.name}“ importiert.")
     return redirect("site_kit:manage")
 
 

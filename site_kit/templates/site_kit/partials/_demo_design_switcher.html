@@ -1,0 +1,74 @@
+{% if ds_demo_switcher_enabled %}
+<div id="skDemoSwitcherWrap" style="position:fixed; bottom:1rem; right:1rem; z-index:1045;">
+    <div id="skDemoSwitcherPanel" class="card shadow-lg border mb-2 d-none" style="width:min(310px, calc(100vw - 2rem)); border-radius:1rem;">
+        <div class="card-header py-2 px-3 d-flex justify-content-between align-items-center">
+            <span class="small fw-bold"><i class="bi bi-palette2 me-1 text-primary"></i>Demo-Design testen</span>
+            <button type="button" class="btn-close btn-close-sm" id="skDemoSwitcherClose" aria-label="Schließen" style="font-size:0.7rem;"></button>
+        </div>
+        <div class="card-body p-3">
+            <form method="post" action="{% url 'design_studio:demo_switch' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold mb-1" for="skDemoPresetSel">1-Klick-Design</label>
+                    <select id="skDemoPresetSel" name="demo_preset" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option value="__default__" {% if not ds_demo_active_preset %}selected{% endif %}>— Standard der Seite —</option>
+                        {% if design_studio_presets_grouped.custom %}
+                        <optgroup label="Eigene Vorlagen">
+                            {% for p in design_studio_presets_grouped.custom %}
+                            <option value="{{ p.key }}" {% if ds_demo_active_preset == p.key %}selected{% endif %}>★ {{ p.label }}</option>
+                            {% endfor %}
+                        </optgroup>
+                        {% endif %}
+                        {% if design_studio_presets_grouped.file %}
+                        <optgroup label="Starter-Vorlagen">
+                            {% for p in design_studio_presets_grouped.file %}
+                            <option value="{{ p.key }}" {% if ds_demo_active_preset == p.key %}selected{% endif %}>◆ {{ p.label }}</option>
+                            {% endfor %}
+                        </optgroup>
+                        {% endif %}
+                        <optgroup label="Standard-Vorlagen">
+                            {% for p in design_studio_presets_grouped.builtin|default:design_studio_presets %}
+                            <option value="{{ p.key }}" {% if ds_demo_active_preset == p.key %}selected{% endif %}>{{ p.label }}</option>
+                            {% endfor %}
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <div class="small fw-semibold mb-1">Hell / Dunkel</div>
+                    <div class="btn-group btn-group-sm w-100" role="group">
+                        <button type="submit" name="demo_bg_mode" value="light" class="btn {% if ds_demo_active_bg_mode == 'light' %}btn-primary{% else %}btn-outline-secondary{% endif %}"><i class="bi bi-sun me-1"></i>Hell</button>
+                        <button type="submit" name="demo_bg_mode" value="dark" class="btn {% if ds_demo_active_bg_mode == 'dark' %}btn-primary{% else %}btn-outline-secondary{% endif %}"><i class="bi bi-moon-stars me-1"></i>Dunkel</button>
+                        <button type="submit" name="demo_bg_mode" value="auto" class="btn {% if ds_demo_active_bg_mode == 'auto' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Auto</button>
+                    </div>
+                </div>
+                {% if ds_demo_active_preset or ds_demo_active_bg_mode %}
+                <div class="pt-1 border-top mt-2">
+                    <button type="submit" name="reset" value="1" class="btn btn-sm btn-outline-secondary rounded-pill w-100">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Standard wiederherstellen
+                    </button>
+                </div>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+    <div class="text-end">
+        <button type="button" id="skDemoSwitcherToggleBtn" class="btn btn-sm btn-primary rounded-pill shadow px-3 fw-semibold" style="background:var(--app-gradient, var(--app-primary, #0d6efd)); border:none;">
+            <i class="bi bi-palette2 me-1"></i>Design testen{% if ds_demo_active_preset or ds_demo_active_bg_mode %} <span class="badge text-bg-light ms-1">Aktiv</span>{% endif %}
+        </button>
+    </div>
+</div>
+<script>
+(function () {
+    var btn = document.getElementById('skDemoSwitcherToggleBtn');
+    var panel = document.getElementById('skDemoSwitcherPanel');
+    var closeBtn = document.getElementById('skDemoSwitcherClose');
+    if (btn && panel) {
+        btn.addEventListener('click', function () { panel.classList.toggle('d-none'); });
+    }
+    if (closeBtn && panel) {
+        closeBtn.addEventListener('click', function () { panel.classList.add('d-none'); });
+    }
+})();
+</script>
+{% endif %}
