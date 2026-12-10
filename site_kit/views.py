@@ -2594,13 +2594,36 @@ def _build_program_data(
             ev_rows = []
             for ev in ev_qs:
                 cnt = reg_counts.get(str(ev.id), 0)
-                is_past = ev.end_at < now
+                date_range_label = ""
+                effective_end = ev.end_at
+                if getattr(ev, "recurrence_rule", "none") == "custom" and isinstance(getattr(ev, "custom_dates_json", None), list) and len(ev.custom_dates_json) > 1:
+                    parsed_days = []
+                    for cd in ev.custom_dates_json:
+                        if isinstance(cd, dict) and cd.get("date"):
+                            try:
+                                parsed_days.append(datetime.strptime(str(cd["date"])[:10], "%Y-%m-%d").date())
+                            except ValueError:
+                                pass
+                    if len(parsed_days) > 1:
+                        parsed_days.sort()
+                        date_range_label = " · ".join(d.strftime("%d.%m.") for d in parsed_days[:-1]) + f" & {parsed_days[-1]:%d.%m.%Y} ({len(parsed_days)} Kurstage)"
+                        if parsed_days[-1] >= timezone.localdate(now).date():
+                            effective_end = now + timedelta(hours=1)
+                elif getattr(ev, "recurrence_rule", "none") == "daily" and getattr(ev, "recurrence_until", None):
+                    s_d = timezone.localtime(ev.start_at).date()
+                    days_cnt = (ev.recurrence_until - s_d).days + 1
+                    if days_cnt >= 2:
+                        date_range_label = f"{s_d:%d.%m.} – {ev.recurrence_until:%d.%m.%Y} ({days_cnt} Tage)"
+                        if ev.recurrence_until >= timezone.localdate(now).date():
+                            effective_end = now + timedelta(hours=1)
+                is_past = effective_end < now
                 is_full = bool(ev.max_participants and cnt >= ev.max_participants)
                 ev_rows.append({
                     "event": ev,
                     "reg_count": cnt,
                     "is_past": is_past,
                     "is_full": is_full,
+                    "date_range_label": date_range_label,
                     "can_register": bool(ev.allow_registration and not is_past and not is_full),
                     "can_waitlist": bool(ev.allow_registration and not is_past and is_full),
                 })

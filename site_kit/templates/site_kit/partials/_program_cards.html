@@ -49,7 +49,7 @@
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small {% if er.is_past %}opacity-50{% endif %}">
                             <div>
                                 <span class="fw-semibold">{{ forloop.counter }}. Termin:</span>
-                                {{ er.event.start_at|date:"D d.m.Y, H:i" }}–{{ er.event.end_at|date:"H:i" }} Uhr
+                                {% if er.date_range_label %}{{ er.date_range_label }} · {{ er.event.start_at|date:"H:i" }}–{{ er.event.end_at|date:"H:i" }} Uhr{% else %}{{ er.event.start_at|date:"D d.m.Y, H:i" }}–{{ er.event.end_at|date:"H:i" }} Uhr{% endif %}
                                 {% if er.event.location %}<span class="text-muted">· {{ er.event.location }}</span>{% endif %}
                             </div>
                             <div>
