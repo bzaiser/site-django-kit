@@ -2567,13 +2567,11 @@ def _build_program_data(
 
         ev_years = set(CalendarEvent.objects.filter(is_public=True, offering_template__in=base_qs).dates("start_at", "year"))
         years = sorted({d.year for d in ev_years} | {now.year}, reverse=True)
-        if not sel_year:
-            sel_year = now.year
 
         if include_unscheduled is not None:
             effective_include_unscheduled = bool(include_unscheduled)
         else:
-            effective_include_unscheduled = prog_status in ("draft", "preview")
+            effective_include_unscheduled = True
 
         qs = base_qs.select_related("category").order_by("position", "title", "id")
         if cat_id and str(cat_id).isdigit():
@@ -2669,7 +2667,7 @@ def _build_program_data(
         "categories": categories,
         "instructors": instructors,
         "years": years,
-        "year": sel_year or now.year,
+        "year": sel_year or "all",
         "program_title": program_title,
         "program_title_has_year": bool(re.search(r"\b20\d{2}\b", program_title or "")),
         "program_obj": program_obj,
