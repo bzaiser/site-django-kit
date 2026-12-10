@@ -2606,7 +2606,10 @@ def _build_program_data(
                                 pass
                     if len(parsed_days) > 1:
                         parsed_days.sort()
-                        date_range_label = " · ".join(d.strftime("%d.%m.") for d in parsed_days[:-1]) + f" & {parsed_days[-1]:%d.%m.%Y} ({len(parsed_days)} Kurstage)"
+                        if len(parsed_days) >= 5:
+                            date_range_label = f"{parsed_days[0]:%d.%m.} – {parsed_days[-1]:%d.%m.%Y} ({len(parsed_days)} Kurstage)"
+                        else:
+                            date_range_label = " · ".join(d.strftime("%d.%m.") for d in parsed_days[:-1]) + f" & {parsed_days[-1]:%d.%m.%Y} ({len(parsed_days)} Kurstage)"
                         if parsed_days[-1] >= timezone.localdate(now).date():
                             effective_end = now + timedelta(hours=1)
                 elif getattr(ev, "recurrence_rule", "none") == "daily" and getattr(ev, "recurrence_until", None):
