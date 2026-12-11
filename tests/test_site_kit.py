@@ -252,7 +252,7 @@ class SiteKitTests(TestCase):
         self.client.force_login(mem)
         self.assertEqual(self.client.get(reverse("site_kit:manage")).status_code, 403)
         home_mem = self.client.get(reverse("site_kit:home"))
-        self.assertContains(home_mem, "Mein Bereich")
+        self.assertContains(home_mem, "Mitgliederbereich")
 
         self.client.force_login(red)
         m_resp = self.client.get(reverse("site_kit:manage"))
@@ -323,7 +323,7 @@ class SiteKitTests(TestCase):
         r_ev = self.client.get(reverse("site_kit:events_list"))
         self.assertContains(r_ev, "Ausgebucht (1/1)")
         r_reg = self.client.get(reverse("site_kit:event_registration") + f"?event={future_ev.id}")
-        self.assertContains(r_reg, "ausgebucht")
+        self.assertContains(r_reg, "Automatische Warteliste")
 
     def test_grid_flat_block_wysiwyg_sanitizing_and_logo_upload(self):
         from django.contrib.auth import get_user_model
