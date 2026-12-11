@@ -2926,6 +2926,8 @@ DEFAULT_PROGRAM_PRINT_CONFIG = {
     "terms_contacts": "",
     "terms_bank": "",
     "hidden_offering_ids": [],
+    "cover_address_mode": "branding",   # branding | custom | none
+    "cover_address_text": "",
 }
 
 
@@ -3189,6 +3191,19 @@ def program_print_studio_view(request, program_slug=None):
         messages.success(request, "Broschüren- & Teilnahmebedingungen gespeichert.")
         return redirect(request.get_full_path())
 
+    if not program_slug and apps.is_installed("cal_kit"):
+        try:
+            from cal_kit.models import Program
+            dp = (
+                Program.objects.filter(slug="jahresprogramm", is_public=True).first()
+                or Program.objects.filter(is_public=True).order_by("position", "id").first()
+            )
+        except Exception:
+            dp = None
+        if dp:
+            target = reverse("site_kit:program_detail_print_studio", kwargs={"program_slug": dp.slug})
+            qs = request.META.get("QUERY_STRING", "")
+            return redirect(f"{target}?{qs}" if qs else target)
     ctx = _build_program_print_context(request, program_slug=program_slug, studio_mode=True)
     return render(request, "site_kit/program_print_studio.html", ctx)
 

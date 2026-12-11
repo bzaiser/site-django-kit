@@ -45,7 +45,7 @@ body {
 /* Workspace layout */
 .pb-workspace {
     display: grid;
-    grid-template-columns: {% if studio_mode %}330px 1fr{% else %}1fr{% endif %};
+    grid-template-columns: {% if studio_mode %}var(--pb-sidebar-w, 460px) 1fr{% else %}1fr{% endif %};
     min-height: calc(100vh - 54px);
 }
 .pb-sidebar {
@@ -316,6 +316,16 @@ body {
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
 </style>
+<style>
+.pb-workspace { transition: grid-template-columns .2s ease; }
+.pb-workspace.pb-collapsed { grid-template-columns: 0 1fr; }
+.pb-workspace.pb-collapsed .pb-sidebar { padding: 0; overflow: hidden; border: 0; }
+.pb-handle { position: fixed; left: 0; top: 50%; z-index: 40; display: none; border-radius: 0 .5rem .5rem 0; }
+.pb-workspace.pb-collapsed .pb-handle { display: block; }
+.pb-acc { border: 1px solid #e2e8f0; border-radius: .6rem; padding: .15rem .75rem; background: #fff; }
+.pb-acc[open] { background: #f8fafc; padding-bottom: .75rem; }
+.pb-acc-sum { cursor: pointer; font-weight: 700; font-size: .78rem; text-transform: uppercase; color: #475569; padding: .5rem 0; list-style-position: inside; }
+</style>
 </head>
 <body>
 <div id="pbRoot"
@@ -349,6 +359,11 @@ body {
                 <i class="bi bi-book text-primary me-1"></i>
                 {% if studio_mode %}Programm-Druck-Studio{% else %}{{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}{% endif %}
             </div>
+            {% if studio_mode and available_programs %}
+            <select id="pbProgramSwitch" class="form-select form-select-sm" style="max-width:260px;" title="Programm wechseln">
+                {% for pr in available_programs %}<option value="{% url 'site_kit:program_detail_print_studio' pr.slug %}?jahr={{ active_year }}" {% if pr.slug == program_slug %}selected{% endif %}>{{ pr.title }}</option>{% endfor %}
+            </select>
+            {% endif %}
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <div class="btn-group btn-group-sm d-none d-md-inline-flex" role="group" aria-label="Zoom">
@@ -376,20 +391,22 @@ body {
 
     <div class="pb-workspace">
         {% if studio_mode %}
+        <button type="button" id="pbHandle" class="btn btn-sm btn-primary pb-handle no-print" title="Panel einblenden"><i class="bi bi-chevron-right"></i></button>
         <aside class="pb-sidebar no-print">
-            <div class="d-flex flex-column gap-3">
-                <div>
-                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-layout-wtf me-1"></i>1. Layout-Vorlage</div>
+            <div class="d-flex flex-column gap-2">
+                <button type="button" id="pbCollapse" class="btn btn-sm btn-outline-secondary align-self-end"><i class="bi bi-chevron-left me-1"></i>Panel ausblenden</button>
+                <details class="pb-acc" name="pbacc" open>
+                    <summary class="pb-acc-sum"><i class="bi bi-layout-wtf me-1"></i> 1. Layout-Vorlage</summary><div class="pt-2">
                     <div class="d-grid gap-1">
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="magazine" class="form-check-input me-2" {% if print_cfg.layout == 'magazine' %}checked{% endif %}><strong>Magazin-Broschüre</strong> <span class="text-muted">(A4 Hoch, 1-spaltig)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="compact" class="form-check-input me-2" {% if print_cfg.layout == 'compact' %}checked{% endif %}><strong>Kompakt-Programm</strong> <span class="text-muted">(A4 Hoch, 2-spaltig)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="booklet" class="form-check-input me-2" {% if print_cfg.layout == 'booklet' %}checked{% endif %}><strong>Faltblatt / Übersicht</strong> <span class="text-muted">(A4 Quer, 2-spaltig)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="poster" class="form-check-input me-2" {% if print_cfg.layout == 'poster' %}checked{% endif %}><strong>Aushang / Tabelle</strong> <span class="text-muted">(Schwarzes Brett)</span></label>
                     </div>
-                </div>
+                </div></details>
 
-                <div>
-                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-palette me-1"></i>2. Design &amp; Typografie</div>
+                <details class="pb-acc" name="pbacc">
+                    <summary class="pb-acc-sum"><i class="bi bi-palette me-1"></i> 2. Design &amp; Typografie</summary><div class="pt-2">
                     <div class="row g-2">
                         <div class="col-6">
                             <label class="form-label small mb-1">Farbschema</label>
@@ -433,10 +450,10 @@ body {
                             </select>
                         </div>
                     </div>
-                </div>
+                </div></details>
 
-                <div>
-                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-toggles me-1"></i>3. Elemente &amp; Sektionen</div>
+                <details class="pb-acc" name="pbacc">
+                    <summary class="pb-acc-sum"><i class="bi bi-toggles me-1"></i> 3. Elemente &amp; Sektionen</summary><div class="pt-2">
                     <div class="d-flex flex-column gap-1 small">
                         <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_cover" {% if print_cfg.show_cover %}checked{% endif %}> Deckblatt mit Logo &amp; Vorwort</label>
                         <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="show_toc" {% if print_cfg.show_toc %}checked{% endif %}> Inhaltsübersicht</label>
@@ -463,29 +480,32 @@ body {
                         </div>
                         {% endif %}
                     </div>
-                </div>
+                </div></details>
 
-                <div>
-                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-pencil-square me-1"></i>4. Deckblatt &amp; Vorwort</div>
+                <details class="pb-acc" name="pbacc">
+                    <summary class="pb-acc-sum"><i class="bi bi-pencil-square me-1"></i> 4. Deckblatt &amp; Vorwort</summary><div class="pt-2">
                     <select id="pbCoverStyle" class="form-select form-select-sm mb-2">
                         <option value="gallery" {% if print_cfg.cover_style == 'gallery' %}selected{% endif %}>Galerie-Deckblatt (Weiß + Titelbild)</option>
                         <option value="hero_band" {% if print_cfg.cover_style == 'hero_band' %}selected{% endif %}>Farbiges Kopfbalken-Deckblatt</option>
                     </select>
-                    <input type="url" id="pbCoverImg" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_image_url }}" placeholder="Titelbild-URL (z. B. /media/…)">
+                    <div class="mb-2">{% include "design_studio/components/media_picker_field.html" with field_name="cover_media_id" uid="pb-cover" category="cards" orientation="landscape" %}
+                    {% if print_cfg.cover_image_url %}<div class="small text-muted mt-1">Aktuell: <code>{{ print_cfg.cover_image_url }}</code> <a href="#" id="pbCoverClear">entfernen</a></div>{% endif %}</div>
                     <input type="text" id="pbCoverMotto" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_motto }}" placeholder="Motto (optional, z. B. Leitspruch oder Jahresmotto)">
                     <input type="text" id="pbCoverSub" class="form-control form-control-sm mb-2" value="{{ print_cfg.cover_subtitle }}" placeholder="Untertitel (z. B. Kurse, Workshops &amp; Ausstellungen)">
                     <input type="text" id="pbForewordTitle" class="form-control form-control-sm mb-2" value="{{ print_cfg.foreword_title }}" placeholder="Vorwort-Überschrift">
                     <textarea id="pbForewordText" rows="2" class="form-control form-control-sm" placeholder="Optionales Grußwort für das Deckblatt…">{{ print_cfg.foreword_text }}</textarea>
-                </div>
-
-                <div>
-                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-file-earmark-text me-1"></i>5. Teilnahmebedingungen &amp; Bank</div>
-                    {% if program_slug %}
-                    <select id="pbSaveScope" class="form-select form-select-sm mb-2">
-                        <option value="program" selected>Speichern für: Nur „{{ program_title }}“</option>
-                        <option value="global">{% if ds_is_npo_profile %}Speichern für: Vereins-Standard (alle Programme){% else %}Speichern für: Globaler Standard (alle Programme){% endif %}</option>
+                    <div class="small fw-semibold mt-2 mb-1">Adresse auf dem Deckblatt</div>
+                    <select id="pbAddrMode" class="form-select form-select-sm mb-1">
+                        <option value="branding" {% if print_cfg.cover_address_mode != 'custom' and print_cfg.cover_address_mode != 'none' %}selected{% endif %}>Vereinsadresse{% if branding.address %} ({{ branding.address|truncatechars:40 }}){% endif %}</option>
+                        <option value="custom" {% if print_cfg.cover_address_mode == 'custom' %}selected{% endif %}>Eigener Text</option>
+                        <option value="none" {% if print_cfg.cover_address_mode == 'none' %}selected{% endif %}>Keine Adresse</option>
                     </select>
-                    {% endif %}
+                    <textarea id="pbAddrText" rows="2" class="form-control form-control-sm {% if print_cfg.cover_address_mode != 'custom' %}d-none{% endif %}" placeholder="Adresse / Kontaktzeile frei eingeben">{{ print_cfg.cover_address_text }}</textarea>
+                </div></details>
+
+                <details class="pb-acc" name="pbacc">
+                    <summary class="pb-acc-sum"><i class="bi bi-file-earmark-text me-1"></i> 5. Teilnahmebedingungen &amp; Bank</summary><div class="pt-2">
+                    <div class="small text-muted mb-2">Gilt nur für „{{ program_title }}“. <a href="#" id="pbSaveGlobal">Als Standard für alle Programme übernehmen</a></div>
                     <textarea id="pbTermsGeneral" rows="3" class="form-control form-control-sm mb-2" placeholder="Allgemeine Teilnahmebedingungen (Mindestteilnehmer, Ort, Versicherung, Hausordnung…)">{{ print_cfg.terms_general }}</textarea>
                     <textarea id="pbTermsReg" rows="3" class="form-control form-control-sm mb-2" placeholder="Anmeldungen &amp; Rücktritt / Stornoregeln (z. B. 2 Wochen vor Kursbeginn…)">{{ print_cfg.terms_registration }}</textarea>
                     <textarea id="pbTermsContacts" rows="2" class="form-control form-control-sm mb-2" placeholder="Ansprechpartner (leer = automatisch aus Kurs-Verantwortlichen)">{{ print_cfg.terms_contacts }}</textarea>
@@ -493,11 +513,11 @@ body {
                     <div class="mt-1">
                         <a href="{{ terms_url }}" target="_blank" class="small text-decoration-none"><i class="bi bi-box-arrow-up-right me-1"></i>Öffentliche Seite „Teilnahmebedingungen“ öffnen</a>
                     </div>
-                </div>
+                </div></details>
 
                 {% if all_program_items %}
-                <div>
-                    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-list-check me-1"></i>5. Enthaltene Angebote ({{ all_program_items|length }})</div>
+                <details class="pb-acc" name="pbacc">
+                    <summary class="pb-acc-sum"><i class="bi bi-list-check me-1"></i> 6. Enthaltene Angebote ({{ all_program_items|length }})</summary><div class="pt-2">
                     <div class="border rounded-3 p-2 d-flex flex-column gap-1" style="max-height: 190px; overflow-y: auto;">
                         {% for item in all_program_items %}
                         <label class="form-check small mb-0">
@@ -506,7 +526,7 @@ body {
                         </label>
                         {% endfor %}
                     </div>
-                </div>
+                </div></details>
                 {% endif %}
 
                 <div id="pbSaveToast" class="alert alert-success py-1 px-2 small mb-0 d-none">
@@ -543,7 +563,7 @@ body {
                                     <div id="pbForewordTextPreviewGal" class="small text-muted" style="white-space: pre-line;">{% if print_cfg.foreword_text %}{{ print_cfg.foreword_text }}{% elif program_description %}{{ program_description }}{% else %}Entdecken Sie unsere aktuellen Kurse, Workshops und Veranstaltungen.{% endif %}</div>
                                     <div class="mt-2 small text-muted">
                                         <strong>{{ branding.org_name|default:site_cfg.site_name }}</strong>
-                                        {% if branding.address %} · {{ branding.address|linebreaksbr }}{% endif %}
+                                        <span id="pbCoverAddr" data-branding="{{ branding.address|escape }}" style="white-space: pre-line;">{% if print_cfg.cover_address_mode == 'custom' %}{% if print_cfg.cover_address_text %} · {{ print_cfg.cover_address_text }}{% endif %}{% elif print_cfg.cover_address_mode != 'none' and branding.address %} · {{ branding.address }}{% endif %}</span>
                                         {% if branding.website %} · {{ branding.website }}{% endif %}
                                     </div>
                                 </div>
@@ -787,6 +807,9 @@ body {
     </div>
 </div>
 
+{% if studio_mode %}{% include "design_studio/components/media_picker_modal.html" %}
+<script src="{% static 'design_studio/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'design_studio/js/media-picker.js' %}"></script>{% endif %}
 <script src="{% static 'design_studio/js/qr-svg.js' %}"></script>
 <script>
 (function () {
@@ -940,13 +963,108 @@ body {
         });
     });
 
+    var PB_SLUG = '{{ program_slug|default:""|escapejs }}';
+    var pbDirty = false;
+    var sidebarEl = document.querySelector('.pb-sidebar');
+    if (sidebarEl) {
+        sidebarEl.addEventListener('input', function () { pbDirty = true; });
+        sidebarEl.addEventListener('change', function () { pbDirty = true; });
+    }
+
+    // Panel ein-/ausblenden
+    var wsEl = document.querySelector('.pb-workspace');
+    function setCollapsed(c) {
+        if (wsEl) wsEl.classList.toggle('pb-collapsed', c);
+        try { localStorage.setItem('pbSidebarCollapsed', c ? '1' : '0'); } catch (e) {}
+    }
+    var colBtn = document.getElementById('pbCollapse');
+    if (colBtn) colBtn.addEventListener('click', function () { setCollapsed(true); });
+    var handleBtn = document.getElementById('pbHandle');
+    if (handleBtn) handleBtn.addEventListener('click', function () { setCollapsed(false); });
+    try { if (localStorage.getItem('pbSidebarCollapsed') === '1') setCollapsed(true); } catch (e) {}
+
+    // Accordion: zuletzt offenen Abschnitt merken
+    var accs = document.querySelectorAll('details.pb-acc');
+    try {
+        var lastAcc = localStorage.getItem('pbAcc');
+        if (lastAcc !== null && accs[lastAcc]) { accs.forEach(function (d) { d.open = false; }); accs[lastAcc].open = true; }
+    } catch (e) {}
+    accs.forEach(function (d, i) {
+        d.addEventListener('toggle', function () { if (d.open) { try { localStorage.setItem('pbAcc', i); } catch (e) {} } });
+    });
+
+    // Titelbild aus Mediathek
+    function setCoverUrl(u) {
+        cfg.cover_image_url = u || '';
+        var w = document.getElementById('pbCoverArtworkWrap');
+        var im = document.getElementById('pbCoverArtworkImg');
+        if (im) im.src = cfg.cover_image_url;
+        if (w) w.classList.toggle('d-none', !cfg.cover_image_url);
+        pbDirty = true;
+    }
+    var mpModal = document.getElementById('dsMediaPickerModal');
+    if (mpModal) mpModal.addEventListener('ds:media-selected', function (e) {
+        var t = e.detail && e.detail.trigger;
+        if (t && t.dataset.targetId === '#dsMpId-pb-cover') setCoverUrl(e.detail.asset.url);
+    });
+    var mpClear = document.querySelector('[data-ds-mp-clear="#dsMpId-pb-cover"]');
+    if (mpClear) mpClear.addEventListener('click', function () { setCoverUrl(''); });
+    var covClear = document.getElementById('pbCoverClear');
+    if (covClear) covClear.addEventListener('click', function (e) { e.preventDefault(); setCoverUrl(''); covClear.parentNode.remove(); });
+
+    // Deckblatt-Adresse
+    var addrMode = document.getElementById('pbAddrMode');
+    var addrText = document.getElementById('pbAddrText');
+    function applyAddr() {
+        if (!addrMode) return;
+        cfg.cover_address_mode = addrMode.value;
+        cfg.cover_address_text = addrText ? addrText.value : '';
+        if (addrText) addrText.classList.toggle('d-none', addrMode.value !== 'custom');
+        var el = document.getElementById('pbCoverAddr');
+        if (!el) return;
+        var t = addrMode.value === 'custom' ? cfg.cover_address_text : (addrMode.value === 'none' ? '' : (el.dataset.branding || ''));
+        el.textContent = t ? ' \u00b7 ' + t : '';
+    }
+    if (addrMode) addrMode.addEventListener('change', applyAddr);
+    if (addrText) addrText.addEventListener('input', applyAddr);
+
     var saveBtn = document.getElementById('pbSaveBtn');
+    var saveGlobal = document.getElementById('pbSaveGlobal');
+    if (saveGlobal && saveBtn) saveGlobal.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (!confirm('Aktuelle Einstellungen als Standard für ALLE Programme speichern?')) return;
+        saveBtn.dataset.scope = 'global';
+        saveBtn.click();
+        saveBtn.dataset.scope = '';
+    });
+
+    // Programm-Umschalter (mit Rückfrage bei ungespeicherten Änderungen)
+    var progSwitch = document.getElementById('pbProgramSwitch');
+    if (progSwitch) {
+        var prevProg = progSwitch.value;
+        progSwitch.addEventListener('change', function () {
+            var target = progSwitch.value;
+            if (!pbDirty) { window.location.href = target; return; }
+            if (confirm('Ungespeicherte Änderungen. Erst speichern?\nOK = speichern und wechseln, Abbrechen = weitere Auswahl')) {
+                var csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+                fetch(window.location.href, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                    body: JSON.stringify(Object.assign({}, cfg, { _save_scope: PB_SLUG ? 'program' : 'global' }))
+                }).then(function () { window.location.href = target; });
+            } else if (confirm('Änderungen verwerfen und trotzdem wechseln?')) {
+                window.location.href = target;
+            } else {
+                progSwitch.value = prevProg;
+            }
+        });
+    }
+
     if (saveBtn) {
         saveBtn.addEventListener('click', function () {
             saveBtn.disabled = true;
             var csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
-            var scopeEl = document.getElementById('pbSaveScope');
-            var payload = Object.assign({}, cfg, { _save_scope: scopeEl ? scopeEl.value : 'global' });
+            var payload = Object.assign({}, cfg, { _save_scope: PB_SLUG ? (saveBtn.dataset.scope || 'program') : 'global' });
             fetch(window.location.href, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
@@ -955,6 +1073,7 @@ body {
             }).then(function (r) { return r.json(); }).then(function (d) {
                 saveBtn.disabled = false;
                 if (d && d.ok) {
+                    pbDirty = false;
                     var toast = document.getElementById('pbSaveToast');
                     if (toast) { toast.classList.remove('d-none'); setTimeout(function () { toast.classList.add('d-none'); }, 3500); }
                 }

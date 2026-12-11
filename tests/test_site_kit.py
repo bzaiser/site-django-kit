@@ -1401,6 +1401,18 @@ class SiteKitTests(TestCase):
         d = _build_program_data(program_slug="jahresprogramm")
         self.assertEqual(len(d["items"]), 5)
 
+    def test_studio_smoke_switcher_accordion_picker(self):
+        from cal_kit.models import Program
+        Program.objects.get_or_create(slug="jahresprogramm", defaults={"title": "Jahresprogramm", "is_public": True})
+        self.client.force_login(self.staff)
+        r = self.client.get("/programm/studio/?jahr=2026")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/programm/jahresprogramm/studio/", r["Location"])
+        r = self.client.get(r["Location"])
+        self.assertEqual(r.status_code, 200)
+        for needle in ("pbProgramSwitch", "pb-acc", "dsMediaPickerModal", "pbAddrMode", "pbCollapse"):
+            self.assertContains(r, needle)
+
     def test_annual_program_block_defaults_and_options(self):
         from datetime import timedelta
         from django.utils import timezone
