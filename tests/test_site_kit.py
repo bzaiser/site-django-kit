@@ -1366,6 +1366,41 @@ class SiteKitTests(TestCase):
         self.assertContains(res, "site-webnav-pad-flush_edge")
         self.assertContains(res, "ps-0 pe-3 pe-md-4")
 
+    def test_build_program_data_year_filter_and_planning(self):
+        from datetime import date, datetime as _dt
+        from django.utils import timezone as _tz
+        from cal_kit.models import CalendarEvent, OfferingTemplate, Program
+        from site_kit.views import _build_program_data
+
+        aware = lambda s: _tz.make_aware(_dt.strptime(s, "%Y-%m-%d %H:%M"))
+        prog, _ = Program.objects.get_or_create(slug="jahresprogramm", defaults={"title": "Jahresprogramm", "is_public": True})
+        cur = _tz.now().year
+
+        def mk(title, **ev):
+            tpl = OfferingTemplate.objects.create(user=self.staff, title=title, program=prog, show_in_program=True, is_active=True)
+            if ev:
+                CalendarEvent.objects.create(user=self.staff, offering_template=tpl, title=title, is_public=True, **ev)
+            return tpl
+
+        mk("A Einzel", start_at=aware(f"{cur}-03-07 10:00"), end_at=aware(f"{cur}-03-07 13:00"))
+        mk("B Kurstage", start_at=aware(f"{cur}-03-14 10:00"), end_at=aware(f"{cur}-03-14 17:00"), recurrence_rule="custom",
+           custom_dates_json=[{"date": f"{cur}-03-14", "start": "10:00", "end": "17:00"}, {"date": f"{cur}-03-15", "start": "10:00", "end": "16:00"}])
+        mk("C Taeglich", start_at=aware(f"{cur}-04-10 13:00"), end_at=aware(f"{cur}-04-10 18:00"), recurrence_rule="daily", recurrence_until=date(cur, 4, 11))
+        mk("D Naechstes", start_at=aware(f"{cur + 1}-01-21 10:00"), end_at=aware(f"{cur + 1}-01-21 12:00"))
+        mk("E Planung")
+
+        titles = lambda d: sorted(i["offering"].title for i in d["items"])
+        d = _build_program_data(year=str(cur), program_slug="jahresprogramm")
+        self.assertEqual(titles(d), ["A Einzel", "B Kurstage", "C Taeglich", "E Planung"])
+        self.assertEqual(d["unscheduled_count"], 1)
+        d = _build_program_data(year=str(cur + 1), program_slug="jahresprogramm")
+        self.assertEqual(titles(d), ["D Naechstes", "E Planung"])
+        d = _build_program_data(year=str(cur - 1), program_slug="jahresprogramm")
+        self.assertEqual(titles(d), [])
+        self.assertEqual(d["unscheduled_count"], 0)
+        d = _build_program_data(program_slug="jahresprogramm")
+        self.assertEqual(len(d["items"]), 5)
+
     def test_annual_program_block_defaults_and_options(self):
         from datetime import timedelta
         from django.utils import timezone

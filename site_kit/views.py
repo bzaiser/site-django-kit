@@ -6,6 +6,7 @@ import re
 
 escape = html.escape
 
+import logging
 from django.apps import apps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -18,6 +19,9 @@ from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
 from .models import PageBlock, PublicPage, SiteConfig
+
+
+logger = logging.getLogger(__name__)
 
 
 def _has_site_editor_access(user) -> bool:
@@ -2475,6 +2479,7 @@ def _build_program_data(
     include_unscheduled=None,
     allow_draft=False,
 ) -> dict:
+    from datetime import datetime, timedelta
     items = []
     categories = []
     instructors = []
@@ -2586,81 +2591,89 @@ def _build_program_data(
         instructors = [{"ref": k, "name": v} for k, v in seen_instructors.items()]
 
         for tpl in qs:
-            ev_qs = tpl.events.filter(is_public=True).order_by("start_at")
-            if sel_year:
-                ev_qs = ev_qs.filter(start_at__year=sel_year)
-            ev_rows = []
-            for ev in ev_qs:
-                cnt = reg_counts.get(str(ev.id), 0)
-                date_range_label = ""
-                effective_end = ev.end_at
-                if getattr(ev, "recurrence_rule", "none") == "custom" and isinstance(getattr(ev, "custom_dates_json", None), list) and len(ev.custom_dates_json) > 1:
-                    parsed_days = []
-                    for cd in ev.custom_dates_json:
-                        if isinstance(cd, dict) and cd.get("date"):
-                            try:
-                                parsed_days.append(datetime.strptime(str(cd["date"])[:10], "%Y-%m-%d").date())
-                            except ValueError:
-                                pass
-                    if len(parsed_days) > 1:
-                        parsed_days.sort()
-                        if len(parsed_days) >= 5:
-                            date_range_label = f"{parsed_days[0]:%d.%m.} – {parsed_days[-1]:%d.%m.%Y} ({len(parsed_days)} Kurstage)"
-                        else:
-                            date_range_label = " · ".join(d.strftime("%d.%m.") for d in parsed_days[:-1]) + f" & {parsed_days[-1]:%d.%m.%Y} ({len(parsed_days)} Kurstage)"
-                        if parsed_days[-1] >= timezone.localdate(now).date():
-                            effective_end = now + timedelta(hours=1)
-                elif getattr(ev, "recurrence_rule", "none") == "daily" and getattr(ev, "recurrence_until", None):
-                    s_d = timezone.localtime(ev.start_at).date()
-                    days_cnt = (ev.recurrence_until - s_d).days + 1
-                    if days_cnt >= 2:
-                        date_range_label = f"{s_d:%d.%m.} – {ev.recurrence_until:%d.%m.%Y} ({days_cnt} Tage)"
-                        if ev.recurrence_until >= timezone.localdate(now).date():
-                            effective_end = now + timedelta(hours=1)
-                is_past = effective_end < now
-                is_full = bool(ev.max_participants and cnt >= ev.max_participants)
-                ev_rows.append({
-                    "event": ev,
-                    "reg_count": cnt,
-                    "is_past": is_past,
-                    "is_full": is_full,
-                    "date_range_label": date_range_label,
-                    "can_register": bool(ev.allow_registration and not is_past and not is_full),
-                    "can_waitlist": bool(ev.allow_registration and not is_past and is_full),
-                })
+            try:
+                ev_qs = tpl.events.filter(is_public=True).order_by("start_at")
+                if sel_year:
+                    ev_qs = ev_qs.filter(start_at__year=sel_year)
+                ev_rows = []
+                for ev in ev_qs:
+                    cnt = reg_counts.get(str(ev.id), 0)
+                    date_range_label = ""
+                    effective_end = ev.end_at
+                    if getattr(ev, "recurrence_rule", "none") == "custom" and isinstance(getattr(ev, "custom_dates_json", None), list) and len(ev.custom_dates_json) > 1:
+                        parsed_days = []
+                        for cd in ev.custom_dates_json:
+                            if isinstance(cd, dict) and cd.get("date"):
+                                try:
+                                    parsed_days.append(datetime.strptime(str(cd["date"])[:10], "%Y-%m-%d").date())
+                                except ValueError:
+                                    pass
+                        if len(parsed_days) > 1:
+                            parsed_days.sort()
+                            if len(parsed_days) >= 5:
+                                date_range_label = f"{parsed_days[0]:%d.%m.} – {parsed_days[-1]:%d.%m.%Y} ({len(parsed_days)} Kurstage)"
+                            else:
+                                date_range_label = " · ".join(d.strftime("%d.%m.") for d in parsed_days[:-1]) + f" & {parsed_days[-1]:%d.%m.%Y} ({len(parsed_days)} Kurstage)"
+                            if parsed_days[-1] >= timezone.localdate(now):
+                                effective_end = now + timedelta(hours=1)
+                    elif getattr(ev, "recurrence_rule", "none") == "daily" and getattr(ev, "recurrence_until", None):
+                        s_d = timezone.localtime(ev.start_at).date()
+                        days_cnt = (ev.recurrence_until - s_d).days + 1
+                        if days_cnt >= 2:
+                            date_range_label = f"{s_d:%d.%m.} – {ev.recurrence_until:%d.%m.%Y} ({days_cnt} Tage)"
+                            if ev.recurrence_until >= timezone.localdate(now):
+                                effective_end = now + timedelta(hours=1)
+                    is_past = effective_end < now
+                    is_full = bool(ev.max_participants and cnt >= ev.max_participants)
+                    ev_rows.append({
+                        "event": ev,
+                        "reg_count": cnt,
+                        "is_past": is_past,
+                        "is_full": is_full,
+                        "date_range_label": date_range_label,
+                        "can_register": bool(ev.allow_registration and not is_past and not is_full),
+                        "can_waitlist": bool(ev.allow_registration and not is_past and is_full),
+                    })
 
-            if not ev_rows:
-                unscheduled_count += 1
-                if not effective_include_unscheduled:
-                    continue
+                if not ev_rows:
+                    if sel_year and tpl.events.filter(is_public=True).exists():
+                        continue  # Termine nur in anderem Jahr -> gehoert nicht in dieses Jahr
+                    if sel_year and sel_year < now.year:
+                        continue  # Planung nicht in vergangenen Jahren
+                    unscheduled_count += 1
+                    if not effective_include_unscheduled:
+                        continue
 
-            inst_person = people_map.get(tpl.instructor_ref)
-            resp_person = people_map.get(tpl.responsible_ref)
-            raw_d = (tpl.description or "").strip()
-            if raw_d:
-                if "<" in raw_d and ">" in raw_d:
-                    d_html = _sanitize_rich_html(raw_d)
+                inst_person = people_map.get(tpl.instructor_ref)
+                resp_person = people_map.get(tpl.responsible_ref)
+                raw_d = (tpl.description or "").strip()
+                if raw_d:
+                    if "<" in raw_d and ">" in raw_d:
+                        d_html = _sanitize_rich_html(raw_d)
+                    else:
+                        from django.utils.html import escape, linebreaks
+                        d_html = linebreaks(escape(raw_d))
+                    from django.utils.html import strip_tags
+                    d_plain = re.sub(r"<br\s*/?>|</(?:p|div|li|h[1-6])>", "\n", raw_d, flags=re.I)
+                    d_plain = html.unescape(strip_tags(d_plain)).replace("\xa0", " ")
+                    d_plain = re.sub(r"[ \t]+", " ", d_plain)
+                    d_plain = re.sub(r"\n{3,}", "\n\n", d_plain).strip()
                 else:
-                    from django.utils.html import escape, linebreaks
-                    d_html = linebreaks(escape(raw_d))
-                from django.utils.html import strip_tags
-                d_plain = re.sub(r"<br\s*/?>|</(?:p|div|li|h[1-6])>", "\n", raw_d, flags=re.I)
-                d_plain = html.unescape(strip_tags(d_plain)).replace("\xa0", " ")
-                d_plain = re.sub(r"[ \t]+", " ", d_plain)
-                d_plain = re.sub(r"\n{3,}", "\n\n", d_plain).strip()
-            else:
-                d_html = ""
-                d_plain = ""
-            items.append({
-                "offering": tpl,
-                "description_html": d_html,
-                "description_text": d_plain,
-                "events": ev_rows,
-                "instructor_person": inst_person if (inst_person and inst_person.is_public) else None,
-                "responsible_person": resp_person,
-            })
+                    d_html = ""
+                    d_plain = ""
+                items.append({
+                    "offering": tpl,
+                    "description_html": d_html,
+                    "description_text": d_plain,
+                    "events": ev_rows,
+                    "instructor_person": inst_person if (inst_person and inst_person.is_public) else None,
+                    "responsible_person": resp_person,
+                })
+            except Exception:
+                logger.exception("Jahresprogramm: Angebot %s konnte nicht aufbereitet werden", getattr(tpl, "pk", None))
+                continue
     except Exception:
-        pass
+        logger.exception("Jahresprogramm konnte nicht aufgebaut werden")
 
     return {
         "items": items,
