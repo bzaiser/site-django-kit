@@ -1,6 +1,6 @@
 {% load design_studio_media %}<div class="card shadow-sm h-100 {% if not n.is_pinned %}overflow-hidden {% endif %}position-relative d-flex flex-column{% if n.is_pinned %} border-top border-2 border-primary{% endif %}"{% if n.is_pinned %} style="overflow: visible !important;"{% endif %}>
     {% if n.is_pinned %}
-    <span class="badge rounded-pill bg-primary text-white shadow-sm position-absolute" style="top: -11px; left: 14px; z-index: 3; font-size: 0.7rem; letter-spacing: 0.02em; pointer-events: none;">
+    <span class="badge rounded-pill bg-primary text-white shadow-sm position-absolute" style="top: -10px; left: 14px; z-index: 15; font-size: 0.7rem; letter-spacing: 0.02em; pointer-events: none;">
         <i class="bi bi-pin-angle-fill me-1"></i>Aktuell
     </span>
     {% endif %}
