@@ -2254,6 +2254,51 @@ class SiteKitTests(TestCase):
         self.assertContains(res, "design_studio/js/doc-viewer.js")
         self.assertContains(res, "design_studio/vendor/pdfjs/pdf.min.js")
 
+    def test_news_feed_hide_subtitle_does_not_empty_slider_and_title_top_order(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from list_kit.models import Collection, Entry, ListTemplate
+
+        tpl = ListTemplate.objects.create(
+            name="News Slider Test",
+            slug="news-slider-sub-test",
+            content_type="news",
+            use_subtitle=True,
+            use_cover_image=True,
+            ui_style_json={
+                "field_visibility": {
+                    "subtitle": {"internal": True, "block": False, "detail": True},
+                }
+            },
+        )
+        col = Collection.objects.create(title="News", slug="news-slider-sub-col", template=tpl, owner=self.staff, is_public=True)
+        tiny_png = SimpleUploadedFile("s.png", b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0\x00\x00\x03\x01\x01\x00\x18\xdd\x8d\xb0\x00\x00\x00\x00IEND\xaeB`\x82", content_type="image/png")
+        entry = Entry.objects.create(
+            collection=col,
+            title="Sichtbarer Slider Titel",
+            subtitle="Versteckter Block Untertitel",
+            slug="slider-sub-test-entry",
+            notes="Ausfuehrlicher Text",
+            cover_image=tiny_png,
+            visibility="public",
+        )
+        page = PublicPage.objects.create(title="Slider Testseite", slug="slider-testseite", is_published=True)
+        PageBlock.objects.create(
+            page=page,
+            block_type="news_feed",
+            title="Aktuelles",
+            config_json={"collection_slug": col.slug, "news_layout": "carousel", "card_order": "title_top"},
+        )
+        r_page = self.client.get(reverse("site_kit:page_detail", args=[page.slug]))
+        self.assertEqual(r_page.status_code, 200)
+        html = r_page.content.decode("utf-8")
+        self.assertIn("Sichtbarer Slider Titel", html)
+        self.assertNotIn("Versteckter Block Untertitel", html)
+        # Title appears before image when card_order == title_top
+        self.assertLess(html.index("Sichtbarer Slider Titel"), html.index(entry.cover_image.url))
+        # Detail still shows subtitle
+        r_det = self.client.get(reverse("site_kit:news_detail", args=[entry.slug]))
+        self.assertContains(r_det, "Versteckter Block Untertitel")
+
 
 if __name__ == "__main__":
     import unittest

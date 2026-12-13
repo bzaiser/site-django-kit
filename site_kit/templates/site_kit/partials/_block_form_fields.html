@@ -264,6 +264,16 @@
             </div>
             {% endif %}
             <div class="col-6 col-md-3">
+                <label class="form-label small mb-1">Karten-Aufbau</label>
+                <select name="card_order" class="form-select form-select-sm">
+                    <option value="" {% if not b or not b.config_json.card_order %}selected{% endif %}>Bild oben → Titel → Text</option>
+                    <option value="title_top" {% if b and b.config_json.card_order == 'title_top' %}selected{% endif %}>Titel oben → Bild → Text</option>
+                    <option value="image_left" {% if b and b.config_json.card_order == 'image_left' %}selected{% endif %}>Bild links neben Text</option>
+                    <option value="image_right" {% if b and b.config_json.card_order == 'image_right' %}selected{% endif %}>Bild rechts neben Text</option>
+                    <option value="no_image" {% if b and b.config_json.card_order == 'no_image' %}selected{% endif %}>Ohne Bild (nur Text)</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
                 <label class="form-label small mb-1">Max. Einträge</label>
                 <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:6 }}{% else %}6{% endif %}" class="form-control form-control-sm">
             </div>

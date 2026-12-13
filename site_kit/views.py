@@ -899,8 +899,8 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
             return True
 
         if block_type in ("collection_list", "news_feed"):
-            if not _want("subtitle"):
-                entry.resolved_subtitle = ""
+            entry.display_subtitle = entry.resolved_subtitle if _want("subtitle") else ""
+            entry.show_date_in_card = _want("start_date")
             if not _want("start_date") and hasattr(entry, "display_date"):
                 entry.display_date = ""
             if not _want("notes"):
@@ -1120,15 +1120,18 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 ne.short_text = " ".join(strip_tags(getattr(ne, "preview_html", "") or getattr(ne, "notes", "") or "").split())
             data["news_items"] = _attach_dynamic_entry_fields(n_items, cfg, block_type="news_feed")
         except Exception:
+            logger.exception("news_feed block %s failed", block.id)
             data["news_items"] = []
         data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
         data["detail_link_label"] = (cfg.get("detail_link_label") or "").strip() or "Details ansehen"
         data["news_layout"] = cfg.get("news_layout") or "grid"
+        co = (cfg.get("card_order") or "").strip()
+        data["card_order"] = co if co in ("image_top", "title_top", "image_left", "image_right", "no_image") else ""
         nd = (cfg.get("news_density") or "").strip()
         if nd not in ("full", "compact", "single_line"):
             nd = "compact" if block.is_compact else "full"
         data["news_density"] = nd
-        data["show_news_images"] = cfg.get("show_news_images", True)
+        data["show_news_images"] = False if data["card_order"] == "no_image" else cfg.get("show_news_images", True)
         data["show_entry_person"] = bool(cfg.get("show_entry_person", False))
         data["full_footer"] = cfg.get("full_footer", True)
         nif = (cfg.get("news_image_fit") or "contain").strip()
@@ -3601,6 +3604,9 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if "news_layout" in request.POST:
         nl = (request.POST.get("news_layout") or "grid").strip()
         cfg["news_layout"] = nl if nl in ("grid", "carousel") else "grid"
+    if "card_order" in request.POST:
+        co = (request.POST.get("card_order") or "").strip()
+        cfg["card_order"] = co if co in ("image_top", "title_top", "image_left", "image_right", "no_image") else ""
     if "news_density" in request.POST:
         nd = (request.POST.get("news_density") or "full").strip()
         cfg["news_density"] = nd if nd in ("full", "compact", "single_line") else "full"
