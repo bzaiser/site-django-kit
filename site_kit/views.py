@@ -78,7 +78,7 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
         }
     ]
     for p in nav_pages:
-        if p.is_home or p.slug in ("news", "termine", "programm") or p.slug.startswith("programm-"):
+        if p.is_home or p.slug in ("news", "termine", "programm", "bilder") or p.slug.startswith("programm-"):
             continue
         base.append({
             "key": f"page:{p.slug}",
@@ -110,6 +110,17 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
             "default_display": "text_only",
             "default_visible": True,
             "match_url_names": ("events_list", "event_detail"),
+            "page_id": None,
+        })
+    if apps.is_installed("list_kit"):
+        base.append({
+            "key": "bilder",
+            "url": reverse("site_kit:images_hub"),
+            "default_label": "Bilder",
+            "default_icon": "bi-images",
+            "default_display": "text_only",
+            "default_visible": True,
+            "match_url_names": ("images_hub",),
             "page_id": None,
         })
     if show_program:
@@ -4501,7 +4512,7 @@ def manage_view(request):
         messages.success(request, "Webseiten-Einstellungen gespeichert.")
         return redirect("site_kit:manage")
 
-    for sys_slug in ("news", "termine", "programm"):
+    for sys_slug in ("news", "termine", "programm", "bilder"):
         _ensure_system_page(sys_slug)
     pages = PublicPage.objects.all()
     active_tab = (request.GET.get("tab") or "pages").strip()
@@ -5237,7 +5248,7 @@ def page_edit_view(request, pk):
             page.title = (request.POST.get("title") or page.title).strip()[:160]
             page.is_home = request.POST.get("is_home") == "on"
             page.is_published = request.POST.get("is_published") == "on"
-            page.show_in_nav = False if page.slug in ("news", "termine", "programm") else (request.POST.get("show_in_nav") == "on")
+            page.show_in_nav = False if page.slug in ("news", "termine", "programm", "bilder") else (request.POST.get("show_in_nav") == "on")
             page.genre = (request.POST.get("genre") or "").strip()[:40]
             page.meta_description = (request.POST.get("meta_description") or "").strip()[:255]
             page.save()
@@ -5336,6 +5347,7 @@ def page_edit_view(request, pk):
                 {"label": "Startseite", "url": reverse("site_kit:home")},
                 {"label": "News", "url": reverse("site_kit:news_list")},
                 {"label": "Termine", "url": reverse("site_kit:events_list")},
+                {"label": "Bilder & Galerie", "url": reverse("site_kit:images_hub")},
                 {"label": "Angebote & Programme", "url": reverse("site_kit:annual_program")},
                 {"label": "Dozenten & Team", "url": reverse("site_kit:lecturers_list")},
                 {"label": "Anmeldung", "url": reverse("site_kit:event_registration")},
@@ -5346,7 +5358,7 @@ def page_edit_view(request, pk):
             "items": [
                 {"label": pg.title, "url": reverse("site_kit:page_detail", args=[pg.slug])}
                 for pg in PublicPage.objects.filter(is_published=True)
-                .exclude(slug__in=("news", "termine", "programm"))
+                .exclude(slug__in=("news", "termine", "programm", "bilder"))
                 .exclude(slug__startswith="programm-")
             ],
         },
