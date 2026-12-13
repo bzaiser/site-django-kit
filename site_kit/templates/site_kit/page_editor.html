@@ -386,6 +386,82 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (window.DSClickToEdit) window.DSClickToEdit.toast("Ein Block konnte nicht gespeichert werden.", "danger");
             });
         });
+
+        // Bidirectional sync between inline canvas block form and Block-Optionen modal
+        var syncFields = ["title", "subtitle", "body", "cta_label", "cta_url"];
+        document.querySelectorAll('.modal[id^="editBlockModal-"]').forEach(function (mEl) {
+            var bid = mEl.id.replace("editBlockModal-", "");
+            var inlineForm = shell.querySelector('.site-cte-block-form[data-block-id="' + bid + '"]');
+            var modalForm = mEl.querySelector("form");
+            if (!inlineForm || !modalForm) return;
+
+            // 1. Canvas -> Modal when opening modal
+            mEl.addEventListener("show.bs.modal", function () {
+                inlineForm.querySelectorAll(".ds-cte-rich-editable").forEach(function (ed) {
+                    var tgt = ed.dataset.cteRichTarget ? inlineForm.querySelector(ed.dataset.cteRichTarget) : null;
+                    if (tgt) tgt.value = ed.innerHTML;
+                });
+                syncFields.forEach(function (fname) {
+                    var src = inlineForm.querySelector('[name="' + fname + '"]');
+                    var dst = modalForm.querySelector('[name="' + fname + '"]');
+                    if (src && dst && dst.value !== src.value) {
+                        dst.value = src.value;
+                    }
+                });
+                var dstBody = modalForm.querySelector('[name="body"]');
+                var modalEd = modalForm.querySelector('[id^="edit-"][id$="-editor"]');
+                if (dstBody && modalEd) {
+                    modalEd.innerHTML = dstBody.value || "";
+                }
+            });
+
+            // 2. Modal -> Canvas while editing
+            syncFields.forEach(function (fname) {
+                var dst = modalForm.querySelector('[name="' + fname + '"]');
+                if (!dst) return;
+                dst.addEventListener("input", function () {
+                    var src = inlineForm.querySelector('[name="' + fname + '"]');
+                    if (src) {
+                        src.value = dst.value;
+                        if (window.DSClickToEdit && src.tagName === "TEXTAREA") {
+                            window.DSClickToEdit.autoResize(src);
+                        }
+                    }
+                });
+            });
+
+            // 3. On modal submit ("Übernehmen"): save any OTHER dirty inline blocks, clear dirty flag so beforeunload never warns
+            var modalSubmitting = false;
+            modalForm.addEventListener("submit", function (ev) {
+                if (modalSubmitting) return;
+                dirtyBlocks.delete(inlineForm);
+                if (dirtyBlocks.size) {
+                    ev.preventDefault();
+                    modalSubmitting = true;
+                    var csrf = (shell.querySelector('input[name="csrfmiddlewaretoken"]') || {}).value || "";
+                    var pending = [];
+                    dirtyBlocks.forEach(function (bf) {
+                        bf.querySelectorAll(".ds-cte-rich-editable").forEach(function (ed) {
+                            var tgt = ed.dataset.cteRichTarget ? bf.querySelector(ed.dataset.cteRichTarget) : null;
+                            if (tgt) tgt.value = ed.innerHTML;
+                        });
+                        pending.push(fetch(window.location.href, {
+                            method: "POST",
+                            headers: { "X-CSRFToken": csrf, "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
+                            credentials: "same-origin",
+                            body: new FormData(bf)
+                        }));
+                    });
+                    Promise.all(pending).finally(function () {
+                        dirtyBlocks.clear();
+                        shell.dispatchEvent(new CustomEvent("ds:cte-clear-dirty"));
+                        modalForm.submit();
+                    });
+                } else {
+                    shell.dispatchEvent(new CustomEvent("ds:cte-clear-dirty"));
+                }
+            });
+        });
     }
 
     try {
