@@ -2340,6 +2340,18 @@ class SiteKitTests(TestCase):
         _record_block_error(d_staff, req_staff, "test", ValueError("boom"))
         self.assertIn("boom", d_staff.get("block_error", ""))
 
+    def test_page_editor_block_modals_have_unique_media_picker_ids(self):
+        self.client.force_login(self.staff)
+        p = PublicPage.objects.create(title="Picker Test", slug="picker-id-test", is_published=True)
+        b1 = PageBlock.objects.create(page=p, block_type="hero", title="Hero 1", position=1)
+        b2 = PageBlock.objects.create(page=p, block_type="text_image", title="Text 2", position=2)
+        res = self.client.get(reverse("site_kit:page_edit", args=[p.id]))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, f'id="dsMpId-bg-{b1.id}"')
+        self.assertContains(res, f'id="dsMpId-blk-{b1.id}"')
+        self.assertContains(res, f'id="dsMpId-bg-{b2.id}"')
+        self.assertContains(res, f'id="dsMpId-blk-{b2.id}"')
+
 
 if __name__ == "__main__":
     import unittest
