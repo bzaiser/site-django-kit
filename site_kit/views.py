@@ -1127,8 +1127,9 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             from django.utils.html import strip_tags
             from list_kit.services import get_published_entries
             col_slug = (cfg.get("collection_slug") or "").strip() or None
+            news_sort = (cfg.get("collection_sort") or "").strip() or None
             n_items = _attach_public_entry_persons(_attach_news_preview_html(
-                get_published_entries(content_type="news", collection_slug=col_slug, limit=limit)
+                get_published_entries(content_type="news", collection_slug=col_slug, limit=limit, sort_by=news_sort)
             ))
             for ne in n_items:
                 ne.short_text = " ".join(strip_tags(getattr(ne, "preview_html", "") or getattr(ne, "notes", "") or "").split())
@@ -3749,8 +3750,8 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if "collection_slug" in request.POST:
         cfg["collection_slug"] = (request.POST.get("collection_slug") or "").strip()[:80]
     if "collection_sort" in request.POST:
-        cs = (request.POST.get("collection_sort") or "position").strip()
-        cfg["collection_sort"] = cs if cs in ("position", "title", "created_desc", "created_asc", "status") else "position"
+        cs = (request.POST.get("collection_sort") or "").strip()
+        cfg["collection_sort"] = cs if cs in ("", "position", "title", "created_desc", "created_asc", "status") else ""
     if "collection_category" in request.POST:
         cfg["collection_category"] = (request.POST.get("collection_category") or "").strip()[:60]
     if "image_size" in request.POST:

@@ -271,14 +271,15 @@
                     <option value="single_line" {% if b and b.config_json.news_density == 'single_line' %}selected{% endif %}>Einzeilig</option>
                 </select>
             </div>
-            {% if not b or b.block_type == 'collection_list' %}
-            <div class="col-6 col-md-3" {% if not b %}data-add-section="collection_list"{% endif %}>
+            {% if not b or b.block_type == 'collection_list' or b.block_type == 'news_feed' %}
+            <div class="col-6 col-md-3" {% if not b %}data-add-section="news_feed,collection_list"{% endif %}>
                 <label class="form-label small mb-1">Sortiert nach</label>
                 <select name="collection_sort" class="form-select form-select-sm">
-                    <option value="position" {% if not b or b.config_json.collection_sort == 'position' or not b.config_json.collection_sort %}selected{% endif %}>Position (Standard)</option>
-                    <option value="title" {% if b and b.config_json.collection_sort == 'title' %}selected{% endif %}>Titel (A–Z)</option>
+                    <option value="" {% if b and b.block_type == 'news_feed' and not b.config_json.collection_sort %}selected{% endif %}>Standard (News: Neueste / Liste: Position)</option>
+                    <option value="position" {% if b and b.config_json.collection_sort == 'position' or b and b.block_type == 'collection_list' and not b.config_json.collection_sort %}selected{% endif %}>Position (Drag &amp; Drop)</option>
                     <option value="created_desc" {% if b and b.config_json.collection_sort == 'created_desc' %}selected{% endif %}>Neueste zuerst</option>
                     <option value="created_asc" {% if b and b.config_json.collection_sort == 'created_asc' %}selected{% endif %}>Älteste zuerst</option>
+                    <option value="title" {% if b and b.config_json.collection_sort == 'title' %}selected{% endif %}>Titel (A–Z)</option>
                     <option value="status" {% if b and b.config_json.collection_sort == 'status' %}selected{% endif %}>Status</option>
                 </select>
             </div>
