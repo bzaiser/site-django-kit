@@ -1,0 +1,274 @@
+{% extends "site_kit/layouts/public.html" %}
+{% load design_studio_media %}
+
+{% block title %}Bilder &amp; Galerie – {{ site_config.site_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+.site-masonry-grid {
+    column-count: 1;
+    column-gap: 1rem;
+}
+@media (min-width: 576px) {
+    .site-masonry-grid { column-count: 2; }
+}
+@media (min-width: 992px) {
+    .site-masonry-grid { column-count: 3; }
+}
+.site-masonry-item {
+    break-inside: avoid;
+    margin-bottom: 1rem;
+    display: inline-block;
+    width: 100%;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+{% for item in extra_blocks %}
+    {% include "site_kit/partials/_block.html" with item=item %}
+{% endfor %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h2 fw-bold mb-1"><i class="bi bi-images text-primary me-2"></i>Bilder &amp; Galerie</h1>
+        <div class="text-muted small">{{ total_photos }} {% if total_photos == 1 %}Bild{% else %}Bilder{% endif %}</div>
+    </div>
+    {% if feeds_cfg.images_show_switcher %}
+    <div class="btn-group btn-group-sm" role="group" aria-label="Ansicht wechseln">
+        <a href="?quelle={{ active_source|urlencode }}&album={{ active_album|urlencode }}&kuenstler={{ active_artist|urlencode }}&tag={{ active_tag|urlencode }}&q={{ active_query|urlencode }}&sort={{ active_sort|urlencode }}&ansicht=masonry"
+           class="btn {% if active_view == 'masonry' %}btn-primary{% else %}btn-outline-secondary{% endif %}" title="Masonry (unbeschnitten)">
+            <i class="bi bi-columns-gap me-1"></i>Kacheln
+        </a>
+        <a href="?quelle={{ active_source|urlencode }}&album={{ active_album|urlencode }}&kuenstler={{ active_artist|urlencode }}&tag={{ active_tag|urlencode }}&q={{ active_query|urlencode }}&sort={{ active_sort|urlencode }}&ansicht=grid_3"
+           class="btn {% if active_view == 'grid_3' or active_view == 'grid_2' or active_view == 'grid_4' %}btn-primary{% else %}btn-outline-secondary{% endif %}" title="Karten-Grid">
+            <i class="bi bi-grid-3x3-gap me-1"></i>Grid
+        </a>
+        <a href="?quelle={{ active_source|urlencode }}&album={{ active_album|urlencode }}&kuenstler={{ active_artist|urlencode }}&tag={{ active_tag|urlencode }}&q={{ active_query|urlencode }}&sort={{ active_sort|urlencode }}&ansicht=albums"
+           class="btn {% if active_view == 'albums' %}btn-primary{% else %}btn-outline-secondary{% endif %}" title="Nach Album / Künstler">
+            <i class="bi bi-collection me-1"></i>Alben
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% if feeds_cfg.images_show_filters or feeds_cfg.images_show_search or feeds_cfg.images_show_artists or feeds_cfg.images_show_tags %}
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="row g-2 align-items-center">
+            <input type="hidden" name="ansicht" value="{{ active_view }}">
+            {% if active_tag %}<input type="hidden" name="tag" value="{{ active_tag }}">{% endif %}
+
+            {% if feeds_cfg.images_show_filters %}
+            <div class="col-12 d-flex flex-wrap gap-1 mb-1">
+                <a href="?ansicht={{ active_view|urlencode }}" class="btn btn-sm rounded-pill {% if not active_source %}btn-primary{% else %}btn-outline-secondary{% endif %}">Alle</a>
+                {% if feeds_cfg.images_include_galleries %}
+                <a href="?quelle=galerien&ansicht={{ active_view|urlencode }}" class="btn btn-sm rounded-pill {% if active_source == 'galerien' %}btn-primary{% else %}btn-outline-secondary{% endif %}"><i class="bi bi-images me-1"></i>Galerien</a>
+                {% endif %}
+                {% if feeds_cfg.images_include_artworks %}
+                <a href="?quelle=werke&ansicht={{ active_view|urlencode }}" class="btn btn-sm rounded-pill {% if active_source == 'werke' %}btn-primary{% else %}btn-outline-secondary{% endif %}"><i class="bi bi-palette me-1"></i>Mitglieder-Werke</a>
+                {% endif %}
+                {% if feeds_cfg.images_include_news %}
+                <a href="?quelle=news&ansicht={{ active_view|urlencode }}" class="btn btn-sm rounded-pill {% if active_source == 'news' %}btn-primary{% else %}btn-outline-secondary{% endif %}"><i class="bi bi-newspaper me-1"></i>News</a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if active_source %}<input type="hidden" name="quelle" value="{{ active_source }}">{% endif %}
+
+            {% if feeds_cfg.images_show_filters and available_albums %}
+            <div class="col-6 col-md-3">
+                <select name="album" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Alle Alben / Bereiche</option>
+                    {% for slug, title in available_albums %}
+                    <option value="{{ slug }}" {% if active_album == slug %}selected{% endif %}>{{ title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            {% if feeds_cfg.images_show_artists and available_artists %}
+            <div class="col-6 col-md-3">
+                <select name="kuenstler" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Alle Künstler</option>
+                    {% for artist in available_artists %}
+                    <option value="{{ artist }}" {% if active_artist == artist %}selected{% endif %}>{{ artist }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="col-6 col-md-2">
+                <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="pinned" {% if active_sort == 'pinned' %}selected{% endif %}>Angepinnt &amp; Neu</option>
+                    <option value="newest" {% if active_sort == 'newest' %}selected{% endif %}>Neueste zuerst</option>
+                    <option value="title" {% if active_sort == 'title' %}selected{% endif %}>Titel A–Z</option>
+                    <option value="random" {% if active_sort == 'random' %}selected{% endif %}>Entdecken (Zufall)</option>
+                </select>
+            </div>
+
+            {% if feeds_cfg.images_show_search %}
+            <div class="col-6 col-md-4">
+                <div class="input-group input-group-sm">
+                    <input type="search" name="q" value="{{ active_query }}" class="form-control" placeholder="Titel, Künstler, Thema suchen…">
+                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+                    {% if active_source or active_album or active_artist or active_tag or active_query %}
+                    <a href="{% url 'site_kit:images_hub' %}?ansicht={{ active_view|urlencode }}" class="btn btn-outline-secondary" title="Filter zurücksetzen"><i class="bi bi-x-lg"></i></a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if feeds_cfg.images_show_tags and available_tags %}
+            <div class="col-12 d-flex flex-wrap align-items-center gap-1 pt-2 border-top mt-2">
+                <span class="small text-muted me-1"><i class="bi bi-tags me-1"></i>Tags:</span>
+                {% for tag in available_tags %}
+                <a href="?quelle={{ active_source|urlencode }}&album={{ active_album|urlencode }}&kuenstler={{ active_artist|urlencode }}&tag={% if active_tag == tag %}{% else %}{{ tag|urlencode }}{% endif %}&q={{ active_query|urlencode }}&sort={{ active_sort|urlencode }}&ansicht={{ active_view|urlencode }}"
+                   class="badge rounded-pill text-decoration-none {% if active_tag == tag %}text-bg-primary{% else %}bg-body-secondary text-body border{% endif %}">
+                    #{{ tag }}
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+{% endif %}
+
+{% if not photos %}
+<div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
+    <i class="bi bi-images display-4 opacity-25 mb-2"></i>
+    <div>Keine Bilder für die aktuelle Auswahl gefunden.</div>
+</div>
+{% elif active_view == 'albums' %}
+    {% for group_name, group_items in album_groups %}
+    <div class="mb-4">
+        <h2 class="h5 fw-bold mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-collection text-primary"></i>
+            <span>{{ group_name }}</span>
+            <span class="badge bg-body-secondary text-body border rounded-pill small">{{ group_items|length }}</span>
+        </h2>
+        <div class="row g-3">
+            {% for p in group_items %}
+            <div class="col-12 col-sm-6 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+                    <div class="position-relative bg-body-tertiary" style="cursor:pointer;"
+                         onclick="openSiteGalleryLightbox(this)"
+                         data-gal-group="hub-alb-{{ forloop.parentloop.counter }}"
+                         data-gal-idx="{{ forloop.counter0 }}"
+                         data-gal-src="{{ p.full_src }}"
+                         data-gal-caption="{{ p.caption }}"
+                         data-gal-notes="{{ p.credit }}">
+                        <img src="{{ p.src }}" alt="{{ p.title }}" loading="lazy" decoding="async" class="w-100 object-fit-cover" style="aspect-ratio: 4/3;">
+                        {% if p.is_pinned %}<span class="badge text-bg-primary rounded-pill position-absolute top-0 start-0 m-2"><i class="bi bi-pin-angle-fill me-1"></i>Highlight</span>{% endif %}
+                    </div>
+                    <div class="card-body p-3 d-flex flex-column gap-1">
+                        <div class="fw-semibold text-break"><a href="{{ p.detail_url }}" class="text-decoration-none text-reset">{{ p.title }}</a></div>
+                        {% if p.subtitle %}<div class="small text-muted">{{ p.subtitle }}</div>{% endif %}
+                        <div class="mt-auto pt-2 d-flex justify-content-between align-items-center gap-2">
+                            {% if feeds_cfg.images_show_credit and p.credit %}
+                            <span class="small text-muted text-truncate"><i class="bi bi-person me-1"></i>{{ p.credit }}</span>
+                            {% else %}<span></span>{% endif %}
+                            <a href="{{ p.detail_url }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 flex-shrink-0">Details &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+{% elif active_view == 'masonry' %}
+<div class="site-masonry-grid">
+    {% for p in photos %}
+    <div class="site-masonry-item">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="position-relative bg-body-tertiary" style="cursor:pointer;"
+                 onclick="openSiteGalleryLightbox(this)"
+                 data-gal-group="hub-all"
+                 data-gal-idx="{{ forloop.counter0 }}"
+                 data-gal-src="{{ p.full_src }}"
+                 data-gal-caption="{{ p.caption }}"
+                 data-gal-notes="{{ p.credit }}">
+                <img src="{{ p.src }}" alt="{{ p.title }}" loading="lazy" decoding="async" class="w-100 d-block" style="height:auto;">
+                {% if p.is_pinned %}<span class="badge text-bg-primary rounded-pill position-absolute top-0 start-0 m-2"><i class="bi bi-pin-angle-fill me-1"></i>Highlight</span>{% endif %}
+            </div>
+            <div class="card-body p-3 d-flex flex-column gap-1">
+                <div class="fw-semibold text-break"><a href="{{ p.detail_url }}" class="text-decoration-none text-reset">{{ p.title }}</a></div>
+                {% if p.subtitle %}<div class="small text-muted">{{ p.subtitle }}</div>{% endif %}
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2">
+                    <div class="small text-muted text-truncate">
+                        {% if feeds_cfg.images_show_credit and p.artist_name %}
+                            {% if p.artist_person_id %}
+                            <a href="{% url 'site_kit:person_detail' p.artist_person_id %}" class="badge bg-body-secondary text-body border text-decoration-none"><i class="bi bi-person me-1"></i>{{ p.artist_name }}</a>
+                            {% else %}
+                            <span class="badge bg-body-secondary text-body border"><i class="bi bi-person me-1"></i>{{ p.artist_name }}</span>
+                            {% endif %}
+                        {% elif p.album_title %}
+                            <span class="badge bg-body-secondary text-body border">{{ p.album_title }}</span>
+                        {% endif %}
+                    </div>
+                    <a href="{{ p.detail_url }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 flex-shrink-0">Details &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="row g-3">
+    {% for p in photos %}
+    <div class="col-12 {% if active_view == 'grid_2' %}col-md-6{% elif active_view == 'grid_4' %}col-sm-6 col-lg-3{% else %}col-sm-6 col-lg-4{% endif %}">
+        <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+            <div class="position-relative bg-body-tertiary" style="cursor:pointer;"
+                 onclick="openSiteGalleryLightbox(this)"
+                 data-gal-group="hub-all"
+                 data-gal-idx="{{ forloop.counter0 }}"
+                 data-gal-src="{{ p.full_src }}"
+                 data-gal-caption="{{ p.caption }}"
+                 data-gal-notes="{{ p.credit }}">
+                <img src="{{ p.src }}" alt="{{ p.title }}" loading="lazy" decoding="async" class="w-100 object-fit-cover" style="aspect-ratio: 4/3;">
+                {% if p.is_pinned %}<span class="badge text-bg-primary rounded-pill position-absolute top-0 start-0 m-2"><i class="bi bi-pin-angle-fill me-1"></i>Highlight</span>{% endif %}
+            </div>
+            <div class="card-body p-3 d-flex flex-column gap-1">
+                <div class="fw-semibold text-break"><a href="{{ p.detail_url }}" class="text-decoration-none text-reset">{{ p.title }}</a></div>
+                {% if p.subtitle %}<div class="small text-muted">{{ p.subtitle }}</div>{% endif %}
+                <div class="mt-auto pt-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="small text-muted text-truncate">
+                        {% if feeds_cfg.images_show_credit and p.artist_name %}
+                            {% if p.artist_person_id %}
+                            <a href="{% url 'site_kit:person_detail' p.artist_person_id %}" class="badge bg-body-secondary text-body border text-decoration-none"><i class="bi bi-person me-1"></i>{{ p.artist_name }}</a>
+                            {% else %}
+                            <span class="badge bg-body-secondary text-body border"><i class="bi bi-person me-1"></i>{{ p.artist_name }}</span>
+                            {% endif %}
+                        {% elif p.album_title %}
+                            <span class="badge bg-body-secondary text-body border">{{ p.album_title }}</span>
+                        {% endif %}
+                    </div>
+                    <a href="{{ p.detail_url }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 flex-shrink-0">Details &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if page_obj.has_other_pages %}
+<nav class="mt-4 d-flex justify-content-center" aria-label="Seitennavigation">
+    <ul class="pagination pagination-sm">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&quelle={{ active_source|urlencode }}&album={{ active_album|urlencode }}&kuenstler={{ active_artist|urlencode }}&tag={{ active_tag|urlencode }}&q={{ active_query|urlencode }}&sort={{ active_sort|urlencode }}&ansicht={{ active_view|urlencode }}">&laquo; Zurück</a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Seite {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&quelle={{ active_source|urlencode }}&album={{ active_album|urlencode }}&kuenstler={{ active_artist|urlencode }}&tag={{ active_tag|urlencode }}&q={{ active_query|urlencode }}&sort={{ active_sort|urlencode }}&ansicht={{ active_view|urlencode }}">Weiter &raquo;</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}

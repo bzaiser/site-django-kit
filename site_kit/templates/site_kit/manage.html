@@ -48,7 +48,7 @@
     {% endif %}
     <li class="nav-item" role="presentation">
         <button class="nav-link{% if active_tab == 'feeds' %} active{% endif %}" id="tab-feeds-btn" data-bs-toggle="tab" data-bs-target="#pane-feeds" type="button" role="tab" aria-controls="pane-feeds" aria-selected="{% if active_tab == 'feeds' %}true{% else %}false{% endif %}">
-            <i class="bi bi-calendar-event me-1"></i>{% trans "Termine & News" %}
+            <i class="bi bi-calendar-event me-1"></i>{% trans "Termine, News & Bilder" %}
         </button>
     </li>
     <li class="nav-item" role="presentation">
@@ -525,6 +525,70 @@
                                     <a href="{% url 'site_kit:system_page_edit' 'news' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-2"><i class="bi bi-grid-1x2 me-1"></i>Blöcke</a>
                                     <a href="{% url 'site_kit:cockpit' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-2"><i class="bi bi-pencil-square me-1"></i>Cockpit</a>
                                     <a href="{% url 'site_kit:newsletter_manage' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-2"><i class="bi bi-envelope-paper me-1"></i>Newsletter</a>
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3"><i class="bi bi-check-lg me-1"></i>Speichern</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-images me-1"></i> Bilderseite (/bilder/) gestalten</span>
+                        <a href="{% url 'site_kit:images_hub' %}" target="_blank" class="small text-decoration-none">Öffnen <i class="bi bi-box-arrow-up-right"></i></a>
+                    </div>
+                    <div class="card-body p-3">
+                        <form method="post" class="row g-3 small">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="save_images_settings">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold mb-1">Standard-Ansicht</label>
+                                <select name="images_layout" class="form-select form-select-sm">
+                                    <option value="masonry" {% if feeds_cfg.images_layout == 'masonry' %}selected{% endif %}>Masonry / Unbeschnittene Kacheln (Empfohlen)</option>
+                                    <option value="grid_3" {% if feeds_cfg.images_layout == 'grid_3' %}selected{% endif %}>Karten-Grid (3-spaltig)</option>
+                                    <option value="grid_4" {% if feeds_cfg.images_layout == 'grid_4' %}selected{% endif %}>Karten-Grid (4-spaltig)</option>
+                                    <option value="grid_2" {% if feeds_cfg.images_layout == 'grid_2' %}selected{% endif %}>Karten-Grid (2-spaltig)</option>
+                                    <option value="albums" {% if feeds_cfg.images_layout == 'albums' %}selected{% endif %}>Nach Album / Künstler gruppiert</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold mb-1">Bilder pro Seite</label>
+                                <select name="images_per_page" class="form-select form-select-sm">
+                                    <option value="18" {% if feeds_cfg.images_per_page == 18 %}selected{% endif %}>18</option>
+                                    <option value="24" {% if feeds_cfg.images_per_page == 24 %}selected{% endif %}>24</option>
+                                    <option value="36" {% if feeds_cfg.images_per_page == 36 %}selected{% endif %}>36</option>
+                                    <option value="48" {% if feeds_cfg.images_per_page == 48 %}selected{% endif %}>48</option>
+                                    <option value="72" {% if feeds_cfg.images_per_page == 72 %}selected{% endif %}>72</option>
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold mb-1">Bildquellen</label>
+                                <div class="d-flex flex-wrap gap-3 pt-1">
+                                    <label class="form-check-label"><input type="checkbox" name="images_include_galleries" class="form-check-input me-1" {% if feeds_cfg.images_include_galleries %}checked{% endif %}>Bildergalerien / Alben</label>
+                                    <label class="form-check-label"><input type="checkbox" name="images_include_artworks" class="form-check-input me-1" {% if feeds_cfg.images_include_artworks %}checked{% endif %}>Mitglieder-Werke</label>
+                                    <label class="form-check-label"><input type="checkbox" name="images_include_news" class="form-check-input me-1" {% if feeds_cfg.images_include_news %}checked{% endif %}>News-Bilder</label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="row g-2">
+                                    <div class="col-sm-4">
+                                        <label class="form-check-label d-block"><input type="checkbox" name="images_show_filters" class="form-check-input me-1" {% if feeds_cfg.images_show_filters %}checked{% endif %}>Quellen- &amp; Album-Filter anzeigen</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="images_show_tags" class="form-check-input me-1" {% if feeds_cfg.images_show_tags %}checked{% endif %}>Tag-Filter anzeigen</label>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <label class="form-check-label d-block"><input type="checkbox" name="images_show_artists" class="form-check-input me-1" {% if feeds_cfg.images_show_artists %}checked{% endif %}>Künstler-Filter anzeigen</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="images_show_search" class="form-check-input me-1" {% if feeds_cfg.images_show_search %}checked{% endif %}>Suchfeld anzeigen</label>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <label class="form-check-label d-block"><input type="checkbox" name="images_show_switcher" class="form-check-input me-1" {% if feeds_cfg.images_show_switcher %}checked{% endif %}>Ansichts-Umschalter (Besucher)</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="images_show_credit" class="form-check-input me-1" {% if feeds_cfg.images_show_credit %}checked{% endif %}>Künstler- / Urheber-Hinweis anzeigen</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
+                                <div class="d-flex flex-wrap gap-1">
+                                    <a href="{% url 'site_kit:system_page_edit' 'bilder' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-grid-1x2 me-1"></i>Blöcke oberhalb</a>
                                 </div>
                                 <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3"><i class="bi bi-check-lg me-1"></i>Speichern</button>
                             </div>

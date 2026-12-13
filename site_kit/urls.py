@@ -15,6 +15,7 @@ urlpatterns = [
     path("eintrag/<int:pk>/", views.collection_entry_detail_view, name="collection_entry_detail"),
     path("termine/", views.events_list_view, name="events_list"),
     path("termine/<int:pk>/", views.event_detail_view, name="event_detail"),
+    path("bilder/", views.images_hub_view, name="images_hub"),
     path("dozenten/", views.lecturers_list_view, name="lecturers_list"),
     path("personen/<int:pk>/", views.person_detail_view, name="person_detail"),
     path("programm/", views.annual_program_view, name="annual_program"),

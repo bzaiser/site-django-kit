@@ -2415,6 +2415,71 @@ class SiteKitTests(TestCase):
         r_priv = self.client.get(reverse("site_kit:collection_entry_detail", args=[members_entry.id]))
         self.assertEqual(r_priv.status_code, 404)
 
+    def test_images_hub_and_media_asset_scopes(self):
+        from django.contrib.auth import get_user_model
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from design_studio.models import MediaAsset
+        from design_studio.views import _visible_media_queryset
+        from list_kit.models import Collection, ListTemplate, Entry
+
+        User = get_user_model()
+        m1 = User.objects.create_user(username="member_a", first_name="Clara", last_name="Kunst", password="pw")
+        m2 = User.objects.create_user(username="member_b", password="pw")
+
+        a_priv = MediaAsset.objects.create(title="Privatwerk", file="x/p.webp", uploaded_by=m1, scope="private", tags="Acryl, Rot")
+        a_edit = MediaAsset.objects.create(title="Redaktion", file="x/e.webp", uploaded_by=self.staff, scope="editorial")
+        a_shared = MediaAsset.objects.create(title="Vereinslogo", file="x/s.webp", uploaded_by=self.staff, scope="shared")
+
+        m1_ids = set(_visible_media_queryset(m1).values_list("id", flat=True))
+        m2_ids = set(_visible_media_queryset(m2).values_list("id", flat=True))
+        staff_ids = set(_visible_media_queryset(self.staff).values_list("id", flat=True))
+
+        self.assertIn(a_priv.id, m1_ids)
+        self.assertIn(a_shared.id, m1_ids)
+        self.assertNotIn(a_edit.id, m1_ids)
+        self.assertNotIn(a_priv.id, m2_ids)
+        self.assertIn(a_shared.id, m2_ids)
+        self.assertIn(a_edit.id, staff_ids)
+        self.assertIn(a_shared.id, staff_ids)
+        self.assertNotIn(a_priv.id, staff_ids)
+
+        tpl, _ = ListTemplate.objects.get_or_create(slug="meine-werke-tpl", defaults={"name": "Meine Werke", "content_type": "list"})
+        col = Collection.objects.create(template=tpl, title="Meine Werke (Clara)", slug="meine-werke-clara-hub", is_public=False, owner=m1)
+        Entry.objects.create(
+            collection=col,
+            title="Sonnenuntergang",
+            visibility="public",
+            is_pinned=True,
+            cover_media_asset=a_priv,
+            created_by=m1,
+        )
+
+        r_hub = self.client.get(reverse("site_kit:images_hub"))
+        self.assertEqual(r_hub.status_code, 200)
+        self.assertContains(r_hub, "Sonnenuntergang")
+        self.assertContains(r_hub, "Clara Kunst")
+        self.assertContains(r_hub, "site-masonry-grid")
+        self.assertContains(r_hub, "#Acryl")
+
+        r_grid = self.client.get(reverse("site_kit:images_hub") + "?ansicht=grid_3&tag=Acryl")
+        self.assertEqual(r_grid.status_code, 200)
+        self.assertContains(r_grid, "Sonnenuntergang")
+        self.assertNotContains(r_grid, "site-masonry-grid")
+
+        # Save images settings in manage view
+        self.client.force_login(self.staff)
+        r_save = self.client.post(reverse("site_kit:manage"), {
+            "action": "save_images_settings",
+            "images_layout": "grid_4",
+            "images_per_page": "24",
+            "images_include_galleries": "on",
+            "images_include_artworks": "on",
+            "images_show_filters": "on",
+            "images_show_switcher": "on",
+        })
+        self.assertEqual(r_save.status_code, 302)
+        self.assertEqual(SiteConfig.get_solo().feeds_config_json.get("images_layout"), "grid_4")
+
 
 if __name__ == "__main__":
     import unittest

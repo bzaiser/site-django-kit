@@ -373,6 +373,17 @@ DEFAULT_FEEDS_CONFIG = {
     "news_show_excerpt": True,
     "news_show_archive_btn": True,
     "news_show_rss": False,
+    "images_layout": "masonry",
+    "images_include_galleries": True,
+    "images_include_artworks": True,
+    "images_include_news": False,
+    "images_show_filters": True,
+    "images_show_tags": True,
+    "images_show_artists": True,
+    "images_show_search": True,
+    "images_show_switcher": True,
+    "images_show_credit": True,
+    "images_per_page": 36,
 }
 
 
@@ -2047,6 +2058,399 @@ def collection_entry_detail_view(request, pk):
     return render(request, "site_kit/entry_detail.html", ctx)
 
 
+def images_hub_view(request):
+    """Öffentliche Bilderseite (/bilder/) mit Filtern, Tags, Anpinnen, Masonry/Grid/Alben & Lightbox."""
+    from collections import OrderedDict
+    import random
+    from django.core.paginator import Paginator
+
+    sys_page = PublicPage.objects.filter(slug="bilder").first()
+    ctx = _public_base_context(request, page=sys_page)
+    cfg = SiteConfig.get_solo()
+    feeds_cfg = _get_feeds_config(cfg)
+    ctx["feeds_cfg"] = feeds_cfg
+    ctx["extra_blocks"] = [_resolve_block_data(b, request=request) for b in sys_page.blocks.filter(is_visible=True)] if sys_page else []
+
+    active_source = (request.GET.get("quelle") or "").strip().lower()
+    active_album = (request.GET.get("album") or "").strip()
+    active_artist = (request.GET.get("kuenstler") or "").strip()
+    active_tag = (request.GET.get("tag") or "").strip()
+    active_query = (request.GET.get("q") or "").strip()
+    active_sort = (request.GET.get("sort") or "pinned").strip().lower()
+    if active_sort not in ("pinned", "newest", "title", "random"):
+        active_sort = "pinned"
+    req_view = (request.GET.get("ansicht") or "").strip().lower()
+    valid_views = ("masonry", "grid_3", "grid_2", "grid_4", "albums")
+    active_view = req_view if (feeds_cfg.get("images_show_switcher", True) and req_view in valid_views) else feeds_cfg.get("images_layout", "masonry")
+    if active_view not in valid_views:
+        active_view = "masonry"
+
+    all_photos = []
+    albums_map = {}
+    artists_set = set()
+    tags_set = set()
+    seen_urls = set()
+
+    def _collect_tags(entry, media_asset=None):
+        found = []
+        cat_lbl = (getattr(entry, "category_label", "") or "").strip()
+        if cat_lbl:
+            found.append(cat_lbl)
+        if media_asset and getattr(media_asset, "tags", ""):
+            for t in str(media_asset.tags).split(","):
+                ts = t.strip()
+                if ts:
+                    found.append(ts)
+        # deduplicate case-insensitively preserving order
+        out, seen_t = [], set()
+        for t in found:
+            tl = t.lower()
+            if tl not in seen_t:
+                seen_t.add(tl)
+                out.append(t)
+        return out
+
+    def _add_photo(
+        *,
+        src,
+        full_src,
+        title,
+        subtitle,
+        caption,
+        source_key,
+        source_label,
+        album_slug,
+        album_title,
+        artist_name,
+        artist_person_id,
+        credit,
+        tags,
+        is_pinned,
+        created_at,
+        detail_url,
+        media_asset=None,
+    ):
+        if not src:
+            return
+        dedupe_key = (source_key, src)
+        if dedupe_key in seen_urls:
+            return
+        seen_urls.add(dedupe_key)
+        if album_slug and album_title:
+            albums_map[album_slug] = album_title
+        if artist_name:
+            artists_set.add(artist_name)
+        for t in tags:
+            tags_set.add(t)
+        all_photos.append({
+            "src": src,
+            "full_src": full_src or src,
+            "title": title,
+            "subtitle": subtitle,
+            "caption": caption,
+            "source_key": source_key,
+            "source_label": source_label,
+            "album_slug": album_slug,
+            "album_title": album_title,
+            "artist_name": artist_name,
+            "artist_person_id": artist_person_id,
+            "credit": credit or artist_name,
+            "tags": tags,
+            "is_pinned": bool(is_pinned),
+            "created_at": created_at,
+            "detail_url": detail_url,
+            "media_asset": media_asset,
+        })
+
+    if apps.is_installed("list_kit"):
+        from list_kit.models import Entry as ListEntry
+
+        # 1) Öffentliche Bildergalerien / Alben
+        if feeds_cfg.get("images_include_galleries", True):
+            gal_entries = (
+                ListEntry.objects.filter(
+                    collection__is_public=True,
+                    collection__template__content_type="gallery",
+                    visibility="public",
+                )
+                .select_related("collection", "cover_media_asset")
+                .prefetch_related("images__media_asset")
+                .order_by("-is_pinned", "position", "-created_at")
+            )
+            for e in gal_entries:
+                det_url = reverse("site_kit:collection_entry_detail", args=[e.id])
+                cov_asset = e.cover_media_asset if e.cover_media_asset_id else None
+                cov_url = ""
+                cov_full = ""
+                if cov_asset:
+                    cov_url = cov_asset.get_variant("md").get("url") or cov_asset.url
+                    cov_full = cov_asset.url or cov_url
+                elif e.cover_image:
+                    try:
+                        cov_url = e.cover_image.url
+                        cov_full = cov_url
+                    except Exception:
+                        cov_url = ""
+                if cov_url:
+                    _add_photo(
+                        src=cov_url,
+                        full_src=cov_full,
+                        title=e.title,
+                        subtitle=e.resolved_subtitle,
+                        caption=e.title,
+                        source_key="galerien",
+                        source_label="Galerie",
+                        album_slug=e.collection.slug,
+                        album_title=e.collection.title,
+                        artist_name="",
+                        artist_person_id=None,
+                        credit=getattr(cov_asset, "copyright_credit", "") if cov_asset else "",
+                        tags=_collect_tags(e, cov_asset),
+                        is_pinned=e.is_pinned,
+                        created_at=e.created_at,
+                        detail_url=det_url,
+                        media_asset=cov_asset,
+                    )
+                for img in e.images.all():
+                    url = img.resolved_url
+                    if not url:
+                        continue
+                    ma = img.media_asset if img.media_asset_id else None
+                    thumb = (ma.get_variant("md").get("url") or ma.url) if ma else url
+                    _add_photo(
+                        src=thumb,
+                        full_src=url,
+                        title=img.caption or e.title,
+                        subtitle=e.title if img.caption else e.resolved_subtitle,
+                        caption=f"{e.title} – {img.caption}" if img.caption else e.title,
+                        source_key="galerien",
+                        source_label="Galerie",
+                        album_slug=e.collection.slug,
+                        album_title=e.collection.title,
+                        artist_name="",
+                        artist_person_id=None,
+                        credit=getattr(ma, "copyright_credit", "") if ma else "",
+                        tags=_collect_tags(e, ma),
+                        is_pinned=e.is_pinned,
+                        created_at=e.created_at,
+                        detail_url=det_url,
+                        media_asset=ma,
+                    )
+
+        # 2) Öffentliche Mitglieder-Werke
+        if feeds_cfg.get("images_include_artworks", True):
+            person_by_uid, person_by_email = {}, {}
+            if apps.is_installed("domain_kit"):
+                try:
+                    from domain_kit.models import Person
+                    for p in Person.objects.filter(is_public=True):
+                        if getattr(p, "user_id", None):
+                            person_by_uid[p.user_id] = p
+                        if p.email:
+                            person_by_email[p.email.lower()] = p
+                except Exception:
+                    pass
+            privacy_by_uid = {}
+            if apps.is_installed("auth_kit"):
+                try:
+                    from auth_kit.models import UserProfile
+                    for up in UserProfile.objects.filter(privacy_configured_at__isnull=False):
+                        privacy_by_uid[up.user_id] = up
+                except Exception:
+                    pass
+            aw_entries = (
+                ListEntry.objects.filter(
+                    collection__template__slug="meine-werke-tpl",
+                    visibility="public",
+                )
+                .select_related("collection__owner", "cover_media_asset")
+                .prefetch_related("images__media_asset")
+                .order_by("-is_pinned", "position", "-created_at")
+            )
+            for e in aw_entries:
+                owner = getattr(e.collection, "owner", None)
+                if owner and owner.id in privacy_by_uid:
+                    if not getattr(privacy_by_uid[owner.id], "privacy_public_artworks", True):
+                        continue
+                artist_person = None
+                if owner:
+                    artist_person = person_by_uid.get(owner.id)
+                    if not artist_person and owner.email:
+                        artist_person = person_by_email.get(owner.email.lower())
+                artist_name = (
+                    artist_person.full_name
+                    if artist_person
+                    else (owner.get_full_name() or owner.username if owner else "")
+                )
+                det_url = reverse("site_kit:collection_entry_detail", args=[e.id])
+                cov_asset = e.cover_media_asset if e.cover_media_asset_id else None
+                cov_url, cov_full = "", ""
+                if cov_asset:
+                    cov_url = cov_asset.get_variant("md").get("url") or cov_asset.url
+                    cov_full = cov_asset.url or cov_url
+                elif e.cover_image:
+                    try:
+                        cov_url = e.cover_image.url
+                        cov_full = cov_url
+                    except Exception:
+                        cov_url = ""
+                if cov_url:
+                    _add_photo(
+                        src=cov_url,
+                        full_src=cov_full,
+                        title=e.title,
+                        subtitle=e.resolved_subtitle,
+                        caption=f"{e.title} ({artist_name})" if artist_name else e.title,
+                        source_key="werke",
+                        source_label="Mitglieder-Werk",
+                        album_slug="mitglieder-werke",
+                        album_title="Mitglieder-Werke",
+                        artist_name=artist_name,
+                        artist_person_id=artist_person.id if artist_person else None,
+                        credit=(getattr(cov_asset, "copyright_credit", "") if cov_asset else "") or artist_name,
+                        tags=_collect_tags(e, cov_asset),
+                        is_pinned=e.is_pinned,
+                        created_at=e.created_at,
+                        detail_url=det_url,
+                        media_asset=cov_asset,
+                    )
+                for img in e.images.all():
+                    url = img.resolved_url
+                    if not url:
+                        continue
+                    ma = img.media_asset if img.media_asset_id else None
+                    thumb = (ma.get_variant("md").get("url") or ma.url) if ma else url
+                    _add_photo(
+                        src=thumb,
+                        full_src=url,
+                        title=img.caption or e.title,
+                        subtitle=e.resolved_subtitle,
+                        caption=f"{e.title} – {img.caption}" if img.caption else e.title,
+                        source_key="werke",
+                        source_label="Mitglieder-Werk",
+                        album_slug="mitglieder-werke",
+                        album_title="Mitglieder-Werke",
+                        artist_name=artist_name,
+                        artist_person_id=artist_person.id if artist_person else None,
+                        credit=(getattr(ma, "copyright_credit", "") if ma else "") or artist_name,
+                        tags=_collect_tags(e, ma),
+                        is_pinned=e.is_pinned,
+                        created_at=e.created_at,
+                        detail_url=det_url,
+                        media_asset=ma,
+                    )
+
+        # 3) Optional: Bilder aus öffentlichen News
+        if feeds_cfg.get("images_include_news", False):
+            news_entries = (
+                ListEntry.objects.filter(
+                    collection__is_public=True,
+                    collection__template__content_type="news",
+                    visibility="public",
+                )
+                .select_related("collection", "cover_media_asset")
+                .order_by("-is_pinned", "-created_at")[:60]
+            )
+            for e in news_entries:
+                det_url = reverse("site_kit:news_detail", args=[e.slug]) if e.slug else reverse("site_kit:collection_entry_detail", args=[e.id])
+                cov_asset = e.cover_media_asset if e.cover_media_asset_id else None
+                cov_url, cov_full = "", ""
+                if cov_asset:
+                    cov_url = cov_asset.get_variant("md").get("url") or cov_asset.url
+                    cov_full = cov_asset.url or cov_url
+                elif e.cover_image:
+                    try:
+                        cov_url = e.cover_image.url
+                        cov_full = cov_url
+                    except Exception:
+                        cov_url = ""
+                if cov_url:
+                    _add_photo(
+                        src=cov_url,
+                        full_src=cov_full,
+                        title=e.title,
+                        subtitle=e.resolved_subtitle,
+                        caption=e.title,
+                        source_key="news",
+                        source_label="News",
+                        album_slug=e.collection.slug,
+                        album_title=e.collection.title,
+                        artist_name="",
+                        artist_person_id=None,
+                        credit=getattr(cov_asset, "copyright_credit", "") if cov_asset else "",
+                        tags=_collect_tags(e, cov_asset),
+                        is_pinned=e.is_pinned,
+                        created_at=e.created_at,
+                        detail_url=det_url,
+                        media_asset=cov_asset,
+                    )
+
+    # Filter anwenden
+    filtered = all_photos
+    if active_source in ("galerien", "werke", "news"):
+        filtered = [p for p in filtered if p["source_key"] == active_source]
+    if active_album:
+        filtered = [p for p in filtered if p["album_slug"] == active_album]
+    if active_artist:
+        filtered = [p for p in filtered if p["artist_name"].lower() == active_artist.lower()]
+    if active_tag:
+        tl = active_tag.lower()
+        filtered = [p for p in filtered if any(t.lower() == tl for t in p["tags"])]
+    if active_query:
+        ql = active_query.lower()
+        filtered = [
+            p for p in filtered
+            if ql in (p["title"] or "").lower()
+            or ql in (p["subtitle"] or "").lower()
+            or ql in (p["artist_name"] or "").lower()
+            or ql in (p["album_title"] or "").lower()
+            or any(ql in t.lower() for t in p["tags"])
+        ]
+
+    # Sortierung
+    if active_sort == "title":
+        filtered.sort(key=lambda p: (not p["is_pinned"], (p["title"] or "").lower()))
+    elif active_sort == "newest":
+        filtered.sort(key=lambda p: p["created_at"] or timezone.now(), reverse=True)
+    elif active_sort == "random":
+        pinned_part = [p for p in filtered if p["is_pinned"]]
+        rest_part = [p for p in filtered if not p["is_pinned"]]
+        random.shuffle(rest_part)
+        filtered = pinned_part + rest_part
+    else:
+        filtered.sort(key=lambda p: (0 if p["is_pinned"] else 1, -(p["created_at"].timestamp() if p["created_at"] else 0)))
+
+    per_page = int(feeds_cfg.get("images_per_page") or 36)
+    paginator = Paginator(filtered, per_page)
+    page_obj = paginator.get_page(request.GET.get("page") or 1)
+
+    album_groups = []
+    if active_view == "albums":
+        grouped = OrderedDict()
+        for p in page_obj.object_list:
+            g_key = p["artist_name"] if p["source_key"] == "werke" and p["artist_name"] else (p["album_title"] or p["source_label"])
+            grouped.setdefault(g_key, []).append(p)
+        album_groups = list(grouped.items())
+
+    ctx.update({
+        "page_obj": page_obj,
+        "photos": page_obj.object_list,
+        "album_groups": album_groups,
+        "total_photos": len(filtered),
+        "available_albums": sorted(albums_map.items(), key=lambda x: x[1].lower()),
+        "available_artists": sorted(artists_set, key=lambda s: s.lower()),
+        "available_tags": sorted(tags_set, key=lambda s: s.lower())[:30],
+        "active_source": active_source,
+        "active_album": active_album,
+        "active_artist": active_artist,
+        "active_tag": active_tag,
+        "active_query": active_query,
+        "active_sort": active_sort,
+        "active_view": active_view,
+    })
+    return render(request, "site_kit/images_hub.html", ctx)
+
+
 def _bundle_event_items(items, now=None, min_sessions=2):
     """Bündelt zusammengehörige Termin-Payloads zu Kurs-Gruppen.
 
@@ -2276,7 +2680,7 @@ def _build_events_list_data(request=None) -> dict:
 
 
 def _ensure_system_page(slug: str) -> PublicPage:
-    titles = {"news": "News", "termine": "Termine", "programm": "Angebote & Programme"}
+    titles = {"news": "News", "termine": "Termine", "programm": "Angebote & Programme", "bilder": "Bilder & Galerie"}
     title = titles.get(slug)
     if not title and slug.startswith("programm-") and apps.is_installed("cal_kit"):
         from cal_kit.models import Program
@@ -4034,6 +4438,28 @@ def manage_view(request):
             cfg.save(update_fields=["feeds_config_json"])
             messages.success(request, "Einstellungen für die Newsseite (/news/) gespeichert.")
             return redirect(f"{reverse('site_kit:manage')}?tab=feeds")
+        if request.POST.get("action") == "save_images_settings":
+            fc = _get_feeds_config(cfg)
+            il = (request.POST.get("images_layout") or "masonry").strip()
+            try:
+                ipp = int(request.POST.get("images_per_page") or 36)
+            except (TypeError, ValueError):
+                ipp = 36
+            fc["images_layout"] = il if il in ("masonry", "grid_3", "grid_2", "grid_4", "albums") else "masonry"
+            fc["images_per_page"] = ipp if ipp in (18, 24, 36, 48, 72) else 36
+            fc["images_include_galleries"] = request.POST.get("images_include_galleries") == "on"
+            fc["images_include_artworks"] = request.POST.get("images_include_artworks") == "on"
+            fc["images_include_news"] = request.POST.get("images_include_news") == "on"
+            fc["images_show_filters"] = request.POST.get("images_show_filters") == "on"
+            fc["images_show_tags"] = request.POST.get("images_show_tags") == "on"
+            fc["images_show_artists"] = request.POST.get("images_show_artists") == "on"
+            fc["images_show_search"] = request.POST.get("images_show_search") == "on"
+            fc["images_show_switcher"] = request.POST.get("images_show_switcher") == "on"
+            fc["images_show_credit"] = request.POST.get("images_show_credit") == "on"
+            cfg.feeds_config_json = fc
+            cfg.save(update_fields=["feeds_config_json"])
+            messages.success(request, "Einstellungen für die Bilderseite (/bilder/) gespeichert.")
+            return redirect(f"{reverse('site_kit:manage')}?tab=feeds")
         if not can_edit_config:
             return HttpResponseForbidden("Nur Leitung oder Administrator darf globale Webseiten-Einstellungen ändern.")
         if request.POST.get("action") == "reset_legal_defaults":
@@ -4348,7 +4774,7 @@ def _warn_if_reserved_nav_page(request, page: PublicPage):
 
 @_editor_required
 def system_page_edit_view(request, slug):
-    if slug not in ("news", "termine", "programm"):
+    if slug not in ("news", "termine", "programm", "bilder"):
         raise Http404()
     page = _ensure_system_page(slug)
     return redirect("site_kit:page_edit", pk=page.id)
