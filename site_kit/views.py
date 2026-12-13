@@ -1628,46 +1628,59 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                             privacy_by_uid[up.user_id] = up
                     except Exception:
                         pass
+                hidden_by_privacy = 0
                 for e in qs:
                     owner = getattr(e.collection, "owner", None)
                     if owner and owner.id in privacy_by_uid:
                         if not getattr(privacy_by_uid[owner.id], "privacy_public_artworks", True):
+                            hidden_by_privacy += 1
                             continue
-                    artist_person = None
-                    if owner:
-                        artist_person = person_by_uid.get(owner.id)
-                        if not artist_person and owner.email:
-                            artist_person = person_by_email.get(owner.email.lower())
-                    artist_name = (
-                        artist_person.full_name
-                        if artist_person
-                        else (owner.get_full_name() or owner.username if owner else "")
-                    )
-                    img_url = ""
-                    full_img_url = ""
-                    if e.cover_media_asset_id and e.cover_media_asset:
-                        img_url = e.cover_media_asset.get_variant("md").get("url") or e.cover_media_asset.url
-                        full_img_url = e.cover_media_asset.url or img_url
-                    elif e.cover_image:
-                        try:
-                            img_url = e.cover_image.url
+                    try:
+                        artist_person = None
+                        if owner:
+                            artist_person = person_by_uid.get(owner.id)
+                            if not artist_person and owner.email:
+                                artist_person = person_by_email.get(owner.email.lower())
+                        artist_name = (
+                            artist_person.full_name
+                            if artist_person
+                            else (owner.get_full_name() or owner.username if owner else "")
+                        )
+                        img_url = ""
+                        full_img_url = ""
+                        if e.cover_media_asset_id and e.cover_media_asset:
+                            img_url = e.cover_media_asset.get_variant("md").get("url") or e.cover_media_asset.url
+                            full_img_url = e.cover_media_asset.url or img_url
+                        elif e.cover_image:
+                            try:
+                                img_url = e.cover_image.url
+                                full_img_url = img_url
+                            except Exception:
+                                img_url = ""
+                        elif e.images.all():
+                            img_url = e.images.all()[0].resolved_url
                             full_img_url = img_url
-                        except Exception:
-                            img_url = ""
-                    elif e.images.all():
-                        img_url = e.images.all()[0].resolved_url
-                        full_img_url = img_url
-                    if artist_name and artist_name not in seen_artists:
-                        seen_artists[artist_name] = artist_person.id if artist_person else ""
-                    artworks.append({
-                        "entry": e,
-                        "artist_name": artist_name,
-                        "artist_person": artist_person,
-                        "img_url": img_url,
-                        "full_img_url": full_img_url,
-                    })
+                        if artist_name and artist_name not in seen_artists:
+                            seen_artists[artist_name] = artist_person.id if artist_person else ""
+                        artworks.append({
+                            "entry": e,
+                            "artist_name": artist_name,
+                            "artist_person": artist_person,
+                            "img_url": img_url,
+                            "full_img_url": full_img_url,
+                        })
+                    except Exception:
+                        logger.exception("site_kit artwork_gallery entry %s failed", getattr(e, "pk", None))
                 artists = [{"name": k, "person_id": v} for k, v in sorted(seen_artists.items())]
-            except Exception:
+                if hidden_by_privacy > 0 and request and getattr(request, "user", None) and request.user.is_authenticated and (
+                    request.user.is_staff or request.user.is_superuser or _has_site_editor_access(request.user)
+                ):
+                    data["artwork_privacy_hint"] = (
+                        f"{hidden_by_privacy} öffentliche(s) Werk(e) werden aktuell wegen der Datenschutz-Einstellung "
+                        f"„Eigene Werke öffentlich zeigen“ im Benutzerprofil ausgeblendet."
+                    )
+            except Exception as exc:
+                _record_block_error(data, request, f"artwork_gallery #{block.id}", exc)
                 artworks = []
                 artists = []
         data["artwork_items"] = artworks

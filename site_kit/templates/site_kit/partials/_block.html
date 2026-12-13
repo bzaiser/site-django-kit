@@ -998,6 +998,12 @@
     <div class="{{ item.block.block_padding_class }}">
         {% include "site_kit/partials/_block_header.html" with placement="body" title=aw_title subtitle=item.block.subtitle body_intro=item.block.body icon="bi-palette" item=item %}
     {% endwith %}
+        {% if item.artwork_privacy_hint %}
+        <div class="alert alert-info py-2 px-3 small mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span><i class="bi bi-shield-lock me-1"></i><strong>Hinweis (nur für Redaktion/Admin):</strong> {{ item.artwork_privacy_hint }}</span>
+            <a href="/accounts/profile/" class="btn btn-sm btn-outline-primary rounded-pill px-3">Im Profil prüfen</a>
+        </div>
+        {% endif %}
         {% if item.artwork_show_filters and item.artwork_artists|length > 1 %}
         <div class="d-flex flex-wrap gap-1 mb-3" data-artwork-filter-bar="art-{{ item.block.id }}">
             <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" data-art-filter="*">Alle</button>
