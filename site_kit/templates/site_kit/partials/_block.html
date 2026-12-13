@@ -1038,7 +1038,9 @@
                     </div>
                     {% endif %}
                     <div class="card-body p-3 d-flex flex-column gap-1">
-                        <div class="fw-semibold text-break">{{ e.title }}</div>
+                        <div class="fw-semibold text-break">
+                            <a href="{% url 'site_kit:collection_entry_detail' e.id %}" class="text-decoration-none text-reset">{{ e.title }}</a>
+                        </div>
                         {% if e.resolved_subtitle %}<div class="small text-muted">{{ e.resolved_subtitle }}</div>{% endif %}
                         {% if item.artwork_show_artist and aw.artist_name %}
                         <div class="small mt-1">
@@ -1070,6 +1072,9 @@
                             {% endif %}
                         </div>
                         {% endif %}
+                        <div class="mt-auto pt-2 d-flex justify-content-end">
+                            <a href="{% url 'site_kit:collection_entry_detail' e.id %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Details ansehen &rarr;</a>
+                        </div>
                     </div>
                 </div>
             </div>

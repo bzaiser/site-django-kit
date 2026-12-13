@@ -1930,17 +1930,57 @@ def collection_entry_detail_view(request, pk):
     from list_kit.services import get_linked_domain_document, render_safe_markdown
 
     qs = (
-        Entry.objects.select_related("collection", "collection__template", "created_by", "cover_media_asset")
+        Entry.objects.select_related("collection", "collection__template", "collection__owner", "created_by", "cover_media_asset")
         .prefetch_related("images__media_asset")
         .exclude(collection__template__content_type="form_inbox")
     )
     if not (request.user.is_authenticated and request.user.is_staff):
-        entry = get_object_or_404(qs.exclude(visibility="private"), pk=pk, collection__is_public=True)
+        public_filter = Q(collection__is_public=True) & ~Q(visibility="private")
+        artwork_filter = Q(collection__template__slug="meine-werke-tpl", visibility="public")
+        entry = get_object_or_404(qs.filter(public_filter | artwork_filter), pk=pk)
+        if (
+            not entry.collection.is_public
+            and getattr(entry.collection.template, "slug", "") == "meine-werke-tpl"
+        ):
+            owner = getattr(entry.collection, "owner", None)
+            if owner and apps.is_installed("auth_kit"):
+                try:
+                    from auth_kit.models import UserProfile
+                    up = UserProfile.objects.filter(
+                        user_id=owner.id, privacy_configured_at__isnull=False
+                    ).first()
+                    if up and not getattr(up, "privacy_public_artworks", True):
+                        raise Http404()
+                except Http404:
+                    raise
+                except Exception:
+                    pass
     else:
         entry = get_object_or_404(qs, pk=pk)
 
     ctx = _public_base_context(request)
     ctx["entry"] = entry
+    is_member_artwork = getattr(getattr(entry.collection, "template", None), "slug", "") == "meine-werke-tpl"
+    ctx["is_member_artwork"] = is_member_artwork
+    artist_person = None
+    artist_name = ""
+    if is_member_artwork:
+        owner = getattr(entry.collection, "owner", None) or getattr(entry, "created_by", None)
+        if owner and apps.is_installed("domain_kit"):
+            try:
+                from domain_kit.models import Person
+                artist_person = Person.objects.filter(is_public=True, user_id=owner.id).first()
+                if not artist_person and owner.email:
+                    artist_person = Person.objects.filter(is_public=True, email__iexact=owner.email).first()
+            except Exception:
+                pass
+        artist_name = (
+            artist_person.full_name
+            if artist_person
+            else (owner.get_full_name() or owner.username if owner else "")
+        )
+    ctx["artist_person"] = artist_person
+    ctx["artist_name"] = artist_name
     raw_body = (entry.notes or "").strip()
     if entry.collection.template.use_rich_notes or ("<" in raw_body and ">" in raw_body):
         ctx["rendered_body"] = _sanitize_rich_html(raw_body)

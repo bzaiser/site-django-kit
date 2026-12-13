@@ -2365,6 +2365,56 @@ class SiteKitTests(TestCase):
         b_dark = PageBlock(block_type="hero", config_json={"bg_image_url": "/media/deco.svg", "bg_overlay": "dark"})
         self.assertIn("text-white", b_dark.card_wrapper_class)
 
+    def test_member_artwork_detail_public_access_and_gallery_link(self):
+        from django.contrib.auth import get_user_model
+        from list_kit.models import Collection, ListTemplate, Entry
+
+        User = get_user_model()
+        artist = User.objects.create_user(username="kuenstler1", first_name="Anna", last_name="Malerin", password="pw")
+        tpl, _ = ListTemplate.objects.get_or_create(
+            slug="meine-werke-tpl",
+            defaults={"name": "Meine Werke", "content_type": "list"},
+        )
+        col = Collection.objects.create(
+            template=tpl,
+            title="Meine Werke (Anna)",
+            slug="meine-werke-anna-det-test",
+            is_public=False,
+            owner=artist,
+        )
+        long_text = "Ein sehr ausfuehrlicher Hintergrundtext zum Kunstwerk mit vielen Details fuer die Detailseite."
+        pub_entry = Entry.objects.create(
+            collection=col,
+            title="Keimzelle Detailtest",
+            notes=long_text,
+            visibility="public",
+            created_by=artist,
+        )
+        members_entry = Entry.objects.create(
+            collection=col,
+            title="Internes Werk",
+            notes="Nur intern",
+            visibility="members",
+            created_by=artist,
+        )
+        page = PublicPage.objects.create(title="Kunstgalerie", slug="kunstgalerie-det-test", is_published=True)
+        PageBlock.objects.create(page=page, block_type="artwork_gallery", title="Werke unserer Mitglieder")
+
+        detail_url = reverse("site_kit:collection_entry_detail", args=[pub_entry.id])
+        r_gal = self.client.get(reverse("site_kit:page_detail", args=[page.slug]))
+        self.assertEqual(r_gal.status_code, 200)
+        self.assertContains(r_gal, detail_url)
+        self.assertContains(r_gal, "Details ansehen")
+
+        r_det = self.client.get(detail_url)
+        self.assertEqual(r_det.status_code, 200)
+        self.assertContains(r_det, long_text)
+        self.assertContains(r_det, "Mitglieder-Werk")
+        self.assertContains(r_det, "Anna Malerin")
+
+        r_priv = self.client.get(reverse("site_kit:collection_entry_detail", args=[members_entry.id]))
+        self.assertEqual(r_priv.status_code, 404)
+
 
 if __name__ == "__main__":
     import unittest

@@ -15,20 +15,30 @@
                 <div class="clearfix">
                     <img src="{{ main_image_url }}" alt="{{ entry.title }}"
                          class="{% if cover_cfg.fit == 'contain' %}object-fit-contain bg-body-tertiary{% else %}object-fit-cover{% endif %} shadow-sm mb-3 {% if pos == 'middle-right' %}float-md-end ms-md-4{% else %}float-md-start me-md-4{% endif %} {% if cover_cfg.shape == 'circle' %}rounded-circle{% elif cover_cfg.shape == 'square' %}rounded-0{% else %}rounded-3{% endif %}"
-                         style="width:{% if cover_cfg.size == 'xs' %}72px{% elif cover_cfg.size == 'sm' %}120px{% elif cover_cfg.size == 'lg' %}260px{% elif cover_cfg.size == 'xl' %}340px{% elif cover_cfg.size == 'full' %}100%{% else %}180px{% endif %};{% if cover_cfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif cover_cfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif cover_cfg.aspect == 'square' or cover_cfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
+                         style="cursor:pointer;width:{% if cover_cfg.size == 'xs' %}72px{% elif cover_cfg.size == 'sm' %}120px{% elif cover_cfg.size == 'lg' %}260px{% elif cover_cfg.size == 'xl' %}340px{% elif cover_cfg.size == 'full' %}100%{% else %}180px{% endif %};{% if cover_cfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif cover_cfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif cover_cfg.aspect == 'square' or cover_cfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}"
+                         onclick="openSiteGalleryLightbox(this)"
+                         data-gal-group="entry-{{ entry.id }}"
+                         data-gal-idx="0"
+                         data-gal-src="{{ main_image_url }}"
+                         data-gal-caption="{{ entry.title }}">
                     <div>
                 {% elif main_image_url %}
                 <div class="d-flex gap-4 {% if pos == 'middle-right' %}flex-column flex-sm-row-reverse align-items-sm-start{% elif pos == 'middle-left' %}flex-column flex-sm-row align-items-sm-start{% elif pos == 'bottom-left' or pos == 'bottom-center' or pos == 'bottom-right' %}flex-column-reverse{% else %}flex-column{% endif %}">
                     <div class="flex-shrink-0 {% if pos == 'top-left' or pos == 'bottom-left' %}text-start{% elif pos == 'top-right' or pos == 'bottom-right' %}text-end{% elif pos == 'top-center' or pos == 'bottom-center' or pos == 'middle-center' %}text-center{% endif %}">
                         <img src="{{ main_image_url }}" alt="{{ entry.title }}"
                              class="{% if cover_cfg.size == 'full' and pos != 'middle-left' and pos != 'middle-right' %}w-100{% endif %} {% if cover_cfg.fit == 'contain' or cover_cfg.size == 'full' and pos != 'middle-left' and pos != 'middle-right' %}object-fit-contain bg-body-tertiary{% else %}object-fit-cover{% endif %} shadow-sm {% if cover_cfg.shape == 'circle' %}rounded-circle{% elif cover_cfg.shape == 'square' %}rounded-0{% else %}rounded-3{% endif %}"
-                             style="{% if pos == 'middle-left' or pos == 'middle-right' %}width:{% if cover_cfg.size == 'xs' %}72px{% elif cover_cfg.size == 'sm' %}120px{% elif cover_cfg.size == 'lg' %}260px{% elif cover_cfg.size == 'xl' %}340px{% elif cover_cfg.size == 'full' %}50%{% else %}180px{% endif %};{% else %}{% if cover_cfg.size == 'full' %}max-height:420px;{% else %}max-width:100%;max-height:{% if cover_cfg.size == 'xs' %}110px{% elif cover_cfg.size == 'sm' %}160px{% elif cover_cfg.size == 'lg' %}320px{% elif cover_cfg.size == 'xl' %}400px{% else %}240px{% endif %};{% endif %}{% endif %}{% if cover_cfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif cover_cfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif cover_cfg.aspect == 'square' or cover_cfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
+                             style="cursor:pointer;{% if pos == 'middle-left' or pos == 'middle-right' %}width:{% if cover_cfg.size == 'xs' %}72px{% elif cover_cfg.size == 'sm' %}120px{% elif cover_cfg.size == 'lg' %}260px{% elif cover_cfg.size == 'xl' %}340px{% elif cover_cfg.size == 'full' %}50%{% else %}180px{% endif %};{% else %}{% if cover_cfg.size == 'full' %}max-height:420px;{% else %}max-width:100%;max-height:{% if cover_cfg.size == 'xs' %}110px{% elif cover_cfg.size == 'sm' %}160px{% elif cover_cfg.size == 'lg' %}320px{% elif cover_cfg.size == 'xl' %}400px{% else %}240px{% endif %};{% endif %}{% endif %}{% if cover_cfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif cover_cfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif cover_cfg.aspect == 'square' or cover_cfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}"
+                             onclick="openSiteGalleryLightbox(this)"
+                             data-gal-group="entry-{{ entry.id }}"
+                             data-gal-idx="0"
+                             data-gal-src="{{ main_image_url }}"
+                             data-gal-caption="{{ entry.title }}">
                     </div>
                     <div class="flex-grow-1 min-w-0">
                 {% endif %}
                         <div class="small text-muted mb-1">
-                            {{ entry.collection.title }}{% if display_date and detail_show_date is not False %} · {{ display_date }}{% endif %}
-                            {% if public_person and not cover_cfg.full_footer %} · <a href="{% url 'site_kit:person_detail' public_person.id %}" class="text-decoration-none"><i class="bi bi-person me-1"></i>{{ public_person.full_name }}</a>{% endif %}
+                            {% if is_member_artwork %}Mitglieder-Werk{% else %}{{ entry.collection.title }}{% endif %}{% if display_date and detail_show_date is not False %} · {{ display_date }}{% endif %}
+                            {% if public_person and not cover_cfg.full_footer %} · <a href="{% url 'site_kit:person_detail' public_person.id %}" class="text-decoration-none"><i class="bi bi-person me-1"></i>{{ public_person.full_name }}</a>{% elif artist_person %} · <a href="{% url 'site_kit:person_detail' artist_person.id %}" class="text-decoration-none"><i class="bi bi-person me-1"></i>{{ artist_person.full_name }}</a>{% elif artist_name %} · <span><i class="bi bi-person me-1"></i>{{ artist_name }}</span>{% endif %}
                         </div>
                         <h1 class="h3 fw-bold {% if entry.resolved_subtitle and detail_show_subtitle is not False %}mb-2{% else %}mb-3{% endif %}">{{ entry.title }}</h1>
                         {% if entry.resolved_subtitle and detail_show_subtitle is not False %}<p class="lead text-muted mb-3">{{ entry.resolved_subtitle }}</p>{% endif %}
@@ -43,7 +53,13 @@
                             {% for img in entry.images.all %}
                             {% if img.resolved_url and img.resolved_url != main_image_url %}
                             <div class="col-6 col-md-4">
-                                <img src="{{ img.resolved_url }}" alt="{{ img.caption|default:entry.title }}" loading="lazy" decoding="async" class="img-fluid rounded-3 object-fit-cover w-100" style="height: 150px;">
+                                <img src="{{ img.resolved_url }}" alt="{{ img.caption|default:entry.title }}" loading="lazy" decoding="async"
+                                     class="img-fluid rounded-3 object-fit-cover w-100" style="height: 150px; cursor: pointer;"
+                                     onclick="openSiteGalleryLightbox(this)"
+                                     data-gal-group="entry-{{ entry.id }}"
+                                     data-gal-idx="{{ forloop.counter }}"
+                                     data-gal-src="{{ img.resolved_url }}"
+                                     data-gal-caption="{{ entry.title }}{% if img.caption %} – {{ img.caption }}{% endif %}">
                             </div>
                             {% endif %}
                             {% endfor %}
