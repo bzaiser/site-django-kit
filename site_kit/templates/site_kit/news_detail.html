@@ -20,7 +20,44 @@
             <h1 class="h2 fw-bold {% if entry.resolved_subtitle and detail_show_subtitle is not False %}mb-2{% else %}mb-3{% endif %}">{{ entry.title }}</h1>
             {% if entry.resolved_subtitle and detail_show_subtitle is not False %}<p class="lead text-muted mb-3">{{ entry.resolved_subtitle }}</p>{% endif %}
             {% include "site_kit/partials/_entry_detail_fields.html" %}
-            {% if entry.image_url %}<img src="{{ entry.image_url }}" alt="{{ entry.title }}" class="img-fluid rounded-3 mb-4">{% endif %}
+            {% with dlay=feeds_cfg.news_detail_layout|default:'cover_text_gallery' %}
+            {# 1. Titelbild (+ Text bei cover_text_gallery / cover_top_text_gallery) #}
+            {% if entry.cover_media_asset or entry.cover_image %}
+            {% with ccfg=entry.collection.template.ui_style_json.cover_image %}
+            {% with cpos=ccfg.position|default:'middle-left' %}
+            {% if dlay == 'cover_gallery_text' or dlay == 'cover_top_text_gallery' %}
+            <div class="mb-4 text-center">
+                {% if entry.cover_media_asset %}
+                {% ds_picture entry.cover_media_asset category="cards" size="lg" alt=entry.title css_class="object-fit-cover shadow-sm rounded-4 img-fluid" style="max-height: 520px; width: auto;" %}
+                {% else %}
+                <img src="{{ entry.cover_image.url }}" alt="{{ entry.title }}" loading="lazy" decoding="async" class="img-fluid rounded-4 shadow-sm" style="max-height: 520px;">
+                {% endif %}
+            </div>
+            {% if dlay == 'cover_top_text_gallery' and detail_show_notes is not False %}
+            <div class="text-break mb-4">{{ rendered_body|safe }}</div>
+            {% endif %}
+            {% else %}
+            <div class="d-flex flex-column flex-md-row gap-4 mb-4 {% if cpos == 'right' or cpos == 'middle-right' or cpos == 'top-right' or cpos == 'bottom-right' %}flex-md-row-reverse{% elif cpos == 'top' or cpos == 'top-center' or cpos == 'top-left' %}flex-md-column{% elif cpos == 'bottom' or cpos == 'bottom-center' or cpos == 'bottom-left' %}flex-md-column-reverse{% endif %}">
+                {% if entry.cover_media_asset %}
+                {% ds_picture entry.cover_media_asset category="cards" size="lg" alt=entry.title css_class="object-fit-cover shadow-sm flex-shrink-0 rounded-4 img-fluid" style="max-width: 420px; height: auto;" %}
+                {% else %}
+                <img src="{{ entry.cover_image.url }}" alt="{{ entry.title }}" loading="lazy" decoding="async"
+                     class="object-fit-cover shadow-sm flex-shrink-0 {% if ccfg.shape == 'circle' %}rounded-circle{% elif ccfg.shape == 'square' %}rounded-0{% else %}rounded-4{% endif %}"
+                     style="{% if cpos == 'top' or cpos == 'top-center' or cpos == 'bottom' or cpos == 'bottom-center' %}width:100%;max-height:{% if ccfg.size == 'sm' %}280px{% elif ccfg.size == 'lg' %}520px{% else %}400px{% endif %};{% else %}width:100%;max-width:{% if ccfg.size == 'sm' %}200px{% elif ccfg.size == 'lg' %}380px{% else %}280px{% endif %};{% endif %}{% if ccfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif ccfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif ccfg.aspect == 'square' or ccfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
+                {% endif %}
+                {% if detail_show_notes is not False %}<div class="flex-grow-1 min-w-0 text-break">{{ rendered_body|safe }}</div>{% endif %}
+            </div>
+            {% endif %}
+            {% endwith %}
+            {% endwith %}
+            {% elif entry.image_url %}
+            <img src="{{ entry.image_url }}" alt="{{ entry.title }}" class="img-fluid rounded-3 mb-4">
+            {% if dlay != 'cover_gallery_text' and detail_show_notes is not False %}<div class="text-break mb-4">{{ rendered_body|safe }}</div>{% endif %}
+            {% else %}
+            {% if dlay != 'cover_gallery_text' and detail_show_notes is not False %}<div class="text-break mb-4">{{ rendered_body|safe }}</div>{% endif %}
+            {% endif %}
+
+            {# 2. Weitere Bilder / Galerie (immer NACH dem Titelbild) #}
             {% with entry_imgs=entry.images.all %}
             {% if entry_imgs %}
                 {% if entry_imgs|length == 1 %}
@@ -48,24 +85,11 @@
                 {% endif %}
             {% endif %}
             {% endwith %}
-            {% if entry.cover_media_asset or entry.cover_image %}
-            {% with ccfg=entry.collection.template.ui_style_json.cover_image %}
-            {% with cpos=ccfg.position|default:'middle-left' %}
-            <div class="d-flex flex-column flex-md-row gap-4 mb-4 {% if cpos == 'right' or cpos == 'middle-right' or cpos == 'top-right' or cpos == 'bottom-right' %}flex-md-row-reverse{% elif cpos == 'top' or cpos == 'top-center' or cpos == 'top-left' %}flex-md-column{% elif cpos == 'bottom' or cpos == 'bottom-center' or cpos == 'bottom-left' %}flex-md-column-reverse{% endif %}">
-                {% if entry.cover_media_asset %}
-                {% ds_picture entry.cover_media_asset category="cards" size="lg" alt=entry.title css_class="object-fit-cover shadow-sm flex-shrink-0 rounded-4 img-fluid" style="max-width: 420px; height: auto;" %}
-                {% else %}
-                <img src="{{ entry.cover_image.url }}" alt="{{ entry.title }}" loading="lazy" decoding="async"
-                     class="object-fit-cover shadow-sm flex-shrink-0 {% if ccfg.shape == 'circle' %}rounded-circle{% elif ccfg.shape == 'square' %}rounded-0{% else %}rounded-4{% endif %}"
-                     style="{% if cpos == 'top' or cpos == 'top-center' or cpos == 'bottom' or cpos == 'bottom-center' %}width:100%;max-height:{% if ccfg.size == 'sm' %}280px{% elif ccfg.size == 'lg' %}520px{% else %}400px{% endif %};{% else %}width:100%;max-width:{% if ccfg.size == 'sm' %}200px{% elif ccfg.size == 'lg' %}380px{% else %}280px{% endif %};{% endif %}{% if ccfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif ccfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif ccfg.aspect == 'square' or ccfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
-                {% endif %}
-                {% if detail_show_notes is not False %}<div class="flex-grow-1 min-w-0 text-break">{{ rendered_body|safe }}</div>{% endif %}
-            </div>
-            {% endwith %}
-            {% endwith %}
-            {% else %}
-            {% if detail_show_notes is not False %}<div class="text-break">{{ rendered_body|safe }}</div>{% endif %}
+
+            {% if dlay == 'cover_gallery_text' and detail_show_notes is not False %}
+            <div class="text-break mb-4">{{ rendered_body|safe }}</div>
             {% endif %}
+            {% endwith %}
             {% if detail_show_url is not False and entry.collection.template.use_url and entry.url or detail_action_links %}
             <div class="mt-4 d-flex flex-wrap align-items-center gap-2">
                 {% if detail_show_url is not False and entry.collection.template.use_url and entry.url %}

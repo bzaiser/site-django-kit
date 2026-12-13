@@ -2299,6 +2299,47 @@ class SiteKitTests(TestCase):
         r_det = self.client.get(reverse("site_kit:news_detail", args=[entry.slug]))
         self.assertContains(r_det, "Versteckter Block Untertitel")
 
+    def test_news_detail_cover_before_gallery_and_slider_cover_only(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from list_kit.models import Collection, Entry, EntryImage, ListTemplate
+        from site_kit.views import _record_block_error
+
+        tpl = ListTemplate.objects.create(name="News Gal Test", slug="news-gal-order-tpl", content_type="news", use_cover_image=True, use_image=True)
+        col = Collection.objects.create(title="News", slug="news-gal-order-col", template=tpl, owner=self.staff, is_public=True)
+        png_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0\x00\x00\x03\x01\x01\x00\x18\xdd\x8d\xb0\x00\x00\x00\x00IEND\xaeB`\x82"
+        entry = Entry.objects.create(
+            collection=col,
+            title="Reihenfolge News",
+            slug="reihenfolge-news",
+            notes="Artikeltext",
+            cover_image=SimpleUploadedFile("titelbild_first.png", png_bytes, content_type="image/png"),
+            visibility="public",
+        )
+        gal = EntryImage.objects.create(entry=entry, image=SimpleUploadedFile("galerie_second.png", png_bytes, content_type="image/png"), caption="Zusatzfoto")
+        r_det = self.client.get(reverse("site_kit:news_detail", args=[entry.slug]))
+        html_det = r_det.content.decode("utf-8")
+        self.assertLess(html_det.index(entry.cover_image.url), html_det.index(gal.resolved_url))
+
+        # Entry without cover image, only gallery image: cover_only hides gallery in slider, cover_or_gallery shows it
+        no_cov = Entry.objects.create(collection=col, title="Ohne Titelbild", slug="ohne-titelbild-news", notes="Text", visibility="public")
+        gal2 = EntryImage.objects.create(entry=no_cov, image=SimpleUploadedFile("only_gal_img.png", png_bytes, content_type="image/png"))
+        page = PublicPage.objects.create(title="Gal Src Test", slug="gal-src-test", is_published=True)
+        blk = PageBlock.objects.create(page=page, block_type="news_feed", title="News", config_json={"collection_slug": col.slug, "news_image_source": "cover_only"})
+        r_only = self.client.get(reverse("site_kit:page_detail", args=[page.slug]))
+        self.assertNotContains(r_only, gal2.resolved_url)
+        blk.config_json = {"collection_slug": col.slug, "news_image_source": "cover_or_gallery"}
+        blk.save()
+        r_fb = self.client.get(reverse("site_kit:page_detail", args=[page.slug]))
+        self.assertContains(r_fb, gal2.resolved_url)
+
+        # Admin-only block error banner
+        d_anon, d_staff = {}, {}
+        _record_block_error(d_anon, None, "test", ValueError("boom"))
+        self.assertNotIn("block_error", d_anon)
+        req_staff = type("R", (), {"user": self.staff})()
+        _record_block_error(d_staff, req_staff, "test", ValueError("boom"))
+        self.assertIn("boom", d_staff.get("block_error", ""))
+
 
 if __name__ == "__main__":
     import unittest

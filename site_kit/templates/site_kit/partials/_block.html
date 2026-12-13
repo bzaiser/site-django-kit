@@ -1,4 +1,9 @@
-{% load i18n design_studio_media %}{% if item.block.block_type == 'hero' %}
+{% load i18n design_studio_media %}{% if item.block_error %}
+<div class="alert alert-warning py-2 px-3 small mb-2 d-flex align-items-center gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+    <span><strong>Redaktions-Hinweis (nur für Admins sichtbar):</strong> {{ item.block_error }}</span>
+</div>
+{% endif %}{% if item.block.block_type == 'hero' %}
 {% with ip=item.image_pos_norm|default:'middle-right' %}
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{% if item.block.style_variant == 'flat' %}{% elif item.block.block_padding == 'normal' and not item.block.is_compact %}card-body p-4 p-md-5{% else %}{{ item.block.block_padding_class }}{% endif %}">

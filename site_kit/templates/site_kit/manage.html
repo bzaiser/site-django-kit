@@ -491,6 +491,14 @@
                                 </select>
                             </div>
                             <div class="col-md-3">
+                                <label class="form-label small fw-semibold mb-1">Detailseite Bildreihenfolge</label>
+                                <select name="news_detail_layout" class="form-select form-select-sm">
+                                    <option value="cover_text_gallery" {% if not feeds_cfg.news_detail_layout or feeds_cfg.news_detail_layout == 'cover_text_gallery' %}selected{% endif %}>Titelbild + Text → Weitere Bilder</option>
+                                    <option value="cover_top_text_gallery" {% if feeds_cfg.news_detail_layout == 'cover_top_text_gallery' %}selected{% endif %}>Titelbild groß oben → Text → Weitere Bilder</option>
+                                    <option value="cover_gallery_text" {% if feeds_cfg.news_detail_layout == 'cover_gallery_text' %}selected{% endif %}>Titelbild → Weitere Bilder → Text</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
                                 <label class="form-label small fw-semibold mb-1">Pro Seite</label>
                                 <select name="news_per_page" class="form-select form-select-sm">
                                     <option value="6" {% if feeds_cfg.news_per_page == 6 %}selected{% endif %}>6</option>

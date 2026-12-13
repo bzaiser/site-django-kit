@@ -274,6 +274,13 @@
                 </select>
             </div>
             <div class="col-6 col-md-3">
+                <label class="form-label small mb-1">Vorschaubild-Quelle</label>
+                <select name="news_image_source" class="form-select form-select-sm">
+                    <option value="cover_only" {% if not b or not b.config_json.news_image_source or b.config_json.news_image_source == 'cover_only' %}selected{% endif %}>Nur Titelbild (Standard)</option>
+                    <option value="cover_or_gallery" {% if b and b.config_json.news_image_source == 'cover_or_gallery' %}selected{% endif %}>Titelbild, sonst 1. Zusatzbild</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
                 <label class="form-label small mb-1">Max. Einträge</label>
                 <input type="number" name="limit" min="1" max="100" value="{% if b %}{{ b.config_json.limit|default:6 }}{% else %}6{% endif %}" class="form-control form-control-sm">
             </div>

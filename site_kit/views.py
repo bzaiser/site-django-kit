@@ -152,7 +152,7 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
                         "page_id": None,
                     })
             except Exception:
-                pass
+                logger.exception("site_kit handled exception")
 
     if apps.is_installed("commerce_kit"):
         try:
@@ -366,6 +366,7 @@ DEFAULT_FEEDS_CONFIG = {
     "events_show_ical": True,
     "news_layout": "grid_3",
     "news_image_position": "top",
+    "news_detail_layout": "cover_text_gallery",
     "news_per_page": 18,
     "news_highlight_first": False,
     "news_show_date": True,
@@ -397,6 +398,8 @@ def _get_feeds_config(cfg: SiteConfig) -> dict:
         out["news_layout"] = "grid_3"
     if out["news_image_position"] not in ("top", "left", "right", "none"):
         out["news_image_position"] = "top"
+    if out["news_detail_layout"] not in ("cover_text_gallery", "cover_top_text_gallery", "cover_gallery_text"):
+        out["news_detail_layout"] = "cover_text_gallery"
     if out["news_per_page"] not in (6, 12, 18, 24):
         out["news_per_page"] = 18
     return out
@@ -797,6 +800,16 @@ def _build_collections_field_schema_map() -> dict:
     return result
 
 
+def _record_block_error(data: dict, request, label: str, exc: Exception) -> None:
+    """Log block exception and expose a subtle admin-only diagnostic banner."""
+    logger.exception("site_kit block error in %s", label)
+    user = getattr(request, "user", None) if request else None
+    if user and getattr(user, "is_authenticated", False) and (
+        getattr(user, "is_staff", False) or getattr(user, "is_superuser", False) or _has_site_editor_access(user)
+    ):
+        data["block_error"] = f"Fehler in „{label}“: {type(exc).__name__}: {str(exc)[:180]}"
+
+
 def _enrich_custom_display(entry, detail_vis: dict | None = None) -> list[dict]:
     if not hasattr(entry, "get_custom_field_display"):
         return []
@@ -834,7 +847,8 @@ def _enrich_custom_display(entry, detail_vis: dict | None = None) -> list[dict]:
                 item["html"] = _sanitize_rich_html(raw_html)
             out.append(item)
     except Exception:
-        return []
+        logger.exception("site_kit _enrich_custom_display failed for entry %s", getattr(entry, "pk", None))
+        return out
     return out
 
 
@@ -874,7 +888,7 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                     if getattr(doc, "file", None):
                         doc_map[doc.id] = {"title": doc.title or "Dokument", "url": doc.file.url}
             except Exception:
-                pass
+                logger.exception("site_kit handled exception")
 
     for entry in entries_list:
         tpl = getattr(getattr(entry, "collection", None), "template", None)
@@ -1087,7 +1101,7 @@ def _attach_dynamic_entry_fields(entries, cfg: dict, *, block_type: str = ""):
                             "value": str(val),
                         })
             except Exception:
-                pass
+                logger.exception("site_kit handled exception")
 
         entry.dynamic_fields = fields
         entry.dynamic_links = [f for f in fields if f.get("type") == "url"]
@@ -1119,14 +1133,16 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             for ne in n_items:
                 ne.short_text = " ".join(strip_tags(getattr(ne, "preview_html", "") or getattr(ne, "notes", "") or "").split())
             data["news_items"] = _attach_dynamic_entry_fields(n_items, cfg, block_type="news_feed")
-        except Exception:
-            logger.exception("news_feed block %s failed", block.id)
+        except Exception as exc:
+            _record_block_error(data, request, f"news_feed #{block.id}", exc)
             data["news_items"] = []
         data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
         data["detail_link_label"] = (cfg.get("detail_link_label") or "").strip() or "Details ansehen"
         data["news_layout"] = cfg.get("news_layout") or "grid"
         co = (cfg.get("card_order") or "").strip()
         data["card_order"] = co if co in ("image_top", "title_top", "image_left", "image_right", "no_image") else ""
+        nis = (cfg.get("news_image_source") or "cover_only").strip()
+        data["news_image_source"] = nis if nis in ("cover_only", "cover_or_gallery") else "cover_only"
         nd = (cfg.get("news_density") or "").strip()
         if nd not in ("full", "compact", "single_line"):
             nd = "compact" if block.is_compact else "full"
@@ -1190,12 +1206,17 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 data["list_items"] = _attach_dynamic_entry_fields(entries, cfg, block_type="collection_list")
             else:
                 data["list_items"] = []
-        except Exception:
+        except Exception as exc:
+            _record_block_error(data, request, f"collection_list #{block.id}", exc)
             data["list_collection"] = None
             data["list_items"] = []
         data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
         data["detail_link_label"] = (cfg.get("detail_link_label") or "").strip() or "Details ansehen"
         data["news_layout"] = cfg.get("news_layout") or "grid"
+        co_c = (cfg.get("card_order") or "").strip()
+        data["card_order"] = co_c if co_c in ("image_top", "title_top", "image_left", "image_right", "no_image") else ""
+        nis_c = (cfg.get("news_image_source") or "cover_only").strip()
+        data["news_image_source"] = nis_c if nis_c in ("cover_only", "cover_or_gallery") else "cover_only"
         nd = (cfg.get("news_density") or "").strip()
         if nd not in ("full", "compact", "single_line"):
             nd = "compact" if block.is_compact else "full"
@@ -1220,7 +1241,8 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             col_slug = (cfg.get("collection_slug") or "").strip() or None
             faq_entries = get_published_entries(content_type="faq", collection_slug=col_slug, limit=limit, sort_by=faq_sort)
             data["faq_items"] = _attach_dynamic_entry_fields(faq_entries, cfg, block_type="faq_list")
-        except Exception:
+        except Exception as exc:
+            _record_block_error(data, request, f"faq_list #{block.id}", exc)
             data["faq_items"] = []
         data["field_link_style"] = "link" if cfg.get("field_link_style") == "link" else "button"
         data["detail_link_label"] = (cfg.get("detail_link_label") or "").strip() or "Details ansehen"
@@ -1266,7 +1288,8 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                     else:
                         ev.resolved_icon = raw_ev_icon or ((ev.category.icon if ev.category_id and ev.category else "") or "").strip()
                 data["events"] = ev_list
-            except Exception:
+            except Exception as exc:
+                _record_block_error(data, request, f"upcoming_events #{block.id}", exc)
                 data["events"] = []
 
     elif block.block_type in ("hero", "text_image", "rich_html"):
@@ -1332,7 +1355,8 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 except Exception:
                     pass
             data["people"] = _resolve_people_with_courses(people_list)
-        except Exception:
+        except Exception as exc:
+            _record_block_error(data, request, f"people_grid #{block.id}", exc)
             data["people"] = []
         data["show_photos"] = cfg.get("show_photos", True)
         data["show_job_title"] = cfg.get("show_job_title", True)
@@ -1391,7 +1415,8 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 d.resolved_filename = d.file_name or (d.file.name.rsplit("/", 1)[-1] if d.file else d.title)
                 d.can_preview = bool(d.file or d.extracted_text)
             data["documents"] = docs_list
-        except Exception:
+        except Exception as exc:
+            _record_block_error(data, request, f"downloads #{block.id}", exc)
             data["documents"] = []
         d_lay = (cfg.get("doc_layout") or "list").strip()
         data["doc_layout"] = d_lay if d_lay in ("list", "cards") else "list"
@@ -1423,7 +1448,8 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             data["shop_categories"] = list(ProductCategory.objects.all())
             data["shop_active_cat"] = cat_slug
             data["shop_cart"] = get_cart_summary(request) if request else None
-        except Exception:
+        except Exception as exc:
+            _record_block_error(data, request, f"shop_catalog #{block.id}", exc)
             data["shop_products"] = []
             data["shop_categories"] = []
 
@@ -1440,7 +1466,8 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 .select_related("author")
                 .prefetch_related("comments")[:lim]
             )
-        except Exception:
+        except Exception as exc:
+            _record_block_error(data, request, f"community_feed #{block.id}", exc)
             data["community_posts"] = []
 
     elif block.block_type == "quick_links":
@@ -1704,7 +1731,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                     raw_stats.append({"value": Person.objects.filter(is_public=True).count(), "label": "Ansprechpartner"})
                     raw_stats.append({"value": Document.objects.filter(is_public=True).count(), "label": "Downloads"})
             except Exception:
-                pass
+                logger.exception("site_kit handled exception")
         data["stats"] = raw_stats
 
     return data
@@ -2456,7 +2483,7 @@ def person_detail_view(request, pk):
                 if not linked_user and person_obj.email:
                     linked_user = User.objects.filter(email=person_obj.email).first()
             except Exception:
-                pass
+                logger.exception("site_kit handled exception")
             if linked_user:
                 mw_slug = f"meine-werke-{linked_user.id}"
                 col = ListCollection.objects.filter(slug=mw_slug).first()
@@ -3607,6 +3634,9 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if "card_order" in request.POST:
         co = (request.POST.get("card_order") or "").strip()
         cfg["card_order"] = co if co in ("image_top", "title_top", "image_left", "image_right", "no_image") else ""
+    if "news_image_source" in request.POST:
+        nis = (request.POST.get("news_image_source") or "cover_only").strip()
+        cfg["news_image_source"] = nis if nis in ("cover_only", "cover_or_gallery") else "cover_only"
     if "news_density" in request.POST:
         nd = (request.POST.get("news_density") or "full").strip()
         cfg["news_density"] = nd if nd in ("full", "compact", "single_line") else "full"
@@ -3648,7 +3678,7 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
                                 "new_tab": bool(item.get("new_tab")),
                             })
             except Exception:
-                pass
+                logger.exception("site_kit handled exception")
         elif "ql_label" in request.POST:
             lbls = request.POST.getlist("ql_label")
             urls = request.POST.getlist("ql_url")
@@ -3932,6 +3962,8 @@ def manage_view(request):
                 npp = 18
             fc["news_layout"] = nl if nl in ("grid_3", "grid_2", "magazine", "list") else "grid_3"
             fc["news_image_position"] = nip if nip in ("top", "left", "right", "none") else "top"
+            ndl = (request.POST.get("news_detail_layout") or "cover_text_gallery").strip()
+            fc["news_detail_layout"] = ndl if ndl in ("cover_text_gallery", "cover_top_text_gallery", "cover_gallery_text") else "cover_text_gallery"
             fc["news_per_page"] = npp if npp in (6, 12, 18, 24) else 18
             fc["news_highlight_first"] = request.POST.get("news_highlight_first") == "on"
             fc["news_show_date"] = request.POST.get("news_show_date") == "on"
@@ -4451,7 +4483,7 @@ def _store_uploaded_block_image(uploaded_file, *, category: str = "cards", title
             try:
                 uploaded_file.seek(0)
             except Exception:
-                pass
+                logger.exception("site_kit handled exception")
     return None, uploaded_file
 
 
@@ -4714,7 +4746,7 @@ def page_edit_view(request, pk):
                     PageBlock.objects.filter(pk=bid, page=page).update(position=(idx + 1) * 10)
                 messages.success(request, "Reihenfolge gespeichert.")
             except Exception:
-                pass
+                logger.exception("site_kit handled exception")
         else:
             page.title = (request.POST.get("title") or page.title).strip()[:160]
             page.is_home = request.POST.get("is_home") == "on"
