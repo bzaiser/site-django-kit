@@ -2352,6 +2352,19 @@ class SiteKitTests(TestCase):
         self.assertContains(res, f'id="dsMpId-bg-{b2.id}"')
         self.assertContains(res, f'id="dsMpId-blk-{b2.id}"')
 
+    def test_bg_image_overlay_none_respects_theme_dark_mode_text_color(self):
+        b_none = PageBlock(block_type="hero", config_json={"bg_image_url": "/media/deco.svg", "bg_overlay": "none", "bg_position": "right bottom", "bg_size": "auto 40%"})
+        self.assertNotIn("text-dark", b_none.card_wrapper_class)
+        self.assertNotIn("text-white", b_none.card_wrapper_class)
+        self.assertIn("background-image: url('/media/deco.svg') !important;", b_none.card_wrapper_style)
+        self.assertNotIn("background-color:", b_none.card_wrapper_style)
+
+        b_light = PageBlock(block_type="hero", config_json={"bg_image_url": "/media/deco.svg", "bg_overlay": "light"})
+        self.assertIn("text-dark", b_light.card_wrapper_class)
+
+        b_dark = PageBlock(block_type="hero", config_json={"bg_image_url": "/media/deco.svg", "bg_overlay": "dark"})
+        self.assertIn("text-white", b_dark.card_wrapper_class)
+
 
 if __name__ == "__main__":
     import unittest

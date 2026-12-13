@@ -314,7 +314,12 @@ class PageBlock(models.Model):
         sv = self.style_variant
         sv_cls = f"site-sv-{sv}"
         has_bg = bool(self.resolved_bg_image_url)
-        txt = (" " + ("text-white" if self.is_dark_surface else "text-dark")) if has_bg else ""
+        if has_bg and self.is_dark_surface:
+            txt = " text-white"
+        elif has_bg and self.bg_overlay == "light":
+            txt = " text-dark"
+        else:
+            txt = ""
         if sv == "flat":
             return f"{sv_cls} py-2{' rounded-4 overflow-hidden px-3' if has_bg else ''}{txt} h-100"
         if sv == "flat_solid":
@@ -322,9 +327,11 @@ class PageBlock(models.Model):
         if sv == "subtle":
             return f"{sv_cls} rounded-4 overflow-hidden border{txt} h-100"
         if sv == "primary":
-            return f"{sv_cls} rounded-4 overflow-hidden shadow-sm {'text-white' if (not has_bg or self.is_dark_surface) else 'text-dark'} h-100"
+            p_txt = " text-white" if (not has_bg or self.is_dark_surface) else (" text-dark" if self.bg_overlay == "light" else "")
+            return f"{sv_cls} rounded-4 overflow-hidden shadow-sm{p_txt} h-100"
         if sv == "bg_image":
-            return f"{sv_cls} rounded-4 overflow-hidden shadow-sm {'text-white' if self.bg_overlay == 'dark' else 'text-dark'} h-100"
+            b_txt = " text-white" if self.bg_overlay == "dark" else (" text-dark" if self.bg_overlay == "light" else "")
+            return f"{sv_cls} rounded-4 overflow-hidden shadow-sm{b_txt} h-100"
         return f"{sv_cls} card shadow-sm rounded-4 overflow-hidden{txt} h-100"
 
     @property
@@ -348,9 +355,14 @@ class PageBlock(models.Model):
             bg_sz = (cfg.get("bg_size") or "cover").strip()
             if bg_sz not in ("cover", "contain", "auto 65%", "auto 40%"):
                 bg_sz = "cover"
-            base_col = f"{self.bg_color} " if self.bg_color else ""
+            col_css = f" background-color: {self.bg_color} !important;" if self.bg_color else ""
             extra = " box-shadow: none !important;" if sv == "flat_solid" else (" border: none !important;" if sv == "primary" else "")
-            return f"background: {ov}url('{safe_img}') {bg_pos} / {bg_sz} no-repeat {base_col}!important;{extra}"
+            return (
+                f"background-image: {ov}url('{safe_img}') !important;"
+                f" background-position: {bg_pos} !important;"
+                f" background-size: {bg_sz} !important;"
+                f" background-repeat: no-repeat !important;{col_css}{extra}"
+            )
         if sv == "solid":
             bg = self.bg_color or "var(--bs-body-bg, #ffffff)"
             return f"background: {bg} !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;"
