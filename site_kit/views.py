@@ -387,6 +387,7 @@ DEFAULT_FEEDS_CONFIG = {
     "images_layout": "masonry",
     "images_include_galleries": True,
     "images_include_artworks": True,
+    "images_include_lists": False,
     "images_include_news": False,
     "images_show_filters": True,
     "images_show_tags": True,
@@ -2176,15 +2177,17 @@ def images_hub_view(request):
     if apps.is_installed("list_kit"):
         from list_kit.models import Entry as ListEntry
 
-        # 1) Öffentliche Bildergalerien / Alben (alle öffentlichen Nicht-News/Form/Werke-Sammlungen mit Bildern)
+        # 1) Echte öffentliche Bildergalerien / Fotoalben
         if feeds_cfg.get("images_include_galleries", True):
             gal_entries = (
                 ListEntry.objects.filter(
                     collection__is_public=True,
                     visibility="public",
                 )
-                .exclude(collection__template__content_type__in=["news", "form_inbox"])
-                .exclude(collection__template__slug="meine-werke-tpl")
+                .filter(
+                    Q(collection__template__content_type="gallery")
+                    | Q(collection__template__slug__in=["fotoalbum", "foto-galerie-tpl"])
+                )
                 .select_related("collection", "collection__template", "cover_media_asset")
                 .prefetch_related("images__media_asset")
                 .order_by("-is_pinned", "position", "-created_at")
@@ -2352,7 +2355,79 @@ def images_hub_view(request):
                         media_asset=ma,
                     )
 
-        # 3) Optional: Bilder aus öffentlichen News
+        # 3) Optional: Bilder aus öffentlichen Listen (z. B. Themen)
+        if feeds_cfg.get("images_include_lists", False):
+            list_entries = (
+                ListEntry.objects.filter(
+                    collection__is_public=True,
+                    collection__template__content_type="list",
+                    visibility="public",
+                )
+                .exclude(collection__template__slug__in=["fotoalbum", "foto-galerie-tpl", "meine-werke-tpl"])
+                .select_related("collection", "cover_media_asset")
+                .prefetch_related("images__media_asset")
+                .order_by("-is_pinned", "position", "-created_at")
+            )
+            for e in list_entries:
+                det_url = reverse("site_kit:collection_entry_detail", args=[e.id])
+                cov_asset = e.cover_media_asset if e.cover_media_asset_id else None
+                cov_url, cov_full = "", ""
+                if cov_asset:
+                    cov_url = cov_asset.get_variant("md").get("url") or cov_asset.url
+                    cov_full = cov_asset.url or cov_url
+                elif e.cover_image:
+                    try:
+                        cov_url = e.cover_image.url
+                        cov_full = cov_url
+                    except Exception:
+                        cov_url = ""
+                if cov_url:
+                    _add_photo(
+                        src=cov_url,
+                        full_src=cov_full,
+                        title=e.title,
+                        subtitle=e.resolved_subtitle,
+                        caption=e.title,
+                        source_key="listen",
+                        source_label="Liste",
+                        album_slug=e.collection.slug,
+                        album_title=e.collection.title,
+                        artist_name="",
+                        artist_person_id=None,
+                        credit=getattr(cov_asset, "copyright_credit", "") if cov_asset else "",
+                        tags=_collect_tags(e, cov_asset),
+                        is_pinned=e.is_pinned,
+                        created_at=e.created_at,
+                        detail_url=det_url,
+                        media_asset=cov_asset,
+                    )
+                for img in e.images.all():
+                    url = img.resolved_url
+                    if not url:
+                        continue
+                    ma = img.media_asset if img.media_asset_id else None
+                    thumb = (ma.get_variant("md").get("url") or ma.url) if ma else url
+                    _add_photo(
+                        src=thumb,
+                        full_src=url,
+                        title=img.caption or e.title,
+                        subtitle=e.title if img.caption else e.resolved_subtitle,
+                        caption=f"{e.title} – {img.caption}" if img.caption else e.title,
+                        source_key="listen",
+                        source_label="Liste",
+                        album_slug=e.collection.slug,
+                        album_title=e.collection.title,
+                        artist_name="",
+                        artist_person_id=None,
+                        credit=getattr(ma, "copyright_credit", "") if ma else "",
+                        tags=_collect_tags(e, ma),
+                        is_pinned=e.is_pinned,
+                        created_at=e.created_at,
+                        detail_url=det_url,
+                        media_asset=ma,
+                    )
+
+        # 4) Optional: Bilder aus öffentlichen News
         if feeds_cfg.get("images_include_news", False):
             news_entries = (
                 ListEntry.objects.filter(
@@ -2399,7 +2474,7 @@ def images_hub_view(request):
 
     # Filter anwenden
     filtered = all_photos
-    if active_source in ("galerien", "werke", "news"):
+    if active_source in ("galerien", "werke", "listen", "news"):
         filtered = [p for p in filtered if p["source_key"] == active_source]
     if active_album:
         filtered = [p for p in filtered if p["album_slug"] == active_album]
@@ -4461,6 +4536,7 @@ def manage_view(request):
             fc["images_per_page"] = ipp if ipp in (18, 24, 36, 48, 72) else 36
             fc["images_include_galleries"] = request.POST.get("images_include_galleries") == "on"
             fc["images_include_artworks"] = request.POST.get("images_include_artworks") == "on"
+            fc["images_include_lists"] = request.POST.get("images_include_lists") == "on"
             fc["images_include_news"] = request.POST.get("images_include_news") == "on"
             fc["images_show_filters"] = request.POST.get("images_show_filters") == "on"
             fc["images_show_tags"] = request.POST.get("images_show_tags") == "on"
