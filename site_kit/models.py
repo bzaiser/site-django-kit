@@ -341,8 +341,16 @@ class PageBlock(models.Model):
                 ov = "linear-gradient(rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.76)), "
             else:
                 ov = ""
+            cfg = self.config_json if isinstance(self.config_json, dict) else {}
+            bg_pos = (cfg.get("bg_position") or "center").strip()
+            if bg_pos not in ("center", "right bottom", "right top", "right center", "left bottom", "left top"):
+                bg_pos = "center"
+            bg_sz = (cfg.get("bg_size") or "cover").strip()
+            if bg_sz not in ("cover", "contain", "auto 65%", "auto 40%"):
+                bg_sz = "cover"
+            base_col = f"{self.bg_color} " if self.bg_color else ""
             extra = " box-shadow: none !important;" if sv == "flat_solid" else (" border: none !important;" if sv == "primary" else "")
-            return f"background: {ov}url('{safe_img}') center / cover no-repeat !important;{extra}"
+            return f"background: {ov}url('{safe_img}') {bg_pos} / {bg_sz} no-repeat {base_col}!important;{extra}"
         if sv == "solid":
             bg = self.bg_color or "var(--bs-body-bg, #ffffff)"
             return f"background: {bg} !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;"

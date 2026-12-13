@@ -177,6 +177,26 @@
                     <option value="none" {% if b and b.bg_overlay == 'none' %}selected{% endif %}>Ohne</option>
                 </select>
             </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small mb-1">Hintergrund-Position</label>
+                <select name="bg_position" class="form-select form-select-sm">
+                    <option value="center" {% if not b or not b.config_json.bg_position or b.config_json.bg_position == 'center' %}selected{% endif %}>Zentriert</option>
+                    <option value="right bottom" {% if b and b.config_json.bg_position == 'right bottom' %}selected{% endif %}>Rechts unten (Ecke)</option>
+                    <option value="right top" {% if b and b.config_json.bg_position == 'right top' %}selected{% endif %}>Rechts oben (Ecke)</option>
+                    <option value="right center" {% if b and b.config_json.bg_position == 'right center' %}selected{% endif %}>Rechts mittig</option>
+                    <option value="left bottom" {% if b and b.config_json.bg_position == 'left bottom' %}selected{% endif %}>Links unten (Ecke)</option>
+                    <option value="left top" {% if b and b.config_json.bg_position == 'left top' %}selected{% endif %}>Links oben (Ecke)</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small mb-1">Hintergrund-Größe</label>
+                <select name="bg_size" class="form-select form-select-sm">
+                    <option value="cover" {% if not b or not b.config_json.bg_size or b.config_json.bg_size == 'cover' %}selected{% endif %}>Ausfüllend (cover)</option>
+                    <option value="contain" {% if b and b.config_json.bg_size == 'contain' %}selected{% endif %}>Komplett sichtbar (contain)</option>
+                    <option value="auto 65%" {% if b and b.config_json.bg_size == 'auto 65%' %}selected{% endif %}>Dekorativ (65 %)</option>
+                    <option value="auto 40%" {% if b and b.config_json.bg_size == 'auto 40%' %}selected{% endif %}>Dezent / Ecke (40 %)</option>
+                </select>
+            </div>
         </div>
         {% endif %}
 

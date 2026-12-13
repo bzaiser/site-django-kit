@@ -3598,6 +3598,12 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if "bg_overlay" in request.POST:
         bo = (request.POST.get("bg_overlay") or "dark").strip()
         cfg["bg_overlay"] = bo if bo in ("dark", "light", "none") else "dark"
+    if "bg_position" in request.POST:
+        bp = (request.POST.get("bg_position") or "center").strip()
+        cfg["bg_position"] = bp if bp in ("center", "right bottom", "right top", "right center", "left bottom", "left top") else "center"
+    if "bg_size" in request.POST:
+        bsz = (request.POST.get("bg_size") or "cover").strip()
+        cfg["bg_size"] = bsz if bsz in ("cover", "contain", "auto 65%", "auto 40%") else "cover"
     ip = (request.POST.get("image_position") or cfg.get("image_position") or "middle-right").strip()
     valid_ip = (
         "right", "left", "top", "bottom",
