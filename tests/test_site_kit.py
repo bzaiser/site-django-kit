@@ -2211,6 +2211,45 @@ class SiteKitTests(TestCase):
         html_open = res_open.content.decode("utf-8")
         self.assertIn("accordion-collapse collapse show", html_open)
 
+    def test_news_detail_renders_cover_image_and_documents(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from domain_kit.models import Document
+        from list_kit.models import Collection, Entry, EntryDocument, ListTemplate
+
+        tpl = ListTemplate.objects.create(
+            name="News Test",
+            slug="news-cover-doc-test",
+            content_type="news",
+            use_cover_image=False,  # legacy template: cover must still render if set
+            use_document=True,
+            ui_style_json={"cover_image": {"position": "middle-right", "shape": "rounded", "size": "md"}},
+        )
+        col = Collection.objects.create(title="News", slug="news-cover-doc-col", template=tpl, owner=self.staff, is_public=True)
+        doc_file = SimpleUploadedFile("programm.pdf", b"%PDF-1.4\n%%EOF\n", content_type="application/pdf")
+        dom_doc = Document.objects.create(title="News-Pressemappe", topic="news", file=doc_file, is_public=True)
+        tiny_png = SimpleUploadedFile("cover.png", b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0\x00\x00\x03\x01\x01\x00\x18\xdd\x8d\xb0\x00\x00\x00\x00IEND\xaeB`\x82", content_type="image/png")
+        entry = Entry.objects.create(
+            collection=col,
+            title="Ausstellungseroeffnung",
+            slug="ausstellungseroeffnung-test",
+            notes="Willkommen zur Vernissage.",
+            cover_image=tiny_png,
+            linked_document_id=dom_doc.id,
+            visibility="public",
+        )
+        EntryDocument.objects.create(
+            entry=entry,
+            title="Direkt-Flyer",
+            file=SimpleUploadedFile("direkt.pdf", b"%PDF-1.4\n%%EOF\n", content_type="application/pdf"),
+            is_public=True,
+        )
+        res = self.client.get(reverse("site_kit:news_detail", args=[entry.slug]))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, entry.cover_image.url)
+        self.assertContains(res, "flex-md-row-reverse")
+        self.assertContains(res, "News-Pressemappe")
+        self.assertContains(res, "direkt")
+
 
 if __name__ == "__main__":
     import unittest

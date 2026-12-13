@@ -48,18 +48,20 @@
                 {% endif %}
             {% endif %}
             {% endwith %}
-            {% if entry.collection.template.use_cover_image and entry.cover_media_asset or entry.collection.template.use_cover_image and entry.cover_image %}
+            {% if entry.cover_media_asset or entry.cover_image %}
             {% with ccfg=entry.collection.template.ui_style_json.cover_image %}
-            <div class="d-flex flex-column flex-md-row gap-4 mb-4 {% if ccfg.position == 'right' %}flex-md-row-reverse{% elif ccfg.position == 'top' %}flex-md-column{% elif ccfg.position == 'bottom' %}flex-md-column-reverse{% endif %}">
+            {% with cpos=ccfg.position|default:'middle-left' %}
+            <div class="d-flex flex-column flex-md-row gap-4 mb-4 {% if cpos == 'right' or cpos == 'middle-right' or cpos == 'top-right' or cpos == 'bottom-right' %}flex-md-row-reverse{% elif cpos == 'top' or cpos == 'top-center' or cpos == 'top-left' %}flex-md-column{% elif cpos == 'bottom' or cpos == 'bottom-center' or cpos == 'bottom-left' %}flex-md-column-reverse{% endif %}">
                 {% if entry.cover_media_asset %}
                 {% ds_picture entry.cover_media_asset category="cards" size="lg" alt=entry.title css_class="object-fit-cover shadow-sm flex-shrink-0 rounded-4 img-fluid" style="max-width: 420px; height: auto;" %}
                 {% else %}
                 <img src="{{ entry.cover_image.url }}" alt="{{ entry.title }}" loading="lazy" decoding="async"
                      class="object-fit-cover shadow-sm flex-shrink-0 {% if ccfg.shape == 'circle' %}rounded-circle{% elif ccfg.shape == 'square' %}rounded-0{% else %}rounded-4{% endif %}"
-                     style="{% if ccfg.position == 'top' or ccfg.position == 'bottom' %}width:100%;max-height:{% if ccfg.size == 'sm' %}280px{% elif ccfg.size == 'lg' %}520px{% else %}400px{% endif %};{% else %}width:100%;max-width:{% if ccfg.size == 'sm' %}200px{% elif ccfg.size == 'lg' %}380px{% else %}280px{% endif %};{% endif %}{% if ccfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif ccfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif ccfg.aspect == 'square' or ccfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
+                     style="{% if cpos == 'top' or cpos == 'top-center' or cpos == 'bottom' or cpos == 'bottom-center' %}width:100%;max-height:{% if ccfg.size == 'sm' %}280px{% elif ccfg.size == 'lg' %}520px{% else %}400px{% endif %};{% else %}width:100%;max-width:{% if ccfg.size == 'sm' %}200px{% elif ccfg.size == 'lg' %}380px{% else %}280px{% endif %};{% endif %}{% if ccfg.aspect == 'landscape' %}aspect-ratio:16/9;{% elif ccfg.aspect == 'portrait' %}aspect-ratio:3/4;{% elif ccfg.aspect == 'square' or ccfg.shape == 'circle' %}aspect-ratio:1/1;{% endif %}">
                 {% endif %}
                 {% if detail_show_notes is not False %}<div class="flex-grow-1 min-w-0 text-break">{{ rendered_body|safe }}</div>{% endif %}
             </div>
+            {% endwith %}
             {% endwith %}
             {% else %}
             {% if detail_show_notes is not False %}<div class="text-break">{{ rendered_body|safe }}</div>{% endif %}
