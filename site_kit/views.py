@@ -2176,15 +2176,16 @@ def images_hub_view(request):
     if apps.is_installed("list_kit"):
         from list_kit.models import Entry as ListEntry
 
-        # 1) Öffentliche Bildergalerien / Alben
+        # 1) Öffentliche Bildergalerien / Alben (alle öffentlichen Nicht-News/Form/Werke-Sammlungen mit Bildern)
         if feeds_cfg.get("images_include_galleries", True):
             gal_entries = (
                 ListEntry.objects.filter(
                     collection__is_public=True,
-                    collection__template__content_type="gallery",
                     visibility="public",
                 )
-                .select_related("collection", "cover_media_asset")
+                .exclude(collection__template__content_type__in=["news", "form_inbox"])
+                .exclude(collection__template__slug="meine-werke-tpl")
+                .select_related("collection", "collection__template", "cover_media_asset")
                 .prefetch_related("images__media_asset")
                 .order_by("-is_pinned", "position", "-created_at")
             )

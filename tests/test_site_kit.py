@@ -2466,6 +2466,15 @@ class SiteKitTests(TestCase):
         self.assertContains(r_grid, "Sonnenuntergang")
         self.assertNotContains(r_grid, "site-masonry-grid")
 
+        # Public fotoalbum gallery (content_type="list", use_image=True) must appear under quelle=galerien
+        gal_tpl, _ = ListTemplate.objects.get_or_create(slug="fotoalbum", defaults={"name": "Fotoalbum", "content_type": "list", "use_image": True})
+        gal_col = Collection.objects.create(template=gal_tpl, title="Atelier-Galerie", slug="atelier-galerie-hub", is_public=True, owner=self.staff)
+        Entry.objects.create(collection=gal_col, title="Bildhauern Kurs", visibility="public", cover_media_asset=a_edit)
+        r_gal_only = self.client.get(reverse("site_kit:images_hub") + "?quelle=galerien")
+        self.assertEqual(r_gal_only.status_code, 200)
+        self.assertContains(r_gal_only, "Bildhauern Kurs")
+        self.assertNotContains(r_gal_only, "Sonnenuntergang")
+
         # Save images settings in manage view
         self.client.force_login(self.staff)
         r_save = self.client.post(reverse("site_kit:manage"), {
