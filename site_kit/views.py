@@ -78,7 +78,7 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
         }
     ]
     for p in nav_pages:
-        if p.is_home or p.slug in ("news", "termine", "programm", "bilder") or p.slug.startswith("programm-"):
+        if p.is_home or p.slug in ("news", "termine", "programm", "sys-bilder") or p.slug.startswith("programm-"):
             continue
         base.append({
             "key": f"page:{p.slug}",
@@ -2075,7 +2075,7 @@ def images_hub_view(request):
     import random
     from django.core.paginator import Paginator
 
-    sys_page = PublicPage.objects.filter(slug="bilder").first()
+    sys_page = PublicPage.objects.filter(slug="sys-bilder").first()
     ctx = _public_base_context(request, page=sys_page)
     cfg = SiteConfig.get_solo()
     feeds_cfg = _get_feeds_config(cfg)
@@ -2691,7 +2691,7 @@ def _build_events_list_data(request=None) -> dict:
 
 
 def _ensure_system_page(slug: str) -> PublicPage:
-    titles = {"news": "News", "termine": "Termine", "programm": "Angebote & Programme", "bilder": "Bilder & Galerie"}
+    titles = {"news": "News", "termine": "Termine", "programm": "Angebote & Programme", "sys-bilder": "Bilder & Galerie"}
     title = titles.get(slug)
     if not title and slug.startswith("programm-") and apps.is_installed("cal_kit"):
         from cal_kit.models import Program
@@ -4512,7 +4512,7 @@ def manage_view(request):
         messages.success(request, "Webseiten-Einstellungen gespeichert.")
         return redirect("site_kit:manage")
 
-    for sys_slug in ("news", "termine", "programm", "bilder"):
+    for sys_slug in ("news", "termine", "programm", "sys-bilder"):
         _ensure_system_page(sys_slug)
     pages = PublicPage.objects.all()
     active_tab = (request.GET.get("tab") or "pages").strip()
@@ -4785,7 +4785,9 @@ def _warn_if_reserved_nav_page(request, page: PublicPage):
 
 @_editor_required
 def system_page_edit_view(request, slug):
-    if slug not in ("news", "termine", "programm", "bilder"):
+    if slug == "bilder":
+        slug = "sys-bilder"
+    if slug not in ("news", "termine", "programm", "sys-bilder"):
         raise Http404()
     page = _ensure_system_page(slug)
     return redirect("site_kit:page_edit", pk=page.id)
@@ -5245,15 +5247,61 @@ def page_edit_view(request, pk):
             except Exception:
                 logger.exception("site_kit handled exception")
         else:
+            from django.utils.text import slugify
+            _sys_slugs = ("news", "termine", "programm", "sys-bilder")
+            is_system_page = page.slug in _sys_slugs or page.slug.startswith("programm-")
+            old_slug = page.slug
             page.title = (request.POST.get("title") or page.title).strip()[:160]
+            if not is_system_page and "slug" in request.POST:
+                raw_slug = (request.POST.get("slug") or "").strip()
+                new_slug = slugify(raw_slug)[:160]
+                if not new_slug:
+                    err_msg = "Der URL-Slug darf nicht leer sein."
+                    if is_ajax:
+                        return JsonResponse({"ok": False, "error": err_msg}, status=400)
+                    messages.error(request, err_msg)
+                    return redirect("site_kit:page_edit", pk=page.id)
+                if new_slug in _sys_slugs or new_slug.startswith("programm-"):
+                    err_msg = f"Der Slug „{new_slug}“ ist für System-Seiten reserviert."
+                    if is_ajax:
+                        return JsonResponse({"ok": False, "error": err_msg}, status=400)
+                    messages.error(request, err_msg)
+                    return redirect("site_kit:page_edit", pk=page.id)
+                if new_slug != old_slug and PublicPage.objects.exclude(pk=page.pk).filter(slug=new_slug).exists():
+                    err_msg = f"Der URL-Slug „{new_slug}“ wird bereits von einer anderen Seite verwendet."
+                    if is_ajax:
+                        return JsonResponse({"ok": False, "error": err_msg}, status=400)
+                    messages.error(request, err_msg)
+                    return redirect("site_kit:page_edit", pk=page.id)
+                page.slug = new_slug
             page.is_home = request.POST.get("is_home") == "on"
             page.is_published = request.POST.get("is_published") == "on"
-            page.show_in_nav = False if page.slug in ("news", "termine", "programm", "bilder") else (request.POST.get("show_in_nav") == "on")
+            page.show_in_nav = False if is_system_page else (request.POST.get("show_in_nav") == "on")
             page.genre = (request.POST.get("genre") or "").strip()[:40]
             page.meta_description = (request.POST.get("meta_description") or "").strip()[:255]
             page.save()
+            if page.slug != old_slug:
+                sc = SiteConfig.get_solo()
+                nav_cfg = dict(sc.nav_config_json) if isinstance(sc.nav_config_json, dict) else {}
+                nav_items = dict(nav_cfg.get("items") or {}) if isinstance(nav_cfg.get("items"), dict) else {}
+                old_key = f"page:{old_slug}"
+                new_key = f"page:{page.slug}"
+                changed_nav = False
+                if old_key in nav_items:
+                    nav_items[new_key] = nav_items.pop(old_key)
+                    changed_nav = True
+                for k_item, v_item in nav_items.items():
+                    if isinstance(v_item, dict) and v_item.get("parent_key") == old_key:
+                        v_copy = dict(v_item)
+                        v_copy["parent_key"] = new_key
+                        nav_items[k_item] = v_copy
+                        changed_nav = True
+                if changed_nav:
+                    nav_cfg["items"] = nav_items
+                    sc.nav_config_json = nav_cfg
+                    sc.save(update_fields=["nav_config_json"])
             if is_ajax:
-                return JsonResponse({"ok": True, "pk": page.id, "message": "Seite gespeichert."})
+                return JsonResponse({"ok": True, "pk": page.id, "slug": page.slug, "message": "Seite gespeichert."})
             messages.success(request, "Seiteneinstellungen gespeichert.")
             _warn_if_reserved_nav_page(request, page)
         return redirect("site_kit:page_edit", pk=page.id)
@@ -5358,7 +5406,7 @@ def page_edit_view(request, pk):
             "items": [
                 {"label": pg.title, "url": reverse("site_kit:page_detail", args=[pg.slug])}
                 for pg in PublicPage.objects.filter(is_published=True)
-                .exclude(slug__in=("news", "termine", "programm", "bilder"))
+                .exclude(slug__in=("news", "termine", "programm", "sys-bilder"))
                 .exclude(slug__startswith="programm-")
             ],
         },

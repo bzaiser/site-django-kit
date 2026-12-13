@@ -205,6 +205,16 @@
                         <label class="form-label fw-semibold mb-1">Seitentitel</label>
                         <input type="text" name="title" class="form-control form-control-sm" value="{{ page.title }}" required>
                     </div>
+                    {% if page.slug != 'news' and page.slug != 'termine' and page.slug != 'programm' and page.slug != 'sys-bilder' and not page.slug|slice:":9" == "programm-" %}
+                    <div>
+                        <label class="form-label fw-semibold mb-1">URL-Slug</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text text-muted">/seite/</span>
+                            <input type="text" name="slug" class="form-control" value="{{ page.slug }}" pattern="[a-zA-Z0-9_-]+" required>
+                            <span class="input-group-text text-muted">/</span>
+                        </div>
+                    </div>
+                    {% endif %}
                     <div class="ds-cte-field p-0 m-0 border-0">
                         <label class="form-label fw-semibold mb-1">SEO Meta-Beschreibung</label>
                         <textarea name="meta_description" rows="2" maxlength="255" data-cte-max="160" class="form-control form-control-sm ds-cte-input border p-2 rounded-2" placeholder="Kurze Beschreibung für Suchmaschinen…">{{ page.meta_description }}</textarea>
@@ -220,9 +230,9 @@
                             <label class="form-check-label fw-semibold" for="id_is_pub"><i class="bi bi-globe2 me-1 text-warning-emphasis"></i>Veröffentlicht <span class="badge text-bg-warning ms-1">Öffentlich</span></label>
                         </div>
                     </div>
-                    {% if page.slug == 'news' or page.slug == 'termine' or page.slug == 'programm' %}
+                    {% if page.slug == 'news' or page.slug == 'termine' or page.slug == 'programm' or page.slug == 'sys-bilder' %}
                     <div class="alert alert-info py-2 px-3 small mb-0">
-                        <i class="bi bi-info-circle me-1"></i>System-Seite (<strong>{% if page.slug == 'news' %}/news/{% elif page.slug == 'programm' %}/programm/{% else %}/termine/{% endif %}</strong>): Steht automatisch im Menü.
+                        <i class="bi bi-info-circle me-1"></i>System-Seite (<strong>{% if page.slug == 'news' %}/news/{% elif page.slug == 'programm' %}/programm/{% elif page.slug == 'sys-bilder' %}/bilder/{% else %}/termine/{% endif %}</strong>): Steht automatisch im Menü.
                     </div>
                     {% else %}
                     <div class="form-check">

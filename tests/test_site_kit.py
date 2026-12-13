@@ -2480,6 +2480,45 @@ class SiteKitTests(TestCase):
         self.assertEqual(r_save.status_code, 302)
         self.assertEqual(SiteConfig.get_solo().feeds_config_json.get("images_layout"), "grid_4")
 
+    def test_page_slug_rename_and_bilder_system_menu_coexistence(self):
+        from site_kit.views import get_web_menu_studio_context
+
+        custom_bilder = PublicPage.objects.create(title="Alte Bilder", slug="bilder", is_published=True, show_in_nav=True)
+        sc = SiteConfig.get_solo()
+        sc.nav_config_json = {"items": {"page:bilder": {"label": "Alte Bilder", "visible": True, "order": 25}}}
+        sc.save(update_fields=["nav_config_json"])
+
+        keys = [i["key"] for i in get_web_menu_studio_context()["web_menu_studio_items"]]
+        self.assertIn("bilder", keys)
+        self.assertIn("page:bilder", keys)
+
+        self.client.force_login(self.staff)
+        # Rename slug bilder -> impressionen
+        res = self.client.post(reverse("site_kit:page_edit", args=[custom_bilder.id]), {
+            "action": "save_page",
+            "title": "Impressionen",
+            "slug": "impressionen",
+            "is_published": "on",
+            "show_in_nav": "on",
+        })
+        self.assertEqual(res.status_code, 302)
+        custom_bilder.refresh_from_db()
+        self.assertEqual(custom_bilder.slug, "impressionen")
+        sc.refresh_from_db()
+        self.assertIn("page:impressionen", sc.nav_config_json.get("items", {}))
+        self.assertNotIn("page:bilder", sc.nav_config_json.get("items", {}))
+
+        # Reserved slug blocked
+        res_bad = self.client.post(reverse("site_kit:page_edit", args=[custom_bilder.id]), {
+            "action": "save_page",
+            "title": "Impressionen",
+            "slug": "sys-bilder",
+            "is_published": "on",
+        })
+        self.assertEqual(res_bad.status_code, 302)
+        custom_bilder.refresh_from_db()
+        self.assertEqual(custom_bilder.slug, "impressionen")
+
 
 if __name__ == "__main__":
     import unittest
