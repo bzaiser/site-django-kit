@@ -1,20 +1,32 @@
-<div class="modal fade" id="siteDocPreviewModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered">
+{% load static %}
+<div class="modal fade ds-doc-viewer-modal" id="siteDocPreviewModal" tabindex="-1" aria-hidden="true"
+     data-pdfjs-url="{% static 'design_studio/vendor/pdfjs/pdf.min.js' %}"
+     data-pdfjs-worker-url="{% static 'design_studio/vendor/pdfjs/pdf.worker.min.js' %}">
+    <div class="modal-dialog modal-fullscreen-lg-down modal-xl modal-dialog-scrollable modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header py-2 px-3">
-                <h5 class="modal-title fs-6 fw-bold"><i class="bi bi-eye text-primary me-2"></i><span id="siteDocPreviewTitle">Dokument-Vorschau</span></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+            <div class="modal-header">
+                <h5 class="modal-title fs-6 fw-bold text-truncate mb-0">
+                    <i class="bi bi-file-earmark-text text-primary me-2"></i><span id="siteDocPreviewTitle">Dokument-Vorschau</span>
+                </h5>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
+                    <a id="siteDocPreviewDownloadTop" href="#" download class="btn btn-sm btn-primary rounded-pill px-2 px-sm-3 d-inline-flex d-md-none" title="Herunterladen">
+                        <i class="bi bi-download"></i>
+                    </a>
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold" data-bs-dismiss="modal" aria-label="Schließen">
+                        <i class="bi bi-x-lg me-1"></i>Schließen
+                    </button>
+                </div>
             </div>
-            <div class="modal-body p-3">
+            <div class="modal-body">
                 <div id="siteDocPreviewBody" class="text-center"></div>
             </div>
-            <div class="modal-footer py-2 px-3 justify-content-between">
-                <span class="small text-muted text-truncate" id="siteDocPreviewFilename"></span>
-                <div class="d-flex gap-2">
+            <div class="modal-footer justify-content-between">
+                <span class="small text-muted text-truncate" id="siteDocPreviewFilename" style="max-width: 45%;"></span>
+                <div class="d-flex align-items-center gap-2 ms-auto">
                     <a id="siteDocPreviewNewTab" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-                        <i class="bi bi-box-arrow-up-right me-1"></i>Im Tab öffnen
+                        <i class="bi bi-box-arrow-up-right me-1"></i><span class="d-none d-sm-inline">Im Tab öffnen</span>
                     </a>
-                    <a id="siteDocPreviewDownload" href="#" class="btn btn-sm btn-primary rounded-pill px-3">
+                    <a id="siteDocPreviewDownload" href="#" download class="btn btn-sm btn-primary rounded-pill px-3">
                         <i class="bi bi-download me-1"></i>Herunterladen
                     </a>
                 </div>
@@ -22,6 +34,7 @@
         </div>
     </div>
 </div>
+<script src="{% static 'design_studio/js/doc-viewer.js' %}"></script>
 <script>
 if (!window._siteDocPreviewBound) {
     window._siteDocPreviewBound = true;
@@ -34,6 +47,7 @@ if (!window._siteDocPreviewBound) {
         var fnameEl = document.getElementById('siteDocPreviewFilename');
         var tabBtn = document.getElementById('siteDocPreviewNewTab');
         var dlBtn = document.getElementById('siteDocPreviewDownload');
+        var dlTopBtn = document.getElementById('siteDocPreviewDownloadTop');
         var body = document.getElementById('siteDocPreviewBody');
         var modalEl = document.getElementById('siteDocPreviewModal');
         if (!modalEl || !body) return;
@@ -42,80 +56,56 @@ if (!window._siteDocPreviewBound) {
         var fname = opts.filename || '';
         var viewUrl = opts.viewUrl || '';
         var previewUrl = opts.previewUrl || '';
-        var dlUrl = opts.downloadUrl || '';
+        var dlUrl = opts.downloadUrl || viewUrl;
 
         titleEl.textContent = title;
         fnameEl.textContent = fname;
         tabBtn.classList.toggle('d-none', !viewUrl);
         dlBtn.classList.toggle('d-none', !dlUrl);
+        if (dlTopBtn) dlTopBtn.classList.toggle('d-none', !dlUrl);
         if (viewUrl) tabBtn.href = viewUrl;
-        if (dlUrl) dlBtn.href = dlUrl;
+        if (dlUrl) {
+            dlBtn.href = dlUrl;
+            if (dlTopBtn) dlTopBtn.href = dlUrl;
+        }
 
-        body.innerHTML = '';
-        var ext = (fname.split('.').pop() || '').toLowerCase();
-        if (viewUrl && ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].indexOf(ext) !== -1) {
-            var img = document.createElement('img');
-            img.src = viewUrl;
-            img.alt = title;
-            img.className = 'img-fluid rounded shadow-sm';
-            img.style.maxHeight = '72vh';
-            body.appendChild(img);
-        } else if (viewUrl && ext === 'pdf') {
-            var ifr = document.createElement('iframe');
-            ifr.src = viewUrl;
-            ifr.className = 'w-100 rounded border';
-            ifr.style.height = '72vh';
-            body.appendChild(ifr);
-        } else if (viewUrl && ['mp3', 'wav', 'ogg', 'm4a'].indexOf(ext) !== -1) {
-            var aud = document.createElement('audio');
-            aud.src = viewUrl;
-            aud.controls = true;
-            aud.className = 'w-100 my-3';
-            body.appendChild(aud);
-        } else if (viewUrl && ['mp4', 'webm', 'mov'].indexOf(ext) !== -1) {
-            var vid = document.createElement('video');
-            vid.src = viewUrl;
-            vid.controls = true;
-            vid.className = 'w-100 rounded';
-            vid.style.maxHeight = '72vh';
-            body.appendChild(vid);
-        } else if (previewUrl) {
-            body.innerHTML = '<div class="py-4 text-muted small"><span class="spinner-border spinner-border-sm me-2"></span>Vorschau wird geladen…</div>';
-            fetch(previewUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-                .then(function (data) {
+        if (window.DSDocViewer) {
+            window.DSDocViewer.bindModalBackButton(modalEl);
+        }
+
+        var doRender = function () {
+            if (!window.DSDocViewer) return;
+            window.DSDocViewer.render(body, {
+                title: title,
+                filename: fname,
+                viewUrl: viewUrl,
+                previewUrl: previewUrl,
+                downloadUrl: dlUrl,
+                pdfJsUrl: modalEl.dataset.pdfjsUrl,
+                pdfWorkerUrl: modalEl.dataset.pdfjsWorkerUrl,
+                onMeta: function (data) {
                     if (data.title) titleEl.textContent = data.title;
                     if (data.filename) fnameEl.textContent = data.filename;
                     if (data.view_url) { tabBtn.href = data.view_url; tabBtn.classList.remove('d-none'); }
-                    if (data.download_url) { dlBtn.href = data.download_url; dlBtn.classList.remove('d-none'); }
-                    var dfExt = ((data.filename || '').split('.').pop() || '').toLowerCase();
-                    if (data.view_url && dfExt === 'pdf') {
-                        body.innerHTML = '';
-                        var ifr2 = document.createElement('iframe');
-                        ifr2.src = data.view_url;
-                        ifr2.className = 'w-100 rounded border';
-                        ifr2.style.height = '72vh';
-                        body.appendChild(ifr2);
-                    } else if (data.view_url && ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].indexOf(dfExt) !== -1) {
-                        body.innerHTML = '';
-                        var img2 = document.createElement('img');
-                        img2.src = data.view_url;
-                        img2.alt = data.title || title;
-                        img2.className = 'img-fluid rounded shadow-sm';
-                        img2.style.maxHeight = '72vh';
-                        body.appendChild(img2);
-                    } else {
-                        body.innerHTML = data.html || '<div class="text-muted py-4">Keine Vorschau verfügbar.</div>';
+                    if (data.download_url) {
+                        dlBtn.href = data.download_url;
+                        dlBtn.classList.remove('d-none');
+                        if (dlTopBtn) { dlTopBtn.href = data.download_url; dlTopBtn.classList.remove('d-none'); }
                     }
-                })
-                .catch(function () {
-                    body.innerHTML = '<div class="text-danger py-3 small">Vorschau konnte nicht geladen werden.</div>';
-                });
-        } else {
-            body.innerHTML = '<div class="text-muted py-4">Keine Vorschau verfügbar.</div>';
-        }
+                }
+            });
+        };
+
         if (window.bootstrap) {
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            var inst = bootstrap.Modal.getOrCreateInstance(modalEl);
+            if (modalEl.classList.contains('show')) {
+                doRender();
+            } else {
+                modalEl.addEventListener('shown.bs.modal', doRender, { once: true });
+                inst.show();
+            }
+        } else {
+            doRender();
         }
     }
 
@@ -127,9 +117,9 @@ if (!window._siteDocPreviewBound) {
             renderDocIntoModal({
                 title: btn.dataset.title || btn.textContent.trim() || 'Dokument',
                 filename: btn.dataset.filename || '',
-                viewUrl: btn.dataset.viewUrl || '',
+                viewUrl: btn.dataset.viewUrl || btn.getAttribute('href') || '',
                 previewUrl: btn.dataset.previewUrl || '',
-                downloadUrl: btn.dataset.downloadUrl || ''
+                downloadUrl: btn.dataset.downloadUrl || btn.dataset.viewUrl || btn.getAttribute('href') || ''
             });
             return;
         }

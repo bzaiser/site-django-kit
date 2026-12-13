@@ -87,16 +87,27 @@
                         {% endif %}
                         {% if not cover_cfg.full_footer and public_documents or not cover_cfg.full_footer and linked_document %}
                         <div class="mt-3 pt-3 border-top">
-                            <h2 class="h6 fw-bold mb-2"><i class="bi bi-file-earmark-arrow-down me-1 text-primary"></i>Downloads</h2>
+                            <h2 class="h6 fw-bold mb-2"><i class="bi bi-file-earmark-text me-1 text-primary"></i>Dokumente &amp; Downloads</h2>
                             <div class="d-flex flex-wrap gap-2">
                                 {% if linked_document %}
-                                <a href="{{ linked_document.url }}" download class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                    <i class="bi bi-download me-1"></i>{{ linked_document.title }}
+                                <a href="{% url 'site_kit:public_doc_view' linked_document.id %}"
+                                   class="btn btn-sm btn-outline-primary rounded-pill px-3 site-doc-preview-btn"
+                                   data-title="{{ linked_document.title }}"
+                                   data-filename="{{ linked_document.url }}"
+                                   data-view-url="{% url 'site_kit:public_doc_view' linked_document.id %}"
+                                   data-preview-url="{% url 'site_kit:public_doc_preview' linked_document.id %}"
+                                   data-download-url="{% url 'site_kit:public_doc_download' linked_document.id %}">
+                                    <i class="bi bi-eye me-1"></i>{{ linked_document.title }}
                                 </a>
                                 {% endif %}
                                 {% for doc in public_documents %}
-                                <a href="{{ doc.file.url }}" download class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                    <i class="bi bi-download me-1"></i>{{ doc.filename|default:doc.title|default:"Dokument" }}
+                                <a href="{{ doc.file.url }}"
+                                   class="btn btn-sm btn-outline-primary rounded-pill px-3 site-doc-preview-btn"
+                                   data-title="{{ doc.title|default:doc.filename|default:'Dokument' }}"
+                                   data-filename="{{ doc.filename }}"
+                                   data-view-url="{{ doc.file.url }}"
+                                   data-download-url="{{ doc.file.url }}">
+                                    <i class="bi bi-eye me-1"></i>{{ doc.title|default:doc.filename|default:"Dokument" }}
                                 </a>
                                 {% endfor %}
                             </div>
@@ -116,10 +127,21 @@
                     <a href="{% url 'site_kit:person_detail' public_person.id %}" class="text-decoration-none"><i class="bi bi-person me-1"></i>{{ public_person.full_name }}</a>
                     {% endif %}
                     {% if linked_document %}
-                    <a href="{{ linked_document.file.url }}" target="_blank" rel="noopener" class="text-decoration-none"><i class="bi bi-file-earmark-text me-1"></i>{{ linked_document.title }}</a>
+                    <a href="{% url 'site_kit:public_doc_view' linked_document.id %}"
+                       class="text-decoration-none site-doc-preview-btn"
+                       data-title="{{ linked_document.title }}"
+                       data-filename="{{ linked_document.url }}"
+                       data-view-url="{% url 'site_kit:public_doc_view' linked_document.id %}"
+                       data-preview-url="{% url 'site_kit:public_doc_preview' linked_document.id %}"
+                       data-download-url="{% url 'site_kit:public_doc_download' linked_document.id %}"><i class="bi bi-eye me-1"></i>{{ linked_document.title }}</a>
                     {% endif %}
                     {% for doc in public_documents %}
-                    <a href="{{ doc.file.url }}" target="_blank" rel="noopener" class="text-decoration-none"><i class="bi bi-paperclip me-1"></i>{{ doc.title|default:"Dokument" }}</a>
+                    <a href="{{ doc.file.url }}"
+                       class="text-decoration-none site-doc-preview-btn"
+                       data-title="{{ doc.title|default:doc.filename|default:'Dokument' }}"
+                       data-filename="{{ doc.filename }}"
+                       data-view-url="{{ doc.file.url }}"
+                       data-download-url="{{ doc.file.url }}"><i class="bi bi-eye me-1"></i>{{ doc.title|default:doc.filename|default:"Dokument" }}</a>
                     {% endfor %}
                 </div>
                 {% if entry.url and detail_show_url is not False or detail_action_links %}

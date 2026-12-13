@@ -2248,7 +2248,11 @@ class SiteKitTests(TestCase):
         self.assertContains(res, entry.cover_image.url)
         self.assertContains(res, "flex-md-row-reverse")
         self.assertContains(res, "News-Pressemappe")
-        self.assertContains(res, "direkt")
+        self.assertContains(res, "Direkt-Flyer")
+        self.assertContains(res, "site-doc-preview-btn")
+        self.assertContains(res, "modal-fullscreen-lg-down")
+        self.assertContains(res, "design_studio/js/doc-viewer.js")
+        self.assertContains(res, "design_studio/vendor/pdfjs/pdf.min.js")
 
 
 if __name__ == "__main__":
