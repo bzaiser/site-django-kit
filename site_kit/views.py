@@ -3004,10 +3004,11 @@ def person_detail_view(request, pk):
     person = resolved[0]
     if linked_privacy and not can_preview:
         if not linked_privacy.privacy_public_photos:
-            person["photo_url"] = ""
+            person.photo = None
         if linked_privacy.privacy_contact_visibility != "public":
-            person["email"] = ""
-            person["phone"] = ""
+            person.email = ""
+            person.phone = ""
+            person.mobile = ""
     docs = list(Document.objects.filter(person=person_obj, is_public=True).order_by("-document_date", "-created_at")[:12])
 
     # Öffentliche Werke des Mitglieds aus Meine-Werke-Collection
