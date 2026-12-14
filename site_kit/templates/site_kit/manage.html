@@ -48,7 +48,7 @@
     {% endif %}
     <li class="nav-item" role="presentation">
         <button class="nav-link{% if active_tab == 'feeds' %} active{% endif %}" id="tab-feeds-btn" data-bs-toggle="tab" data-bs-target="#pane-feeds" type="button" role="tab" aria-controls="pane-feeds" aria-selected="{% if active_tab == 'feeds' %}true{% else %}false{% endif %}">
-            <i class="bi bi-calendar-event me-1"></i>{% trans "Termine, News & Bilder" %}
+            <i class="bi bi-calendar-event me-1"></i>{% trans "Termine, News, Bilder & Personen" %}
         </button>
     </li>
     <li class="nav-item" role="presentation">
@@ -591,6 +591,79 @@
                                 <div class="d-flex flex-wrap gap-1">
                                     <a href="{% url 'site_kit:system_page_edit' 'sys-bilder' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-grid-1x2 me-1"></i>Blöcke oberhalb</a>
                                 </div>
+                                <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3"><i class="bi bi-check-lg me-1"></i>Speichern</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12" id="personDetailSettingsCard">
+                <div class="card shadow-sm">
+                    <div class="card-header fw-bold d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-person-vcard me-1"></i> Personen-Detailseite (/personen/&lt;id&gt;/)</span>
+                        <span class="small fw-normal opacity-75">Darstellung beim Klick auf „Profil →“</span>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" class="row g-3 small">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="save_person_detail_settings">
+                            <div class="col-6 col-md-3">
+                                <label class="form-label fw-semibold mb-1">Foto-Form</label>
+                                <select name="person_photo_shape" class="form-select form-select-sm">
+                                    <option value="rounded" {% if feeds_cfg.person_photo_shape == 'rounded' or not feeds_cfg.person_photo_shape %}selected{% endif %}>Abgerundet (Standard)</option>
+                                    <option value="circle" {% if feeds_cfg.person_photo_shape == 'circle' %}selected{% endif %}>Kreisrund (Portrait)</option>
+                                    <option value="portrait" {% if feeds_cfg.person_photo_shape == 'portrait' %}selected{% endif %}>Hochformat 4:5</option>
+                                    <option value="contain" {% if feeds_cfg.person_photo_shape == 'contain' %}selected{% endif %}>Original (unbeschnitten)</option>
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label fw-semibold mb-1">Foto-Größe</label>
+                                <select name="person_photo_size" class="form-select form-select-sm">
+                                    <option value="sm" {% if feeds_cfg.person_photo_size == 'sm' %}selected{% endif %}>Kompakt (150 px)</option>
+                                    <option value="md" {% if feeds_cfg.person_photo_size == 'md' or not feeds_cfg.person_photo_size %}selected{% endif %}>Mittel (200 px)</option>
+                                    <option value="lg" {% if feeds_cfg.person_photo_size == 'lg' %}selected{% endif %}>Groß (260 px)</option>
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label fw-semibold mb-1">Bild-Ausrichtung</label>
+                                <select name="person_photo_position" class="form-select form-select-sm">
+                                    <option value="top" {% if feeds_cfg.person_photo_position == 'top' or not feeds_cfg.person_photo_position %}selected{% endif %}>Oben (Gesicht schützen)</option>
+                                    <option value="center" {% if feeds_cfg.person_photo_position == 'center' %}selected{% endif %}>Zentriert</option>
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label fw-semibold mb-1">Werke-Spalten</label>
+                                <select name="person_artworks_cols" class="form-select form-select-sm">
+                                    <option value="2" {% if feeds_cfg.person_artworks_cols == 2 %}selected{% endif %}>2 Spalten</option>
+                                    <option value="3" {% if feeds_cfg.person_artworks_cols == 3 or not feeds_cfg.person_artworks_cols %}selected{% endif %}>3 Spalten</option>
+                                    <option value="4" {% if feeds_cfg.person_artworks_cols == 4 %}selected{% endif %}>4 Spalten</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <div class="row g-2">
+                                    <div class="col-sm-4">
+                                        <div class="fw-semibold text-muted mb-1">Kopfbereich</div>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="person_show_roles" class="form-check-input me-1" {% if feeds_cfg.person_show_roles %}checked{% endif %}>Rollen-Badges anzeigen</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="person_show_job_title" class="form-check-input me-1" {% if feeds_cfg.person_show_job_title %}checked{% endif %}>Position / Tätigkeit anzeigen</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="person_show_bio" class="form-check-input me-1" {% if feeds_cfg.person_show_bio %}checked{% endif %}>Kurz-Bio / Vita anzeigen</label>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="fw-semibold text-muted mb-1">Kontaktdaten (DSGVO-respektierend)</div>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="person_show_email" class="form-check-input me-1" {% if feeds_cfg.person_show_email %}checked{% endif %}>E-Mail-Adresse anzeigen</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="person_show_phone" class="form-check-input me-1" {% if feeds_cfg.person_show_phone %}checked{% endif %}>Telefon anzeigen</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="person_show_website" class="form-check-input me-1" {% if feeds_cfg.person_show_website %}checked{% endif %}>Webseite-Link anzeigen</label>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <div class="fw-semibold text-muted mb-1">Abschnitte &amp; Inhalte</div>
+                                        <label class="form-check-label d-block fw-semibold"><input type="checkbox" name="person_hide_empty_sections" class="form-check-input me-1" {% if feeds_cfg.person_hide_empty_sections %}checked{% endif %}>Leere Termin-Boxen ausblenden</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="person_show_upcoming_events" class="form-check-input me-1" {% if feeds_cfg.person_show_upcoming_events %}checked{% endif %}>Aktuelle &amp; kommende Termine</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="person_show_past_events" class="form-check-input me-1" {% if feeds_cfg.person_show_past_events %}checked{% endif %}>Bereits geleitet</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="person_show_docs" class="form-check-input me-1" {% if feeds_cfg.person_show_docs %}checked{% endif %}>Öffentliche Materialien</label>
+                                        <label class="form-check-label d-block"><input type="checkbox" name="person_show_artworks" class="form-check-input me-1" {% if feeds_cfg.person_show_artworks %}checked{% endif %}>Mitglieder-Werke</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 text-end pt-2 border-top">
                                 <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3"><i class="bi bi-check-lg me-1"></i>Speichern</button>
                             </div>
                         </form>

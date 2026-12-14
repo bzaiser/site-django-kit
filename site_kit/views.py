@@ -396,6 +396,21 @@ DEFAULT_FEEDS_CONFIG = {
     "images_show_switcher": True,
     "images_show_credit": True,
     "images_per_page": 36,
+    "person_photo_shape": "rounded",
+    "person_photo_size": "md",
+    "person_photo_position": "top",
+    "person_show_roles": True,
+    "person_show_job_title": True,
+    "person_show_email": True,
+    "person_show_phone": True,
+    "person_show_website": True,
+    "person_show_bio": True,
+    "person_show_upcoming_events": True,
+    "person_show_past_events": True,
+    "person_hide_empty_sections": True,
+    "person_show_docs": True,
+    "person_show_artworks": True,
+    "person_artworks_cols": 3,
 }
 
 
@@ -3043,7 +3058,12 @@ def person_detail_view(request, pk):
         except Exception:
             pass
 
-    ctx.update({"person": person, "person_docs": docs, "artwork_entries": artwork_entries})
+    ctx.update({
+        "person": person,
+        "person_docs": docs,
+        "artwork_entries": artwork_entries,
+        "can_edit_person_view": can_preview,
+    })
     return render(request, "site_kit/person_detail.html", ctx)
 
 
@@ -4549,6 +4569,34 @@ def manage_view(request):
             cfg.save(update_fields=["feeds_config_json"])
             messages.success(request, "Einstellungen für die Bilderseite (/bilder/) gespeichert.")
             return redirect(f"{reverse('site_kit:manage')}?tab=feeds")
+        if request.POST.get("action") == "save_person_detail_settings":
+            fc = _get_feeds_config(cfg)
+            pshape = (request.POST.get("person_photo_shape") or "rounded").strip()
+            psize = (request.POST.get("person_photo_size") or "md").strip()
+            ppos = (request.POST.get("person_photo_position") or "top").strip()
+            try:
+                acols = int(request.POST.get("person_artworks_cols") or 3)
+            except (TypeError, ValueError):
+                acols = 3
+            fc["person_photo_shape"] = pshape if pshape in ("rounded", "circle", "portrait", "contain") else "rounded"
+            fc["person_photo_size"] = psize if psize in ("sm", "md", "lg") else "md"
+            fc["person_photo_position"] = ppos if ppos in ("top", "center") else "top"
+            fc["person_artworks_cols"] = acols if acols in (2, 3, 4) else 3
+            fc["person_show_roles"] = request.POST.get("person_show_roles") == "on"
+            fc["person_show_job_title"] = request.POST.get("person_show_job_title") == "on"
+            fc["person_show_email"] = request.POST.get("person_show_email") == "on"
+            fc["person_show_phone"] = request.POST.get("person_show_phone") == "on"
+            fc["person_show_website"] = request.POST.get("person_show_website") == "on"
+            fc["person_show_bio"] = request.POST.get("person_show_bio") == "on"
+            fc["person_show_upcoming_events"] = request.POST.get("person_show_upcoming_events") == "on"
+            fc["person_show_past_events"] = request.POST.get("person_show_past_events") == "on"
+            fc["person_hide_empty_sections"] = request.POST.get("person_hide_empty_sections") == "on"
+            fc["person_show_docs"] = request.POST.get("person_show_docs") == "on"
+            fc["person_show_artworks"] = request.POST.get("person_show_artworks") == "on"
+            cfg.feeds_config_json = fc
+            cfg.save(update_fields=["feeds_config_json"])
+            messages.success(request, "Einstellungen für die Personen-Detailseite (/personen/<id>/) gespeichert.")
+            return redirect(f"{reverse('site_kit:manage')}?tab=feeds#personDetailSettingsCard")
         if not can_edit_config:
             return HttpResponseForbidden("Nur Leitung oder Administrator darf globale Webseiten-Einstellungen ändern.")
         if request.POST.get("action") == "reset_legal_defaults":
