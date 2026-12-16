@@ -2225,6 +2225,88 @@ def _resolve_offering_recaps(offerings: list) -> dict[int, dict]:
         return {}
 
 
+def _resolve_program_recap(program_obj, items: list) -> dict | None:
+    """Aggregate public recap photos for a Program (direct program recap + all offering/event recaps + prior-year fallback)."""
+    if not apps.is_installed("list_kit"):
+        return None
+    photos = []
+    seen_urls = set()
+    albums = []
+    seen_eids = set()
+
+    def _absorb(rec: dict | None):
+        if not rec or not rec.get("photos"):
+            return
+        eid = rec.get("entry_id")
+        if eid and eid not in seen_eids:
+            seen_eids.add(eid)
+            albums.append({
+                "title": rec["title"],
+                "detail_url": rec["detail_url"],
+                "photo_count": rec["photo_count"],
+            })
+        for p in rec["photos"]:
+            key = p.get("full_src") or p.get("src")
+            if not key or key in seen_urls:
+                continue
+            seen_urls.add(key)
+            photos.append(p)
+
+    # 1) Direct program recap album
+    if program_obj and getattr(program_obj, "recap_entry_id", None):
+        _absorb(_load_public_recap_album(program_obj.recap_entry_id))
+
+    # 2) All offering / event recaps inside this program
+    for it in (items or []):
+        _absorb(it.get("recap"))
+
+    is_prior = False
+    source_title = getattr(program_obj, "title", "") if program_obj else ""
+
+    # 3) Prior-year Program fallback when a new program has no recaps yet
+    if not photos and program_obj and apps.is_installed("cal_kit"):
+        try:
+            from cal_kit.models import CalendarEvent, OfferingTemplate, Program
+            base_title = re.sub(r"\b20\d{2}\b", "", (program_obj.title or "")).strip()
+            base_norm = re.sub(r"\s+", " ", base_title).lower()
+            if base_norm:
+                other_progs = Program.objects.exclude(pk=program_obj.pk).order_by("-created_at", "-id")
+                for op in other_progs:
+                    op_norm = re.sub(r"\s+", " ", re.sub(r"\b20\d{2}\b", "", (op.title or "")).strip()).lower()
+                    if op_norm != base_norm:
+                        continue
+                    if getattr(op, "recap_entry_id", None):
+                        _absorb(_load_public_recap_album(op.recap_entry_id))
+                    c_eids = list(
+                        OfferingTemplate.objects.filter(program=op, recap_entry_id__isnull=False)
+                        .values_list("recap_entry_id", flat=True)[:20]
+                    )
+                    c_eids.extend(
+                        CalendarEvent.objects.filter(offering_template__program=op, recap_entry_id__isnull=False)
+                        .values_list("recap_entry_id", flat=True)[:20]
+                    )
+                    for eid in c_eids:
+                        if eid not in seen_eids:
+                            _absorb(_load_public_recap_album(eid))
+                    if photos:
+                        is_prior = True
+                        source_title = op.title
+                        break
+        except Exception:
+            pass
+
+    if not photos:
+        return None
+    return {
+        "photo_count": len(photos),
+        "photos": photos,
+        "albums": albums,
+        "is_prior": is_prior,
+        "source_title": source_title,
+        "primary_album_url": albums[0]["detail_url"] if len(albums) == 1 else reverse("site_kit:images_hub") + "?quelle=nachlesen",
+    }
+
+
 def images_hub_view(request):
     """Öffentliche Bilderseite (/bilder/): Standardmäßig Alben-Übersicht, Einzelbilder bei Suche/Tag oder Umschaltung."""
     from collections import OrderedDict
@@ -2269,12 +2351,15 @@ def images_hub_view(request):
     recap_entry_ids = set()
     if apps.is_installed("cal_kit"):
         try:
-            from cal_kit.models import CalendarEvent, OfferingTemplate
+            from cal_kit.models import CalendarEvent, OfferingTemplate, Program
             recap_entry_ids.update(
                 CalendarEvent.objects.filter(recap_entry_id__isnull=False).values_list("recap_entry_id", flat=True)
             )
             recap_entry_ids.update(
                 OfferingTemplate.objects.filter(recap_entry_id__isnull=False).values_list("recap_entry_id", flat=True)
+            )
+            recap_entry_ids.update(
+                Program.objects.filter(recap_entry_id__isnull=False).values_list("recap_entry_id", flat=True)
             )
         except Exception:
             pass
@@ -3625,8 +3710,11 @@ def _build_program_data(
         for it in items:
             it["recap"] = recap_map.get(it["offering"].id)
 
+    program_recap = _resolve_program_recap(program_obj, items)
+
     return {
         "items": items,
+        "program_recap": program_recap,
         "categories": categories,
         "instructors": instructors,
         "years": years,
@@ -3827,6 +3915,7 @@ def annual_program_view(request, program_slug=None, force_standard=False):
     ctx["extra_blocks"] = [_resolve_block_data(b) for b in sys_page.blocks.filter(is_visible=True)] if sys_page else []
     ctx.update({
         "program_items": prog["items"],
+        "program_recap": prog.get("program_recap"),
         "program_categories": prog["categories"],
         "program_instructors": prog["instructors"],
         "program_years": prog["years"],
