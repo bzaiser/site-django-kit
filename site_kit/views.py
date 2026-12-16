@@ -4035,12 +4035,21 @@ def _build_fold_sheets(grouped_categories: list, print_cfg: dict) -> list:
             cur = min(cur + 1, n)
         panels[cur].append(entry)
         used[cur] += 8.5 if entry["kind"] == "cat" else _estimate_item_height_mm(entry["item"], widths[cur], show_imgs, img_pos)
+    if print_cfg.get("booklet_print_mode") == "simplex":
+        if n == 4:
+            sheet_spec = [[(1, 148.5), (2, 148.5)], [(3, 148.5), (4, 148.5)]]
+        elif print_cfg.get("layout") == "fold_din_wickel":
+            sheet_spec = [[(1, 100), (2, 100), (3, 97)], [(4, 97), (5, 100), (6, 100)]]
+        else:
+            sheet_spec = [[(1, 99), (2, 99), (3, 99)], [(4, 99), (5, 99), (6, 99)]]
+    else:
+        sheet_spec = spec["sheets"]
     return [
         [
             {"num": num, "width": w, "entries": panels[num], "is_first": num == 1, "is_last": num == n}
             for num, w in sheet
         ]
-        for sheet in spec["sheets"]
+        for sheet in sheet_spec
     ]
 
 

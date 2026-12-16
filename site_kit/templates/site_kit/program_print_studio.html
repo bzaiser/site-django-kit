@@ -613,6 +613,7 @@ body {
                 {% for pr in available_programs %}<option value="{% url 'site_kit:program_detail_print_studio' pr.slug %}?jahr={{ active_year }}" {% if pr.slug == program_slug %}selected{% endif %}>{{ pr.title }}</option>{% endfor %}
             </select>
             {% endif %}
+            <span id="pbActiveLayoutBadge" class="badge rounded-pill text-bg-primary bg-opacity-10 text-primary border border-primary-subtle fw-semibold small"></span>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <div class="btn-group btn-group-sm d-none d-md-inline-flex" role="group" aria-label="Zoom">
@@ -645,7 +646,7 @@ body {
             <div class="d-flex flex-column gap-2">
                 <button type="button" id="pbCollapse" class="btn btn-sm btn-outline-secondary align-self-end"><i class="bi bi-chevron-left me-1"></i>Panel ausblenden</button>
                 <details class="pb-acc" name="pbacc" open>
-                    <summary class="pb-acc-sum"><i class="bi bi-layout-wtf me-1"></i> 1. Layout-Vorlage</summary><div class="pt-2">
+                    <summary class="pb-acc-sum"><i class="bi bi-layout-wtf me-1"></i> 1. Layout-Vorlage <span id="pbAccLayoutName" class="fw-normal text-primary text-none ms-1" style="text-transform:none;"></span></summary><div class="pt-2">
                     <div class="d-grid gap-1">
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="magazine" class="form-check-input me-2" {% if print_cfg.layout == 'magazine' %}checked{% endif %}><strong>Magazin-Broschüre</strong> <span class="text-muted">(A4 Hoch, 1-spaltig)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="compact" class="form-check-input me-2" {% if print_cfg.layout == 'compact' %}checked{% endif %}><strong>Kompakt-Programm</strong> <span class="text-muted">(A4 Hoch, 2-spaltig)</span></label>
@@ -656,27 +657,20 @@ body {
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="fold_din_zickzack" class="form-check-input me-2" {% if print_cfg.layout == 'fold_din_zickzack' %}checked{% endif %}><strong>DIN-Lang Leporello</strong> <span class="text-muted">(6-Seiter, Zickzack 3×99 mm)</span></label>
                     </div>
                     <div id="pbFoldOptions" class="mt-2 p-2 rounded border bg-light-subtle {% if not is_landscape_sheet %}d-none{% endif %}">
-                        <div id="pbBookletModeWrap" class="mb-2 {% if not is_booklet %}d-none{% endif %}">
-                            <label for="pbBookletMode" class="form-label small fw-semibold mb-1">Druckart (A5-Heft)</label>
+                        <div id="pbBookletModeWrap" class="mb-2">
+                            <label for="pbBookletMode" class="form-label small fw-semibold mb-1">Druckart (Falt- / Heft-Ausschießung)</label>
                             <select id="pbBookletMode" class="form-select form-select-sm">
-                                <option value="duplex" {% if print_cfg.booklet_print_mode != 'simplex' %}selected{% endif %}>Beidseitig (Heft-Ausschießung zum Falten &amp; Heften)</option>
+                                <option value="duplex" {% if print_cfg.booklet_print_mode != 'simplex' %}selected{% endif %}>Beidseitig (Ausschießung zum Falten &amp; Heften)</option>
                                 <option value="simplex" {% if print_cfg.booklet_print_mode == 'simplex' %}selected{% endif %}>Einseitig (fortlaufend S. 1|2, 3|4, …)</option>
                             </select>
                         </div>
                         <div class="alert alert-info py-1 px-2 small mb-2">
                             <i class="bi bi-printer me-1"></i><span id="pbFoldDuplexHint"><strong>Beidseitig drucken:</strong> An kurzer Kante spiegeln</span>
                         </div>
-                        <label class="form-check small mb-2">
+                        <label class="form-check small mb-0">
                             <input type="checkbox" class="form-check-input" data-pb-toggle="fold_marks" {% if print_cfg.fold_marks %}checked{% endif %}>
                             Falzmarken anzeigen
                         </label>
-                        <div class="d-flex align-items-center justify-content-between gap-2 small">
-                            <label for="pbSafeMargin" class="mb-0">Sicherer Druckrand (min. 6 mm)</label>
-                            <div class="input-group input-group-sm" style="width: 96px;">
-                                <input type="number" id="pbSafeMargin" class="form-control form-control-sm" min="6" max="20" value="{{ print_cfg.safe_margin_mm|default:'6' }}">
-                                <span class="input-group-text">mm</span>
-                            </div>
-                        </div>
                     </div>
                 </div></details>
 
@@ -700,12 +694,16 @@ body {
                                 <option value="large" {% if print_cfg.font_scale == 'large' %}selected{% endif %}>Groß</option>
                             </select>
                         </div>
-                        <div class="col-6">
+                        <div id="pbMarginsWrap" class="col-6 {% if is_landscape_sheet %}d-none{% endif %}">
                             <label class="form-label small mb-1">Seitenränder (L/R)</label>
                             <select id="pbMargins" class="form-select form-select-sm">
                                 <option value="normal" {% if print_cfg.margins == 'normal' %}selected{% endif %}>Normal (15 mm)</option>
                                 <option value="narrow" {% if print_cfg.margins == 'narrow' %}selected{% endif %}>Schmal (10 mm)</option>
                             </select>
+                        </div>
+                        <div id="pbSafeMarginWrap" class="col-6 {% if not is_landscape_sheet %}d-none{% endif %}">
+                            <label for="pbSafeMargin" class="form-label small mb-1">Rand L/R &amp; Falz (mm)</label>
+                            <input type="number" id="pbSafeMargin" class="form-control form-control-sm" min="6" max="20" value="{{ print_cfg.safe_margin_mm|default:'6' }}">
                         </div>
                         <div class="col-6">
                             <label class="form-label small mb-1">Beschreibung</label>
@@ -1244,10 +1242,18 @@ body {
         var pressText = stage.dataset.press || '';
         var contactText = stage.dataset.contact || '';
         var qrUrl = stage.dataset.qrUrl || window.location.href;
-        var sheetTitles = ['Blatt 1 – Außenseite (Vorderseite)', 'Blatt 2 – Innenseite (Rückseite)'];
+        var sheetTitles = cfg.booklet_print_mode === 'simplex'
+            ? ['Blatt 1 (Einseitig)', 'Blatt 2 (Einseitig)']
+            : ['Blatt 1 – Außenseite (Vorderseite)', 'Blatt 2 – Innenseite (Rückseite)'];
+        var activeSheets = spec.sheets;
+        if (cfg.booklet_print_mode === 'simplex') {
+            if (n === 4) activeSheets = [[[1, 148.5], [2, 148.5]], [[3, 148.5], [4, 148.5]]];
+            else if (cfg.layout === 'fold_din_wickel') activeSheets = [[[1, 100], [2, 100], [3, 97]], [[4, 97], [5, 100], [6, 100]]];
+            else activeSheets = [[[1, 99], [2, 99], [3, 99]], [[4, 99], [5, 99], [6, 99]]];
+        }
 
         var html = '';
-        spec.sheets.forEach(function (sh, si) {
+        activeSheets.forEach(function (sh, si) {
             var cols = sh.map(function (p) { return p[1] + 'mm'; }).join(' ');
             var orderStr = sh.map(function (p) { return 'S. ' + p[0] + ' (' + p[1] + ' mm)'; }).join(' | ');
             var marks = '';
@@ -1612,14 +1618,32 @@ body {
         root.dataset.showAbout = cfg.show_about ? '1' : '0';
         root.dataset.groupCat = cfg.group_by_category ? '1' : '0';
 
+        var LAYOUT_LABELS = {
+            magazine: 'Magazin-Broschüre',
+            compact: 'Kompakt-Programm',
+            poster: 'Aushang / Tabelle',
+            booklet_a5: 'A5-Heft / Broschüre',
+            fold_a5: 'A5-Faltblatt',
+            fold_din_wickel: 'DIN-Lang Wickelfalz',
+            fold_din_zickzack: 'DIN-Lang Leporello'
+        };
+        var baseLabel = LAYOUT_LABELS[cfg.layout] || cfg.layout;
+        var modeSuffix = isLandscapeSheet ? (cfg.booklet_print_mode === 'simplex' ? ' · Einseitig' : ' · Beidseitig') : '';
+        var badgeEl = document.getElementById('pbActiveLayoutBadge');
+        if (badgeEl) badgeEl.textContent = baseLabel + modeSuffix;
+        var accNameEl = document.getElementById('pbAccLayoutName');
+        if (accNameEl) accNameEl.textContent = '· ' + baseLabel;
+
         var foldBox = document.getElementById('pbFoldOptions');
         if (foldBox) foldBox.classList.toggle('d-none', !isLandscapeSheet);
-        var bmWrap = document.getElementById('pbBookletModeWrap');
-        if (bmWrap) bmWrap.classList.toggle('d-none', !isBooklet);
+        var mWrap = document.getElementById('pbMarginsWrap');
+        if (mWrap) mWrap.classList.toggle('d-none', isLandscapeSheet);
+        var smWrap = document.getElementById('pbSafeMarginWrap');
+        if (smWrap) smWrap.classList.toggle('d-none', !isLandscapeSheet);
         var hintEl = document.getElementById('pbFoldDuplexHint');
         if (hintEl) {
-            if (isBooklet && cfg.booklet_print_mode === 'simplex') {
-                hintEl.innerHTML = '<strong>Einseitig drucken:</strong> Seiten fortlaufend (S. 1|2, 3|4, …)';
+            if (cfg.booklet_print_mode === 'simplex') {
+                hintEl.innerHTML = '<strong>Einseitig drucken:</strong> Seiten fortlaufend nebeneinander';
             } else if (isBooklet) {
                 hintEl.innerHTML = '<strong>Beidseitig drucken:</strong> An kurzer Kante spiegeln – danach mittig falten &amp; heften';
             } else {

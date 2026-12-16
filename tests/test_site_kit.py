@@ -2584,6 +2584,12 @@ class SiteKitTests(TestCase):
         self.assertEqual([(p["num"], p["width"]) for p in s_zick[0]], [(5, 99), (6, 99), (1, 99)])
         self.assertEqual([(p["num"], p["width"]) for p in s_zick[1]], [(2, 99), (3, 99), (4, 99)])
 
+        # Simplex mode for fold templates -> linear order [1|2], [3|4] and [1|2|3], [4|5|6]
+        s_a5_sim = _build_fold_sheets(fake_groups, {**cfg, "layout": "fold_a5", "booklet_print_mode": "simplex"})
+        self.assertEqual([[p["num"] for p in sh] for sh in s_a5_sim], [[1, 2], [3, 4]])
+        s_w_sim = _build_fold_sheets(fake_groups, {**cfg, "layout": "fold_din_wickel", "booklet_print_mode": "simplex"})
+        self.assertEqual([[p["num"] for p in sh] for sh in s_w_sim], [[1, 2, 3], [4, 5, 6]])
+
         # Studio view & JSON save + PDF template rendering
         Program.objects.get_or_create(slug="jahresprogramm", defaults={"title": "Jahresprogramm", "is_public": True})
         self.client.force_login(self.staff)
@@ -2673,6 +2679,8 @@ class SiteKitTests(TestCase):
         self.assertContains(r_get, "pbMarginTop")
         self.assertContains(r_get, "pbMarginBottom")
         self.assertContains(r_get, "pb-fold-panel-inner")
+        self.assertContains(r_get, "pbActiveLayoutBadge")
+        self.assertContains(r_get, "pbAccLayoutName")
 
 
 
