@@ -4382,13 +4382,18 @@ def event_registration_view(request):
     reg_count = 0
     is_full = False
     form_collection = None
+    tariff_options = []
 
     ev_id = (request.GET.get("event") or "").strip()
     if ev_id.isdigit() and apps.is_installed("cal_kit"):
         try:
             from cal_kit.models import CalendarEvent
 
-            event_obj = CalendarEvent.objects.filter(pk=int(ev_id), is_public=True).first()
+            event_obj = (
+                CalendarEvent.objects.select_related("offering_template")
+                .filter(pk=int(ev_id), is_public=True)
+                .first()
+            )
             if event_obj:
                 reg_count = _get_event_registration_counts().get(str(event_obj.id), 0)
                 if event_obj.max_participants and reg_count >= event_obj.max_participants:
@@ -4396,12 +4401,54 @@ def event_registration_view(request):
         except Exception:
             event_obj = None
 
+    def _fmt_eur(val):
+        if val is None:
+            return ""
+        return f"{val:.2f}".replace(".", ",") + " €"
+
+    tpl_ev = getattr(event_obj, "offering_template", None) if event_obj else None
+    fee_member = (
+        event_obj.fee_amount
+        if (event_obj and event_obj.fee_amount is not None)
+        else (tpl_ev.fee_amount if (tpl_ev and tpl_ev.fee_amount is not None) else None)
+    )
+    fee_non_member = tpl_ev.fee_non_member if (tpl_ev and tpl_ev.fee_non_member is not None) else None
+    fee_reduced = tpl_ev.fee_reduced if (tpl_ev and tpl_ev.fee_reduced is not None) else None
+    has_any_fee = any(f is not None for f in (fee_member, fee_non_member, fee_reduced))
+    eff_non_member = fee_non_member if fee_non_member is not None else fee_member
+
+    tariff_options = [
+        {
+            "value": "Mitglied",
+            "label": "Mitglied",
+            "amount_raw": f"{fee_member:.2f}" if fee_member is not None else "",
+            "amount_display": _fmt_eur(fee_member) if fee_member is not None else "",
+        },
+        {
+            "value": "Nichtmitglied / Gast",
+            "label": "Nichtmitglied / Gast",
+            "amount_raw": f"{eff_non_member:.2f}" if eff_non_member is not None else "",
+            "amount_display": _fmt_eur(eff_non_member) if eff_non_member is not None else "",
+        },
+    ]
+    if fee_reduced is not None:
+        tariff_options.append({
+            "value": "Ermäßigt",
+            "label": "Ermäßigt",
+            "amount_raw": f"{fee_reduced:.2f}",
+            "amount_display": _fmt_eur(fee_reduced),
+        })
+
     if apps.is_installed("list_kit"):
         try:
             from list_kit.models import Collection
 
             qs = Collection.objects.select_related("template").filter(is_public=True, allow_public_submit=True)
-            form_collection = qs.filter(template__slug="kurs-anmeldung").first() or qs.filter(template__content_type="form_inbox").first()
+            form_collection = (
+                qs.filter(template__inbox_logic="course_registration").first()
+                or qs.filter(template__slug="kurs-anmeldung").first()
+                or qs.filter(template__content_type="form_inbox").first()
+            )
         except Exception:
             form_collection = None
 
@@ -4410,6 +4457,8 @@ def event_registration_view(request):
         "reg_count": reg_count,
         "is_full": is_full,
         "form_collection": form_collection,
+        "tariff_options": tariff_options,
+        "has_any_fee": has_any_fee,
     })
     return render(request, "site_kit/event_registration.html", ctx)
 

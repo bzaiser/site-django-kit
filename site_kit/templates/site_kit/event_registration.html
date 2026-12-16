@@ -39,8 +39,33 @@
                     <label class="form-label small fw-semibold">Betreff / Kurs</label>
                     <input type="text" name="title" class="form-control" value="{% if event_obj %}Anmeldung: {{ event_obj.title }}{% endif %}" required>
                 </div>
+                {% if tariff_options %}
+                <div class="border rounded-3 bg-body-tertiary p-3">
+                    <label class="form-label small fw-semibold mb-2 d-block"><i class="bi bi-person-badge me-1 text-primary"></i>Teilnehmertyp{% if has_any_fee %} &amp; Kursgebühr{% endif %}</label>
+                    <div class="d-flex flex-column gap-2" id="skTariffChoices">
+                        {% for opt in tariff_options %}
+                        <label class="d-flex align-items-center justify-content-between gap-2 border rounded-3 bg-body px-3 py-2 mb-0" style="cursor:pointer;">
+                            <span class="d-flex align-items-center gap-2">
+                                <input type="radio" class="form-check-input mt-0 sk-tariff-radio" name="custom_tarif" value="{{ opt.value }}" data-amount-display="{{ opt.amount_display }}" {% if forloop.first %}checked{% endif %} required>
+                                <span class="fw-semibold small">{{ opt.label }}</span>
+                            </span>
+                            {% if opt.amount_display %}
+                            <span class="badge bg-primary-subtle text-primary-emphasis border fw-semibold">{{ opt.amount_display }}</span>
+                            {% endif %}
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% if has_any_fee %}
+                    <div class="d-flex align-items-center justify-content-between border-top mt-3 pt-2">
+                        <span class="small text-muted">Ausgewählter Buchungsbetrag:</span>
+                        <span class="fs-5 fw-bold text-primary" id="skBookingAmount">{{ tariff_options.0.amount_display|default:"—" }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
                 {% for cf in form_collection.template.custom_fields_json %}
-                {% if cf.key == 'kurs_termin' and event_obj %}
+                {% if cf.key == 'tarif' or cf.key == 'teilnehmer_typ' or cf.key == 'teilnehmertyp' %}
+                {% elif cf.key == 'kurs_termin' and event_obj %}
                 <div>
                     <label class="form-label small fw-semibold">{{ cf.label }}</label>
                     <input type="text" name="custom_{{ cf.key }}" class="form-control" value="{{ event_obj.title }} ({{ event_obj.start_at|date:'d.m.Y' }})">
@@ -62,6 +87,20 @@
                     </button>
                 </div>
             </form>
+            {% if has_any_fee %}
+            <script>
+            (function () {
+                var out = document.getElementById('skBookingAmount');
+                if (!out) return;
+                function sync() {
+                    var sel = document.querySelector('.sk-tariff-radio:checked');
+                    if (sel) out.textContent = sel.getAttribute('data-amount-display') || '—';
+                }
+                document.querySelectorAll('.sk-tariff-radio').forEach(function (r) { r.addEventListener('change', sync); });
+                sync();
+            })();
+            </script>
+            {% endif %}
         </div>
     </div>
     {% else %}
