@@ -106,8 +106,13 @@
                         </div>
                         {% endif %}
                     </div>
-                    <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
                         <a href="{{ item.url }}" class="btn btn-primary rounded-pill px-4">Programm &amp; Kurse ansehen &rarr;</a>
+                        {% if item.recap and item.recap.photos %}
+                        <a href="{{ item.recap.primary_album_url }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3" title="Foto-Einblicke öffnen">
+                            <i class="bi bi-images text-primary me-1"></i>Einblicke ({{ item.recap.photo_count }})
+                        </a>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -159,7 +164,14 @@
                         </div>
                         {% if item.program.description %}<p class="small text-muted mb-0 mt-1">{{ item.program.description|truncatechars:150 }}</p>{% endif %}
                     </div>
-                    <a href="{{ item.url }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 align-self-start">Details &amp; Kurse &rarr;</a>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <a href="{{ item.url }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">Details &amp; Kurse &rarr;</a>
+                        {% if item.recap and item.recap.photos %}
+                        <a href="{{ item.recap.primary_album_url }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3" title="Foto-Einblicke öffnen">
+                            <i class="bi bi-images text-primary me-1"></i>Einblicke ({{ item.recap.photo_count }})
+                        </a>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
         </div>

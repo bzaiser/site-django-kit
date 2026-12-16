@@ -183,18 +183,20 @@
     </div>
     {% endif %}
 {% else %}
-    {% if active_artist or active_query or active_tag %}
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 small text-muted">
-        <div>
-            {% if active_artist %}<strong>Künstler:</strong> {{ active_artist }}{% endif %}
-            {% if active_query %}<span class="ms-2"><strong>Suche:</strong> „{{ active_query }}“</span>{% endif %}
-            {% if active_tag %}<span class="ms-2"><strong>Tag:</strong> #{{ active_tag }}</span>{% endif %}
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'site_kit:images_hub' %}?ansicht=albums" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i>Zurück zu allen Alben
+            </a>
+            {% if active_album %}
+                {% for slug, title in available_albums %}{% if slug == active_album %}<span class="badge bg-body-secondary text-body border py-1 px-2">{{ title }}</span>{% endif %}{% endfor %}
+            {% endif %}
+            {% if active_artist %}<span><strong>Künstler:</strong> {{ active_artist }}</span>{% endif %}
+            {% if active_query %}<span><strong>Suche:</strong> „{{ active_query }}“</span>{% endif %}
+            {% if active_tag %}<span><strong>Tag:</strong> #{{ active_tag }}</span>{% endif %}
         </div>
-        <a href="{% url 'site_kit:images_hub' %}?ansicht=albums" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
-            <i class="bi bi-arrow-left me-1"></i>Zurück zu allen Alben
-        </a>
+        <span>{{ total_photos }} {% if total_photos == 1 %}Bild{% else %}Bilder{% endif %}</span>
     </div>
-    {% endif %}
     {% if not photos %}
     <div class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
         <i class="bi bi-images display-4 opacity-25 mb-2"></i>

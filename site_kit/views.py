@@ -1546,6 +1546,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
         pl = (cfg.get("program_layout") or "cards").strip()
         is_prog_page = bool(request and getattr(block.page, "slug", "").startswith("programm"))
         data["program_items"] = items_list
+        data["program_recap"] = prog.get("program_recap")
         data["program_year"] = prog["year"]
         data["program_title"] = prog["program_title"]
         data["program_title_has_year"] = prog.get("program_title_has_year", False)
@@ -2257,8 +2258,25 @@ def _resolve_program_recap(program_obj, items: list) -> dict | None:
         _absorb(_load_public_recap_album(program_obj.recap_entry_id))
 
     # 2) All offering / event recaps inside this program
-    for it in (items or []):
-        _absorb(it.get("recap"))
+    if items is not None:
+        for it in items:
+            _absorb(it.get("recap"))
+    elif program_obj and apps.is_installed("cal_kit"):
+        try:
+            from cal_kit.models import CalendarEvent, OfferingTemplate
+            own_eids = list(
+                OfferingTemplate.objects.filter(program=program_obj, recap_entry_id__isnull=False)
+                .values_list("recap_entry_id", flat=True)[:20]
+            )
+            own_eids.extend(
+                CalendarEvent.objects.filter(offering_template__program=program_obj, recap_entry_id__isnull=False)
+                .values_list("recap_entry_id", flat=True)[:20]
+            )
+            for eid in own_eids:
+                if eid not in seen_eids:
+                    _absorb(_load_public_recap_album(eid))
+        except Exception:
+            pass
 
     is_prior = False
     source_title = getattr(program_obj, "title", "") if program_obj else ""
@@ -3828,6 +3846,7 @@ def _build_program_hub_data() -> dict:
             "program": p,
             "offering_count": off_qs.count(),
             "upcoming_events": ev_list,
+            "recap": _resolve_program_recap(p, None),
             "url": reverse("site_kit:program_detail", args=[p.slug]),
         }
         if p.is_featured:
