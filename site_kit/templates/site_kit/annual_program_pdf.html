@@ -136,6 +136,7 @@ table.fold-item-tbl td { vertical-align: top; }
 .fold-item-meta { font-size: 7.2pt; color: #475569; }
 .fold-back { border-top: 1px solid #cbd5e1; margin-top: 8px; padding-top: 6px; font-size: 7.4pt; color: #475569; }
 .booklet-card { padding: 2mm 2mm; }
+.booklet-cat { font-size: 7.5pt; font-weight: bold; text-transform: uppercase; color: {% if print_cfg.color_scheme == 'bw' %}#111827{% elif print_cfg.color_scheme == 'warm' %}#9a3412{% else %}{{ accent }}{% endif %}; margin-bottom: 3px; }
 .booklet-title { font-size: 12pt; font-weight: bold; color: #0f172a; margin: 0 0 2px 0; }
 .booklet-inst { font-size: 8.5pt; color: #475569; margin: 0 0 8px 0; }
 .booklet-img-top { width: 100%; max-height: 46mm; border: 1px solid #cbd5e1; margin-bottom: 6px; }
@@ -175,15 +176,32 @@ table.bk-price td.bk-amt { text-align: right; }
             {% for panel in sheet %}
             <td class="fold-panel" style="width: {{ panel.width }}mm; height: {% if print_cfg.fold_marks %}199mm{% else %}207mm{% endif %};">
                 {% if panel.is_first %}
+                {% if print_cfg.show_cover %}
                 <div class="fold-hero">
-                    <div class="fold-hero-title">{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</div>
-                    {% if print_cfg.cover_subtitle or branding.tagline or site_cfg.tagline %}<div class="fold-hero-sub">{{ print_cfg.cover_subtitle|default:branding.tagline|default:site_cfg.tagline }}</div>{% endif %}
+                    <table class="hero-tbl"><tr>
+                        {% if branding.logo_url %}<td style="width: 18mm; padding-right: 3mm;"><img src="{{ branding.logo_url }}" style="max-height: 11mm; max-width: 16mm; background: #ffffff; padding: 1mm;" alt=""></td>{% endif %}
+                        <td>
+                            <div class="fold-hero-title">{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</div>
+                            {% if print_cfg.cover_subtitle or branding.tagline or site_cfg.tagline %}<div class="fold-hero-sub">{{ print_cfg.cover_subtitle|default:branding.tagline|default:site_cfg.tagline }}</div>{% endif %}
+                        </td>
+                    </tr></table>
                 </div>
                 {% if print_cfg.cover_image_url %}
                 <div><img src="{{ print_cfg.cover_image_url }}" class="fold-cover-img" alt=""></div>
                 {% endif %}
-                {% if print_cfg.show_cover and print_cfg.foreword_text %}
+                {% if print_cfg.foreword_text %}
                 <div class="fold-item-meta" style="margin-bottom: 6px;"><strong>{{ print_cfg.foreword_title|default:"Herzlich willkommen" }}:</strong> {{ print_cfg.foreword_text|truncatechars:220 }}</div>
+                {% endif %}
+                {% else %}
+                <div class="fold-cat" style="margin-top:0;">{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</div>
+                {% endif %}
+                {% if print_cfg.show_toc and program_items %}
+                <div class="box" style="margin-bottom: 6px;">
+                    <strong>Inhaltsübersicht:</strong>
+                    {% for ti in program_items|slice:":12" %}
+                    <div>{{ ti.offering.title }}{% if ti.events %} · {{ ti.events.0.event.start_at|date:"d.m.Y" }}{% endif %}</div>
+                    {% endfor %}
+                </div>
                 {% endif %}
                 {% endif %}
 
@@ -217,6 +235,15 @@ table.bk-price td.bk-amt { text-align: right; }
                                     {% if print_cfg.show_prices and o.fee_amount is not None %}
                                     <div class="fold-item-meta">Gebühr: {{ o.fee_amount|floatformat:2 }} €{% if o.fee_non_member is not None %} / Gast {{ o.fee_non_member|floatformat:2 }} €{% endif %}</div>
                                     {% endif %}
+                                    {% if print_cfg.show_notes %}
+                                        {% if o.bring_along_note %}<div class="fold-item-meta"><strong>Bitte mitbringen:</strong> {{ o.bring_along_note|truncatechars:120 }}</div>{% endif %}
+                                        {% if o.material_note %}<div class="fold-item-meta">{{ o.material_note|truncatechars:120 }}</div>{% endif %}
+                                    {% endif %}
+                                    {% if print_cfg.show_contact %}
+                                        {% if o.responsible_name or item.responsible_person %}
+                                        <div class="fold-item-meta"><strong>Kontakt:</strong> {% if o.responsible_name %}{{ o.responsible_name }}{% else %}{{ item.responsible_person.full_name }}{% endif %}{% if item.responsible_person and item.responsible_person.phone %} · {{ item.responsible_person.phone }}{% endif %}{% if item.responsible_person and item.responsible_person.email %} · {{ item.responsible_person.email }}{% endif %}</div>
+                                        {% endif %}
+                                    {% endif %}
                                 </td>
                                 {% if print_cfg.show_images and o.resolved_image_url %}
                                     {% if print_cfg.image_position == 'right' or print_cfg.image_position == 'alternate' and forloop.counter|divisibleby:2 %}
@@ -234,11 +261,15 @@ table.bk-price td.bk-amt { text-align: right; }
 
                 {% if panel.is_last %}
                 <div class="fold-back">
-                    {% if print_cfg.show_terms and print_cfg.terms_general %}
-                    <div style="margin-bottom: 4px;"><strong>Hinweise &amp; Anmeldung:</strong> {{ print_cfg.terms_general|truncatechars:220 }}</div>
+                    {% if print_cfg.show_terms %}
+                        {% if print_cfg.terms_general %}<div style="margin-bottom: 3px;"><strong>Teilnahmebedingungen:</strong> {{ print_cfg.terms_general|truncatechars:180 }}</div>{% endif %}
+                        {% if print_cfg.terms_contacts %}<div style="margin-bottom: 3px;"><strong>Ansprechpartner:</strong> {{ print_cfg.terms_contacts|truncatechars:140 }}</div>{% endif %}
+                        {% if print_cfg.terms_registration %}<div style="margin-bottom: 3px;"><strong>Anmeldung &amp; Rücktritt:</strong> {{ print_cfg.terms_registration|truncatechars:140 }}</div>{% endif %}
+                        {% if print_cfg.terms_bank %}<div style="margin-bottom: 3px;"><strong>Bankverbindung:</strong> {{ print_cfg.terms_bank|truncatechars:140 }}</div>{% endif %}
                     {% endif %}
-                    {% if print_cfg.show_about and branding.about_short %}
-                    <div style="margin-bottom: 4px;"><strong>{{ branding.org_name }}:</strong> {{ branding.about_short|truncatechars:180 }}</div>
+                    {% if print_cfg.show_about %}
+                        {% if branding.about_short %}<div style="margin-bottom: 3px;"><strong>Über {{ branding.org_name }}:</strong> {{ branding.about_short|truncatechars:180 }}</div>{% endif %}
+                        {% if branding.press_contact %}<div style="margin-bottom: 3px;"><strong>Kontakt / Presse:</strong> {{ branding.press_contact|truncatechars:120 }}</div>{% endif %}
                     {% endif %}
                     <div><strong>{{ branding.org_name|default:site_cfg.site_name }}</strong>{% if branding.address %} · {{ branding.address }}{% endif %}{% if branding.website %} · {{ branding.website }}{% endif %}{% if branding.email %} · {{ branding.email }}{% endif %}</div>
                 </div>
@@ -273,8 +304,13 @@ table.bk-price td.bk-amt { text-align: right; }
             <td class="fold-panel" style="width: {{ panel.width }}mm; height: {% if print_cfg.fold_marks %}199mm{% else %}207mm{% endif %};">
                 {% if pg.kind == 'cover' %}
                 <div class="fold-hero">
-                    <div class="fold-hero-title">{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</div>
-                    {% if print_cfg.cover_subtitle or branding.tagline or site_cfg.tagline %}<div class="fold-hero-sub">{{ print_cfg.cover_subtitle|default:branding.tagline|default:site_cfg.tagline }}</div>{% endif %}
+                    <table class="hero-tbl"><tr>
+                        {% if branding.logo_url %}<td style="width: 20mm; padding-right: 3mm;"><img src="{{ branding.logo_url }}" style="max-height: 12mm; max-width: 18mm; background: #ffffff; padding: 1mm;" alt=""></td>{% endif %}
+                        <td>
+                            <div class="fold-hero-title">{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</div>
+                            {% if print_cfg.cover_subtitle or branding.tagline or site_cfg.tagline %}<div class="fold-hero-sub">{{ print_cfg.cover_subtitle|default:branding.tagline|default:site_cfg.tagline }}</div>{% endif %}
+                        </td>
+                    </tr></table>
                 </div>
                 {% if print_cfg.cover_image_url %}
                 <div><img src="{{ print_cfg.cover_image_url }}" class="booklet-img-top" alt=""></div>
@@ -288,6 +324,19 @@ table.bk-price td.bk-amt { text-align: right; }
                 <div class="fold-back">
                     <strong>{{ branding.org_name|default:site_cfg.site_name }}</strong>{% if branding.address %} · {{ branding.address }}{% endif %}{% if branding.website %} · {{ branding.website }}{% endif %}
                 </div>
+                {% elif pg.kind == 'toc' %}
+                <div class="booklet-card">
+                    <div class="booklet-title" style="margin-bottom: 6px;">Programm-Übersicht</div>
+                    <table class="bk-rows">
+                        {% for ti in program_items %}
+                        <tr>
+                            <td style="border-bottom: 1px dotted #cbd5e1; padding: 2px 0;">{{ ti.offering.title }}</td>
+                            <td style="border-bottom: 1px dotted #cbd5e1; padding: 2px 0; text-align: right; color: #475569;">{% if ti.events %}{{ ti.events.0.event.start_at|date:"d.m.Y" }}{% else %}Termin folgt{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+                <div class="booklet-page-num">Seite {{ panel.num }}</div>
                 {% elif pg.kind == 'item' %}
                 {% with item=pg.item o=pg.item.offering %}
                 <div class="booklet-card">
@@ -304,6 +353,7 @@ table.bk-price td.bk-amt { text-align: right; }
                                 {% endif %}
                             {% endif %}
                             <td>
+                                {% if print_cfg.group_by_category and pg.cat_name %}<div class="booklet-cat">{{ pg.cat_name }}</div>{% endif %}
                                 <div class="booklet-title">{{ o.title }}</div>
                                 {% if print_cfg.show_instructor and o.instructor_name %}<div class="booklet-inst">mit {{ o.instructor_name }}</div>{% endif %}
                                 {% if print_cfg.show_description != 'off' and item.description_text %}
@@ -364,22 +414,20 @@ table.bk-price td.bk-amt { text-align: right; }
                 </div>
                 <div class="booklet-page-num">Seite {{ panel.num }}</div>
                 {% endwith %}
-                {% elif pg.kind == 'back' %}
+                {% elif pg.kind == 'terms' %}
                 <div class="booklet-card">
-                    {% if print_cfg.show_terms %}
-                        {% if print_cfg.terms_general or print_cfg.terms_registration or print_cfg.terms_contacts or print_cfg.terms_bank %}
-                        <h2 class="title" style="margin-bottom: 6px;">Teilnahmebedingungen &amp; Anmeldung</h2>
-                        {% if print_cfg.terms_general %}<div class="desc">{{ print_cfg.terms_general|linebreaksbr }}</div>{% endif %}
-                        {% if print_cfg.terms_contacts %}<div class="box"><strong>Anmeldung &amp; Ansprechpartner:</strong><br>{{ print_cfg.terms_contacts|linebreaksbr }}</div>{% endif %}
-                        {% if print_cfg.terms_registration %}<div class="box"><strong>Anmeldungen &amp; Rücktritt:</strong><br>{{ print_cfg.terms_registration|linebreaksbr }}</div>{% endif %}
-                        {% if print_cfg.terms_bank %}<div class="box"><strong>Bankverbindungen:</strong><br>{{ print_cfg.terms_bank|linebreaksbr }}</div>{% endif %}
-                        {% endif %}
-                    {% endif %}
-                    {% if print_cfg.show_about and branding.about_short %}
-                    <div class="about-box"><strong>Über {{ branding.org_name }}:</strong> {{ branding.about_short }}</div>
-                    {% endif %}
+                    <h2 class="title" style="margin-bottom: 6px;">Teilnahmebedingungen &amp; Anmeldung</h2>
+                    {% if print_cfg.terms_general %}<div class="desc">{{ print_cfg.terms_general|linebreaksbr }}</div>{% endif %}
+                    {% if print_cfg.terms_contacts %}<div class="box"><strong>Anmeldung &amp; Ansprechpartner:</strong><br>{{ print_cfg.terms_contacts|linebreaksbr }}</div>{% endif %}
+                    {% if print_cfg.terms_registration %}<div class="box"><strong>Anmeldungen &amp; Rücktritt:</strong><br>{{ print_cfg.terms_registration|linebreaksbr }}</div>{% endif %}
+                    {% if print_cfg.terms_bank %}<div class="box"><strong>Bankverbindungen:</strong><br>{{ print_cfg.terms_bank|linebreaksbr }}</div>{% endif %}
+                </div>
+                {% elif pg.kind == 'about' %}
+                <div class="booklet-card">
+                    {% if branding.about_short %}<div class="desc"><strong>Über {{ branding.org_name }}:</strong> {{ branding.about_short }}</div>{% endif %}
+                    {% if branding.press_contact %}<div class="desc"><strong>Kontakt / Presse:</strong> {{ branding.press_contact }}</div>{% endif %}
                     <div class="fold-back">
-                        <strong>{{ branding.org_name|default:site_cfg.site_name }}</strong>{% if branding.address %} · {{ branding.address }}{% endif %}{% if branding.website %} · {{ branding.website }}{% endif %}{% if branding.email %} · {{ branding.email }}{% endif %}
+                        <strong>{{ branding.org_name|default:site_cfg.site_name }}</strong>{% if branding.address %}<br>{{ branding.address|linebreaksbr }}{% endif %}{% if branding.website %}<br>{{ branding.website }}{% endif %}{% if branding.email %} · {{ branding.email }}{% endif %}
                     </div>
                 </div>
                 {% endif %}
@@ -421,10 +469,25 @@ table.bk-price td.bk-amt { text-align: right; }
     </table>
 </div>
 
+{% if print_cfg.show_cover and print_cfg.cover_image_url %}
+<div style="text-align: center; margin-bottom: 12px;">
+    <img src="{{ print_cfg.cover_image_url }}" style="max-width: 100%; max-height: 90mm; border: 1px solid #cbd5e1;" alt="">
+</div>
+{% endif %}
+
 {% if print_cfg.show_cover and print_cfg.foreword_text %}
 <div class="foreword-box">
     <div style="font-weight: bold; margin-bottom: 3px;">{{ print_cfg.foreword_title|default:"Herzlich willkommen" }}</div>
     <div>{{ print_cfg.foreword_text|linebreaksbr }}</div>
+</div>
+{% endif %}
+
+{% if print_cfg.show_toc and program_items %}
+<div class="box" style="margin-bottom: 12px;">
+    <strong>Programm-Übersicht:</strong>
+    {% for ti in program_items %}
+    <div>{{ ti.offering.title }}{% if ti.events %} · {{ ti.events.0.event.start_at|date:"d.m.Y" }}{% endif %}</div>
+    {% endfor %}
 </div>
 {% endif %}
 

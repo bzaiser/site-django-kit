@@ -2605,16 +2605,18 @@ class SiteKitTests(TestCase):
         for needle in ("fold_a5", "fold_din_wickel", "fold_din_zickzack", "An kurzer Kante spiegeln", "pbSafeMargin", "break_before_categories", "pbFoldStage"):
             self.assertContains(r_get, needle)
 
-        # Render server-side PDF template in fold mode -> exactly 2 fold-sheets + A4 landscape + images
+        # Render server-side PDF template in fold mode -> exactly 2 fold-sheets + A4 landscape + images + notes/contact/terms
         req = r_get.wsgi_request
         ctx = _build_program_print_context(req, program_slug="jahresprogramm", studio_mode=False)
         ctx["print_cfg"]["cover_image_url"] = "/media/test-cover.jpg"
+        ctx["print_cfg"]["terms_bank"] = "DE12 3456 7890"
         ctx["fold_sheets"][0][2]["entries"] = [{
             "kind": "item",
             "item": {
-                "offering": SimpleNamespace(id=77, title="Aquarell", resolved_image_url="/media/kurs-77.jpg", instructor_name="", fee_amount=None, fee_non_member=None),
+                "offering": SimpleNamespace(id=77, title="Aquarell", resolved_image_url="/media/kurs-77.jpg", instructor_name="", fee_amount=None, fee_non_member=None, bring_along_note="Pinsel", material_note="", responsible_name="Frau Test"),
                 "description_text": "Farben",
                 "events": [],
+                "responsible_person": None,
             },
         }]
         html = render_to_string("site_kit/annual_program_pdf.html", ctx)
@@ -2624,9 +2626,12 @@ class SiteKitTests(TestCase):
         self.assertIn("/media/test-cover.jpg", html)
         self.assertIn("/media/kurs-77.jpg", html)
         self.assertIn("fold-item-img-side", html)
+        self.assertIn("Pinsel", html)
+        self.assertIn("Frau Test", html)
+        self.assertIn("DE12 3456 7890", html)
         self.assertContains(r_get, "pb-f-img-right")
 
-        # New booklet_a5 layout: duplex saddle-stitch imposition & simplex linear order
+        # New booklet_a5 layout: duplex saddle-stitch imposition (with toc + separate terms & about) & simplex linear order
         from site_kit.views import _build_booklet_sheets
         five_items = [{
             "name": "Kat",
@@ -2635,24 +2640,27 @@ class SiteKitTests(TestCase):
                 for i in range(1, 6)
             ],
         }]
-        b_cfg = {**cfg, "layout": "booklet_a5", "booklet_print_mode": "duplex", "show_cover": True, "show_terms": True, "show_about": False}
+        b_cfg = {**cfg, "layout": "booklet_a5", "booklet_print_mode": "duplex", "show_cover": True, "show_toc": True, "show_terms": True, "show_about": True, "group_by_category": True}
         b_dup = _build_booklet_sheets(five_items, b_cfg)
-        # 1 cover + 5 items + 1 back = 7 -> padded to 8 (blank on S.7, back on S.8)
-        self.assertEqual(len(b_dup), 4)
-        self.assertEqual([[p["num"] for p in sh] for sh in b_dup], [[8, 1], [2, 7], [6, 3], [4, 5]])
-        self.assertEqual(b_dup[0][0]["page"]["kind"], "back")
+        # 1 cover + 1 toc + 5 items + 1 terms + 1 about = 9 -> padded to 12 (blanks on S.9-11, about on S.12)
+        self.assertEqual(len(b_dup), 6)
+        self.assertEqual([[p["num"] for p in sh] for sh in b_dup[:2]], [[12, 1], [2, 11]])
+        self.assertEqual(b_dup[0][0]["page"]["kind"], "about")
         self.assertEqual(b_dup[0][1]["page"]["kind"], "cover")
+        self.assertEqual(b_dup[1][0]["page"]["kind"], "toc")
         self.assertEqual(b_dup[1][1]["page"]["kind"], "blank")
 
-        b_sim = _build_booklet_sheets(five_items, {**b_cfg, "booklet_print_mode": "simplex"})
+        b_sim = _build_booklet_sheets(five_items, {**b_cfg, "booklet_print_mode": "simplex", "show_toc": False, "show_about": False})
         self.assertEqual([[p["num"] for p in sh] for sh in b_sim], [[1, 2], [3, 4], [5, 6], [7, 8]])
 
         # Render booklet_a5 in annual_program_pdf.html & studio view
         ctx_b = dict(ctx, is_fold=False, is_booklet=True, is_landscape_sheet=True, booklet_sheets=b_dup, print_cfg=b_cfg)
         html_b = render_to_string("site_kit/annual_program_pdf.html", ctx_b)
         self.assertIn("size: A4 landscape;", html_b)
-        self.assertEqual(html_b.count('class="fold-sheet'), 4)
+        self.assertEqual(html_b.count('class="fold-sheet'), 6)
         self.assertIn("booklet-card", html_b)
+        self.assertIn("booklet-cat", html_b)
+        self.assertIn("Programm-Übersicht", html_b)
         self.assertIn("bk-rows", html_b)
         self.assertIn("/media/k1.jpg", html_b)
         self.assertContains(r_get, "booklet_a5")

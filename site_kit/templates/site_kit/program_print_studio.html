@@ -392,10 +392,16 @@ body {
     color: #ffffff;
     border-radius: 5px;
     padding: 3.5mm 4mm;
+    display: flex; align-items: center; gap: 3mm;
 }
 [data-scheme="bw"] .pb-f-hero { background: #111827; }
-.pb-f-hero-title { font-size: 1.25em; font-weight: 800; line-height: 1.18; }
-.pb-f-hero-sub { font-size: 0.82em; opacity: 0.9; margin-top: 1mm; }
+.pb-f-hero-logo { max-height: 11mm; max-width: 22mm; object-fit: contain; background: #ffffff; padding: 1mm; border-radius: 3px; flex-shrink: 0; }
+.pb-f-hero-title { font-size: 1.2em; font-weight: 800; line-height: 1.18; }
+.pb-f-hero-sub { font-size: 0.82em; opacity: 0.9; margin-top: 0.8mm; }
+.pb-f-mini-title { font-size: 1em; font-weight: 800; color: var(--pb-accent); border-bottom: 1.5px solid var(--pb-accent); padding-bottom: 1mm; }
+.pb-f-toc { background: var(--pb-surface); border: 1px solid var(--pb-border); border-radius: 4px; padding: 2mm 2.5mm; font-size: 0.74em; }
+.pb-f-toc-title { font-weight: 700; color: var(--pb-accent); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 1mm; }
+.pb-f-toc-row { display: flex; justify-content: space-between; gap: 2mm; border-bottom: 1px dotted var(--pb-border); padding: 0.4mm 0; }
 .pb-f-cover-img {
     width: auto; max-width: 100%; max-height: 48mm;
     object-fit: contain; margin: 0 auto;
@@ -464,6 +470,7 @@ body {
 }
 .pb-bk-img-left { float: left; margin: 0 4.5mm 3mm 0; }
 .pb-bk-img-top { float: none; width: 100%; max-height: 48mm; margin: 0 0 3mm 0; }
+.pb-bk-cat { font-size: 0.76em; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--pb-accent); margin-bottom: 1.5mm; }
 .pb-bk-title {
     font-size: 1.3em;
     font-weight: 500;
@@ -506,7 +513,9 @@ body {
 }
 .pb-booklet-panel .pb-terms-page h2 { font-size: 1.2em; margin-bottom: 3mm; }
 .pb-booklet-panel .pb-terms-row { grid-template-columns: 30mm 1fr; gap: 2mm 4mm; padding: 2mm 0; }
-.pb-booklet-panel .pb-about { margin-top: auto; padding-top: 3mm; font-size: 0.8em; }
+.pb-booklet-panel .pb-toc { margin: 0; padding: 5mm 5.5mm; font-size: 0.88em; }
+.pb-booklet-panel .pb-toc-grid { grid-template-columns: 1fr; }
+.pb-booklet-panel .pb-about { margin-top: 0; border-top: none; padding-top: 0; flex-direction: column; gap: 4mm; font-size: 0.9em; }
 @media screen {
     .pb-fold-panel:not(:last-child) { border-right: 1px dashed #cbd5e1; }
     .pb-fold-num-badge {
@@ -1017,21 +1026,25 @@ body {
                             {% with o=item.offering %}
                             <tr data-pb-offering="{{ o.id }}">
                                 <td>
-                                    {% for er in item.events %}
-                                    <div><strong>{{ er.event.start_at|date:"d.m.Y" }}</strong> {{ er.event.start_at|date:"H:i" }}–{{ er.event.end_at|date:"H:i" }}</div>
-                                    {% empty %}<span class="text-muted">nach Vereinbarung</span>{% endfor %}
+                                    <div class="pb-meta-events">
+                                        {% for er in item.events %}
+                                        <div><strong>{{ er.event.start_at|date:"d.m.Y" }}</strong> {{ er.event.start_at|date:"H:i" }}–{{ er.event.end_at|date:"H:i" }}</div>
+                                        {% empty %}<span class="text-muted">nach Vereinbarung</span>{% endfor %}
+                                    </div>
                                 </td>
                                 <td>
                                     <div class="fw-bold">{{ o.title }}</div>
                                     {% if o.category %}<div class="text-muted" style="font-size: 0.85em;">{{ o.category.name }}</div>{% endif %}
                                 </td>
                                 <td>
-                                    {% if o.instructor_name %}<div>{{ o.instructor_name }}</div>{% endif %}
+                                    {% if o.instructor_name %}<div class="pb-card-inst">{{ o.instructor_name }}</div>{% endif %}
                                     {% if item.events and item.events.0.event.location %}<div class="text-muted" style="font-size: 0.85em;">{{ item.events.0.event.location }}</div>{% endif %}
                                 </td>
                                 <td>
-                                    {% if o.fee_amount is not None %}<div>{{ o.fee_amount|floatformat:2 }} €</div>{% endif %}
-                                    {% if o.fee_non_member is not None %}<div class="text-muted" style="font-size: 0.85em;">Gast: {{ o.fee_non_member|floatformat:2 }} €</div>{% endif %}
+                                    <div class="pb-meta-prices">
+                                        {% if o.fee_amount is not None %}<div>{{ o.fee_amount|floatformat:2 }} €</div>{% endif %}
+                                        {% if o.fee_non_member is not None %}<div class="text-muted" style="font-size: 0.85em;">Gast: {{ o.fee_non_member|floatformat:2 }} €</div>{% endif %}
+                                    </div>
                                 </td>
                             </tr>
                             {% endwith %}
@@ -1087,9 +1100,12 @@ body {
                 </article>
                 <div id="pbFoldStage" class="pb-fold-stage"
                      data-org-name="{{ branding.org_name|default:site_cfg.site_name|escape }}"
+                     data-logo-url="{{ branding.logo_url|default:''|escape }}"
                      data-prog-title="{{ program_title|default:'Jahresprogramm'|escape }}{% if not program_title_has_year %} {{ active_year }}{% endif %}"
                      data-tagline="{{ branding.tagline|default:site_cfg.tagline|escape }}"
                      data-about="{{ branding.about_short|default:''|escape }}"
+                     data-press="{{ branding.press_contact|default:''|escape }}"
+                     data-address="{{ branding.address|default:''|escape }}"
                      data-contact="{{ branding.address|default:''|escape }}{% if branding.website %} · {{ branding.website|escape }}{% endif %}{% if branding.email %} · {{ branding.email|escape }}{% endif %}"
                      data-qr-url="{{ program_public_url|escape }}"></div>
             </div>
@@ -1137,12 +1153,13 @@ body {
         spec.sheets.forEach(function (sh) { sh.forEach(function (p) { widths[p[0]] = p[1]; }); });
         var panels = {}, used = {};
         for (var i = 1; i <= n; i++) { panels[i] = []; used[i] = 0; }
-        used[1] = cfg.cover_image_url ? 74 : 44;
-        used[n] = 32;
+        used[1] = (cfg.show_cover ? (cfg.cover_image_url ? 82 : 46) : 16) + (cfg.show_qr ? 20 : 0) + (cfg.show_toc ? 28 : 0);
+        used[n] = (cfg.show_terms ? 34 : 0) + (cfg.show_about ? 24 : 0) + 12;
 
         var hidden = new Set((cfg.hidden_offering_ids || []).map(String));
         var breakIds = new Set((cfg.break_before_offering_ids || []).map(String));
         var seq = [];
+        var allVisibleItems = [];
         document.querySelectorAll('.pb-cat-group').forEach(function (grp) {
             var cname = (grp.querySelector('.pb-cat-head h2') || {}).textContent || '';
             var items = [];
@@ -1154,15 +1171,21 @@ body {
                 var prices = [];
                 card.querySelectorAll('.pb-meta-prices > div').forEach(function (d) { prices.push(d.textContent.trim()); });
                 var imgEl = card.querySelector('.pb-card-img-wrap img');
-                items.push({
+                var contactParts = [card.dataset.bkContactName, card.dataset.bkContactPhone, card.dataset.bkContactEmail].filter(Boolean);
+                var obj = {
                     id: oid,
                     img: imgEl ? (imgEl.getAttribute('src') || '') : '',
                     title: (card.querySelector('.pb-card-title') || {}).textContent || '',
                     inst: (card.querySelector('.pb-card-inst') || {}).textContent || '',
                     desc: (card.querySelector('.pb-desc-short') || {}).textContent || '',
+                    bring: card.dataset.bkBring || '',
+                    material: card.dataset.bkMaterial || '',
+                    contact: contactParts.join(' · '),
                     events: evs,
                     prices: prices
-                });
+                };
+                items.push(obj);
+                allVisibleItems.push(obj);
             });
             if (!items.length) return;
             if (cfg.group_by_category && cname) {
@@ -1198,9 +1221,11 @@ body {
         });
 
         var orgName = stage.dataset.orgName || '';
+        var logoUrl = stage.dataset.logoUrl || '';
         var progTitle = stage.dataset.progTitle || '';
         var subText = cfg.cover_subtitle || stage.dataset.tagline || '';
         var aboutText = stage.dataset.about || '';
+        var pressText = stage.dataset.press || '';
         var contactText = stage.dataset.contact || '';
         var qrUrl = stage.dataset.qrUrl || window.location.href;
         var sheetTitles = ['Blatt 1 – Außenseite (Vorderseite)', 'Blatt 2 – Innenseite (Rückseite)'];
@@ -1221,13 +1246,31 @@ body {
                 var num = p[0];
                 var body = '<span class="pb-fold-num-badge no-print">S. ' + num + '</span>';
                 if (num === 1) {
-                    body += '<div class="pb-f-hero"><div class="pb-f-hero-title">' + escHtml(orgName) + ' – ' + escHtml(progTitle) + '</div>'
-                         + (subText ? '<div class="pb-f-hero-sub">' + escHtml(subText) + '</div>' : '') + '</div>';
-                    if (cfg.cover_image_url) {
-                        body += '<img class="pb-f-cover-img" src="' + escHtml(cfg.cover_image_url) + '" alt="">';
+                    if (cfg.show_cover) {
+                        body += '<div class="pb-f-hero">'
+                             + (logoUrl ? '<img class="pb-f-hero-logo" src="' + escHtml(logoUrl) + '" alt="">' : '')
+                             + '<div><div class="pb-f-hero-title">' + escHtml(orgName) + ' – ' + escHtml(progTitle) + '</div>'
+                             + (subText ? '<div class="pb-f-hero-sub">' + escHtml(subText) + '</div>' : '') + '</div></div>';
+                        if (cfg.cover_image_url) {
+                            body += '<img class="pb-f-cover-img" src="' + escHtml(cfg.cover_image_url) + '" alt="">';
+                        }
+                        if (cfg.foreword_text) {
+                            body += '<div class="pb-f-foreword"><strong>' + escHtml(cfg.foreword_title || 'Herzlich willkommen') + ':</strong> ' + escHtml(cfg.foreword_text.slice(0, 200)) + '</div>';
+                        }
+                    } else {
+                        body += '<div class="pb-f-mini-title">' + escHtml(orgName) + ' – ' + escHtml(progTitle) + '</div>';
                     }
-                    if (cfg.show_cover && cfg.foreword_text) {
-                        body += '<div class="pb-f-foreword"><strong>' + escHtml(cfg.foreword_title || 'Herzlich willkommen') + ':</strong> ' + escHtml(cfg.foreword_text.slice(0, 200)) + '</div>';
+                    if (cfg.show_qr) {
+                        body += '<div class="pb-f-qr"><div class="pb-qr-target" data-qr-url="' + escHtml(qrUrl) + '" data-qr-size="48"></div><span style="font-size:0.76em;color:var(--pb-muted);">Online-Programm &amp; Anmeldung</span></div>';
+                    }
+                    if (cfg.show_toc && allVisibleItems.length) {
+                        body += '<div class="pb-f-toc"><div class="pb-f-toc-title">Inhaltsübersicht</div>';
+                        allVisibleItems.slice(0, 12).forEach(function (ti) {
+                            var dt = ti.events.length ? ti.events[0].split('·')[0].trim() : '';
+                            body += '<div class="pb-f-toc-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(ti.title) + '</span>'
+                                 + (dt ? '<span style="color:var(--pb-muted);white-space:nowrap;">' + escHtml(dt) + '</span>' : '') + '</div>';
+                        });
+                        body += '</div>';
                     }
                 }
                 var itemIdx = 0;
@@ -1251,17 +1294,29 @@ body {
                         if (cfg.show_prices && it.prices.length) {
                             body += '<div class="pb-f-item-meta">' + escHtml(it.prices.join(' · ')) + '</div>';
                         }
+                        if (cfg.show_notes && (it.bring || it.material)) {
+                            var nt = [it.bring ? ('Bitte mitbringen: ' + it.bring) : '', it.material].filter(Boolean).join(' · ');
+                            body += '<div class="pb-f-item-meta">' + escHtml(nt.slice(0, 140)) + '</div>';
+                        }
+                        if (cfg.show_contact && it.contact) {
+                            body += '<div class="pb-f-item-meta"><strong>Kontakt:</strong> ' + escHtml(it.contact) + '</div>';
+                        }
                         body += '</div>';
                     }
                 });
                 if (num === n) {
                     body += '<div class="pb-f-back">';
-                    if (cfg.show_terms && cfg.terms_general) body += '<div><strong>Hinweise:</strong> ' + escHtml(cfg.terms_general.slice(0, 200)) + '</div>';
-                    if (cfg.show_about && aboutText) body += '<div><strong>' + escHtml(orgName) + ':</strong> ' + escHtml(aboutText.slice(0, 160)) + '</div>';
-                    body += '<div><strong>' + escHtml(orgName) + '</strong>' + (contactText ? ' · ' + escHtml(contactText) : '') + '</div>';
-                    if (cfg.show_qr) {
-                        body += '<div class="pb-f-qr"><div class="pb-qr-target" data-qr-url="' + escHtml(qrUrl) + '" data-qr-size="54"></div><span>Online-Programm &amp; Anmeldung</span></div>';
+                    if (cfg.show_terms) {
+                        if (cfg.terms_general) body += '<div><strong>Teilnahmebedingungen:</strong> ' + escHtml(cfg.terms_general.slice(0, 180)) + '</div>';
+                        if (cfg.terms_contacts) body += '<div><strong>Ansprechpartner:</strong> ' + escHtml(cfg.terms_contacts.slice(0, 140)) + '</div>';
+                        if (cfg.terms_registration) body += '<div><strong>Anmeldung &amp; Rücktritt:</strong> ' + escHtml(cfg.terms_registration.slice(0, 140)) + '</div>';
+                        if (cfg.terms_bank) body += '<div><strong>Bankverbindung:</strong> ' + escHtml(cfg.terms_bank.slice(0, 140)) + '</div>';
                     }
+                    if (cfg.show_about) {
+                        if (aboutText) body += '<div><strong>Über ' + escHtml(orgName) + ':</strong> ' + escHtml(aboutText.slice(0, 160)) + '</div>';
+                        if (pressText) body += '<div><strong>Kontakt / Presse:</strong> ' + escHtml(pressText.slice(0, 120)) + '</div>';
+                    }
+                    body += '<div><strong>' + escHtml(orgName) + '</strong>' + (contactText ? ' · ' + escHtml(contactText) : '') + '</div>';
                     body += '</div>';
                 }
                 panelsHtml += '<div class="pb-fold-panel">' + body + '</div>';
@@ -1281,11 +1336,25 @@ body {
         var hidden = new Set((cfg.hidden_offering_ids || []).map(String));
         var pages = [];
         if (cfg.show_cover) pages.push({ kind: 'cover' });
-        document.querySelectorAll('.pb-cat-group .pb-card[data-pb-offering]').forEach(function (card) {
-            var oid = String(card.dataset.pbOffering || '');
-            if (!hidden.has(oid)) pages.push({ kind: 'item', card: card });
+        var visCards = [];
+        document.querySelectorAll('.pb-cat-group').forEach(function (grp) {
+            var cname = (grp.querySelector('.pb-cat-head h2') || {}).textContent || '';
+            grp.querySelectorAll('.pb-card[data-pb-offering]').forEach(function (card) {
+                var oid = String(card.dataset.pbOffering || '');
+                if (!hidden.has(oid)) visCards.push({ kind: 'item', card: card, catName: cname });
+            });
         });
-        var backPage = (cfg.show_terms || cfg.show_about) ? { kind: 'back' } : null;
+        if (cfg.show_toc && visCards.length) pages.push({ kind: 'toc' });
+        visCards.forEach(function (vc) { pages.push(vc); });
+        var backPage = null;
+        if (cfg.show_terms && cfg.show_about) {
+            pages.push({ kind: 'terms' });
+            backPage = { kind: 'about' };
+        } else if (cfg.show_terms) {
+            backPage = { kind: 'terms' };
+        } else if (cfg.show_about) {
+            backPage = { kind: 'about' };
+        }
         var mode = cfg.booklet_print_mode === 'simplex' ? 'simplex' : 'duplex';
         var sheets = [];
 
@@ -1367,6 +1436,20 @@ body {
                         covClone.querySelectorAll('.pb-qr-target').forEach(function (q) { q.dataset.qrSize = '62'; });
                         panelEl.appendChild(covClone);
                     }
+                } else if (pg.kind === 'toc') {
+                    var origToc = document.querySelector('.pb-doc .pb-toc');
+                    if (origToc) {
+                        var tocClone = origToc.cloneNode(true);
+                        tocClone.querySelectorAll('[data-pb-offering]').forEach(function (r) {
+                            if (hidden.has(String(r.dataset.pbOffering))) r.remove();
+                        });
+                        panelEl.appendChild(tocClone);
+                    }
+                    var pnumT = document.createElement('div');
+                    pnumT.className = 'pb-booklet-pnum';
+                    pnumT.style.marginTop = 'auto';
+                    pnumT.textContent = 'Seite ' + p.num;
+                    panelEl.appendChild(pnumT);
                 } else if (pg.kind === 'item') {
                     var c = pg.card;
                     var imgEl = c.querySelector('.pb-card-img-wrap img');
@@ -1383,6 +1466,9 @@ body {
                     var html = '<div class="pb-bk-flow">';
                     if (cfg.show_images && imgUrl) {
                         html += '<img class="' + imgCls + '" src="' + escHtml(imgUrl) + '" alt="">';
+                    }
+                    if (cfg.group_by_category && pg.catName) {
+                        html += '<div class="pb-bk-cat">' + escHtml(pg.catName) + '</div>';
                     }
                     html += '<h3 class="pb-bk-title">' + escHtml(titleTxt) + '</h3>';
                     if (cfg.show_instructor && instTxt) {
@@ -1439,17 +1525,23 @@ body {
                     bodyWrap.style.cssText = 'display:flex;flex-direction:column;flex:1;';
                     bodyWrap.innerHTML = html;
                     panelEl.appendChild(bodyWrap);
-                } else if (pg.kind === 'back') {
+                } else if (pg.kind === 'terms') {
                     var origTerms = document.getElementById('pbTermsSection');
-                    if (cfg.show_terms && origTerms) {
+                    if (origTerms) {
                         var tClone = origTerms.cloneNode(true);
                         tClone.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
                         tClone.removeAttribute('id');
                         panelEl.appendChild(tClone);
                     }
+                } else if (pg.kind === 'about') {
                     var origAbout = document.querySelector('.pb-doc .pb-about');
-                    if (cfg.show_about && origAbout) {
+                    if (origAbout) {
                         panelEl.appendChild(origAbout.cloneNode(true));
+                    } else {
+                        var ab = document.createElement('div');
+                        ab.className = 'pb-about';
+                        ab.innerHTML = '<div><strong>' + escHtml(orgName) + '</strong>' + (contactText ? '<div style="margin-top:2mm;">' + escHtml(contactText) + '</div>' : '') + '</div>';
+                        panelEl.appendChild(ab);
                     }
                 }
                 sheetEl.appendChild(panelEl);

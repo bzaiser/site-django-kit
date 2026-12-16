@@ -4049,11 +4049,23 @@ def _build_booklet_sheets(grouped_categories: list, print_cfg: dict) -> list:
     pages = []
     if print_cfg.get("show_cover", True):
         pages.append({"kind": "cover"})
+    flat_items = [it for grp in grouped_categories for it in grp["items"]]
+    if print_cfg.get("show_toc", True) and flat_items:
+        pages.append({"kind": "toc"})
     for grp in grouped_categories:
         for it in grp["items"]:
             pages.append({"kind": "item", "item": it, "cat_name": grp["name"]})
-    has_back = bool(print_cfg.get("show_terms") or print_cfg.get("show_about"))
-    back_page = {"kind": "back"} if has_back else None
+    has_terms = bool(print_cfg.get("show_terms"))
+    has_about = bool(print_cfg.get("show_about"))
+    if has_terms and has_about:
+        pages.append({"kind": "terms"})
+        back_page = {"kind": "about"}
+    elif has_terms:
+        back_page = {"kind": "terms"}
+    elif has_about:
+        back_page = {"kind": "about"}
+    else:
+        back_page = None
 
     mode = print_cfg.get("booklet_print_mode") or "duplex"
     if mode == "duplex":
