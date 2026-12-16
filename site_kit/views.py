@@ -3957,6 +3957,7 @@ PROGRAM_PRINT_LAYOUTS = (
     "magazine",
     "compact",
     "poster",
+    "booklet_a5",
     "fold_a5",
     "fold_din_wickel",
     "fold_din_zickzack",
@@ -3980,11 +3981,12 @@ FOLD_SPECS = {
 }
 
 
-def _estimate_item_height_mm(it: dict, width_mm: float) -> float:
+def _estimate_item_height_mm(it: dict, width_mm: float, show_images: bool = False) -> float:
     cpl = max(20, int(width_mm * 0.58))
     desc = (it.get("description_text") or "")[:180]
     lines = max(1, (len(desc) + cpl - 1) // cpl) if desc else 0
-    return 18.0 + 3.4 * lines + 3.8 * len(it.get("events") or [])
+    img_h = 22.0 if (show_images and getattr(it.get("offering"), "resolved_image_url", "")) else 0.0
+    return 18.0 + img_h + 3.4 * lines + 3.8 * len(it.get("events") or [])
 
 
 def _build_fold_sheets(grouped_categories: list, print_cfg: dict) -> list:
@@ -3997,8 +3999,9 @@ def _build_fold_sheets(grouped_categories: list, print_cfg: dict) -> list:
     widths = {num: w for sheet in spec["sheets"] for num, w in sheet}
     panels = {i: [] for i in range(1, n + 1)}
     used = {i: 0.0 for i in range(1, n + 1)}
-    used[1] = 44.0  # Titelkopf auf S. 1
+    used[1] = 74.0 if print_cfg.get("cover_image_url") else 44.0  # Titelkopf (+ Titelbild) auf S. 1
     used[n] = 32.0  # Reserve Kontakt/Bedingungen auf letzter Seite
+    show_imgs = bool(print_cfg.get("show_images", True))
     break_cat = bool(print_cfg.get("break_before_categories"))
     break_ids = set(str(x) for x in print_cfg.get("break_before_offering_ids") or [])
     seq = []
@@ -4011,17 +4014,17 @@ def _build_fold_sheets(grouped_categories: list, print_cfg: dict) -> list:
     for idx, entry in enumerate(seq):
         if entry["kind"] == "cat":
             nxt_h = (
-                _estimate_item_height_mm(seq[idx + 1]["item"], widths[cur])
+                _estimate_item_height_mm(seq[idx + 1]["item"], widths[cur], show_imgs)
                 if idx + 1 < len(seq) and seq[idx + 1]["kind"] == "item"
                 else 0.0
             )
             h = 8.5 + nxt_h
         else:
-            h = _estimate_item_height_mm(entry["item"], widths[cur])
+            h = _estimate_item_height_mm(entry["item"], widths[cur], show_imgs)
         if panels[cur] and (entry["force"] or used[cur] + h > cap):
             cur = min(cur + 1, n)
         panels[cur].append(entry)
-        used[cur] += 8.5 if entry["kind"] == "cat" else _estimate_item_height_mm(entry["item"], widths[cur])
+        used[cur] += 8.5 if entry["kind"] == "cat" else _estimate_item_height_mm(entry["item"], widths[cur], show_imgs)
     return [
         [
             {"num": num, "width": w, "entries": panels[num], "is_first": num == 1, "is_last": num == n}
@@ -4029,6 +4032,59 @@ def _build_fold_sheets(grouped_categories: list, print_cfg: dict) -> list:
         ]
         for sheet in spec["sheets"]
     ]
+
+
+def _build_booklet_sheets(grouped_categories: list, print_cfg: dict) -> list:
+    if print_cfg.get("layout") != "booklet_a5":
+        return []
+    pages = []
+    if print_cfg.get("show_cover", True):
+        pages.append({"kind": "cover"})
+    for grp in grouped_categories:
+        for it in grp["items"]:
+            pages.append({"kind": "item", "item": it, "cat_name": grp["name"]})
+    has_back = bool(print_cfg.get("show_terms") or print_cfg.get("show_about"))
+    back_page = {"kind": "back"} if has_back else None
+
+    mode = print_cfg.get("booklet_print_mode") or "duplex"
+    if mode == "duplex":
+        total = len(pages) + (1 if back_page else 0)
+        target = max(4, ((total + 3) // 4) * 4)
+        pad = target - total
+        full = list(pages) + [{"kind": "blank"} for _ in range(pad)]
+        if back_page:
+            full.append(back_page)
+        n = len(full)
+        sheets = []
+        for k in range(n // 4):
+            # Vorderseite [N - 2k | 1 + 2k], Rueckseite [2 + 2k | N - 1 - 2k]
+            l1, r1 = n - 2 * k, 1 + 2 * k
+            l2, r2 = 2 + 2 * k, n - 1 - 2 * k
+            sheets.append([
+                {"num": l1, "width": 148.5, "page": full[l1 - 1]},
+                {"num": r1, "width": 148.5, "page": full[r1 - 1]},
+            ])
+            sheets.append([
+                {"num": l2, "width": 148.5, "page": full[l2 - 1]},
+                {"num": r2, "width": 148.5, "page": full[r2 - 1]},
+            ])
+        return sheets
+
+    # Simplex: fortlaufend [1 | 2], [3 | 4], ...
+    full = list(pages)
+    if back_page:
+        full.append(back_page)
+    if not full:
+        full = [{"kind": "blank"}, {"kind": "blank"}]
+    elif len(full) % 2 == 1:
+        full.append({"kind": "blank"})
+    sheets = []
+    for i in range(0, len(full), 2):
+        sheets.append([
+            {"num": i + 1, "width": 148.5, "page": full[i]},
+            {"num": i + 2, "width": 148.5, "page": full[i + 1]},
+        ])
+    return sheets
 
 
 DEFAULT_PROGRAM_PRINT_CONFIG = {
@@ -4067,6 +4123,7 @@ DEFAULT_PROGRAM_PRINT_CONFIG = {
     "break_before_offering_ids": [],
     "fold_marks": True,
     "safe_margin_mm": "6",
+    "booklet_print_mode": "duplex",      # duplex | simplex (fuer booklet_a5)
     "cover_address_mode": "branding",   # branding | custom | none
     "cover_address_text": "",
 }
@@ -4125,6 +4182,8 @@ def _get_program_print_config(site_cfg: SiteConfig, program_slug: str = "") -> d
         cfg["safe_margin_mm"] = str(max(6, min(20, int(float(cfg.get("safe_margin_mm") or 6)))))
     except (TypeError, ValueError):
         cfg["safe_margin_mm"] = "6"
+    if cfg.get("booklet_print_mode") not in ("duplex", "simplex"):
+        cfg["booklet_print_mode"] = "duplex"
     if cfg["cover_style"] not in ("gallery", "hero_band"):
         cfg["cover_style"] = "gallery"
     if cfg["color_scheme"] not in ("brand", "editorial", "warm", "bw"):
@@ -4272,7 +4331,10 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
         "branding": branding,
         "print_cfg": print_cfg,
         "is_fold": print_cfg["layout"] in FOLD_SPECS,
+        "is_booklet": print_cfg["layout"] == "booklet_a5",
+        "is_landscape_sheet": print_cfg["layout"] in FOLD_SPECS or print_cfg["layout"] == "booklet_a5",
         "fold_sheets": _build_fold_sheets(grouped_categories, print_cfg),
+        "booklet_sheets": _build_booklet_sheets(grouped_categories, print_cfg),
         "break_offering_ids": set(str(x) for x in print_cfg.get("break_before_offering_ids") or []),
         "print_cfg_json": json.dumps(print_cfg, ensure_ascii=False),
         "auto_contacts": auto_contacts,

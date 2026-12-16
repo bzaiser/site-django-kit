@@ -396,6 +396,8 @@ body {
 [data-scheme="bw"] .pb-f-hero { background: #111827; }
 .pb-f-hero-title { font-size: 1.25em; font-weight: 800; line-height: 1.18; }
 .pb-f-hero-sub { font-size: 0.82em; opacity: 0.9; margin-top: 1mm; }
+.pb-f-cover-img { width: 100%; max-height: 40mm; object-fit: cover; border-radius: 4px; border: 1px solid var(--pb-border); display: block; }
+.pb-f-item-img { width: 100%; max-height: 22mm; object-fit: cover; border-radius: 4px; border: 1px solid var(--pb-border); display: block; margin-bottom: 1mm; }
 .pb-f-foreword { font-size: 0.82em; color: var(--pb-muted); background: var(--pb-surface); border-left: 2.5px solid var(--pb-accent); padding: 2mm 2.5mm; border-radius: 0 4px 4px 0; }
 .pb-f-cat {
     font-size: 0.88em; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
@@ -417,6 +419,18 @@ body {
     display: flex; flex-direction: column; gap: 1.5mm;
 }
 .pb-f-qr { display: flex; align-items: center; gap: 3mm; margin-top: 1mm; }
+/* A5-Heft (booklet_a5): Magazin-Karten-Optik auf je einer A5-Haelfte */
+.pb-booklet-panel .pb-card {
+    flex: 1;
+    margin: 0 !important;
+    padding: 4mm 4.5mm;
+    overflow: hidden;
+    font-size: 1em;
+}
+.pb-booklet-panel .pb-card-img-wrap { width: 38mm; }
+[data-image-pos="top"] .pb-booklet-panel .pb-card-img-wrap { width: 100%; max-height: 44mm; }
+.pb-booklet-panel .pb-f-cover-img { max-height: 62mm; }
+.pb-booklet-pnum { font-size: 0.72em; color: var(--pb-muted); text-align: right; margin-top: auto; }
 @media screen {
     .pb-fold-panel:not(:last-child) { border-right: 1px dashed #cbd5e1; }
     .pb-fold-num-badge {
@@ -487,7 +501,8 @@ body {
      data-group-cat="{% if print_cfg.group_by_category %}1{% else %}0{% endif %}"
      data-break-avoid="{% if print_cfg.break_avoid_inside %}1{% else %}0{% endif %}"
      data-break-cat="{% if print_cfg.break_before_categories %}1{% else %}0{% endif %}"
-     data-is-fold="{% if is_fold %}1{% else %}0{% endif %}"
+     data-is-fold="{% if is_landscape_sheet %}1{% else %}0{% endif %}"
+     data-is-booklet="{% if is_booklet %}1{% else %}0{% endif %}"
      data-fold-marks="{% if print_cfg.fold_marks %}1{% else %}0{% endif %}"
      style="--pb-safe-margin: {{ print_cfg.safe_margin_mm|default:'6' }}mm;">
 
@@ -543,13 +558,21 @@ body {
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="magazine" class="form-check-input me-2" {% if print_cfg.layout == 'magazine' %}checked{% endif %}><strong>Magazin-Broschüre</strong> <span class="text-muted">(A4 Hoch, 1-spaltig)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="compact" class="form-check-input me-2" {% if print_cfg.layout == 'compact' %}checked{% endif %}><strong>Kompakt-Programm</strong> <span class="text-muted">(A4 Hoch, 2-spaltig)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="poster" class="form-check-input me-2" {% if print_cfg.layout == 'poster' %}checked{% endif %}><strong>Aushang / Tabelle</strong> <span class="text-muted">(Schwarzes Brett)</span></label>
+                        <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="booklet_a5" class="form-check-input me-2" {% if print_cfg.layout == 'booklet_a5' %}checked{% endif %}><strong>A5-Heft / Broschüre</strong> <span class="text-muted">(A4 Quer, 2 Kurse/Blatt, faltbar)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="fold_a5" class="form-check-input me-2" {% if print_cfg.layout == 'fold_a5' %}checked{% endif %}><strong>A5-Faltblatt</strong> <span class="text-muted">(4-Seiter, A4 Quer, 2 Spalten)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="fold_din_wickel" class="form-check-input me-2" {% if print_cfg.layout == 'fold_din_wickel' %}checked{% endif %}><strong>DIN-Lang Wickelfalz</strong> <span class="text-muted">(6-Seiter, 97/100/100 mm)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="fold_din_zickzack" class="form-check-input me-2" {% if print_cfg.layout == 'fold_din_zickzack' %}checked{% endif %}><strong>DIN-Lang Leporello</strong> <span class="text-muted">(6-Seiter, Zickzack 3×99 mm)</span></label>
                     </div>
-                    <div id="pbFoldOptions" class="mt-2 p-2 rounded border bg-light-subtle {% if not is_fold %}d-none{% endif %}">
+                    <div id="pbFoldOptions" class="mt-2 p-2 rounded border bg-light-subtle {% if not is_landscape_sheet %}d-none{% endif %}">
+                        <div id="pbBookletModeWrap" class="mb-2 {% if not is_booklet %}d-none{% endif %}">
+                            <label for="pbBookletMode" class="form-label small fw-semibold mb-1">Druckart (A5-Heft)</label>
+                            <select id="pbBookletMode" class="form-select form-select-sm">
+                                <option value="duplex" {% if print_cfg.booklet_print_mode != 'simplex' %}selected{% endif %}>Beidseitig (Heft-Ausschießung zum Falten &amp; Heften)</option>
+                                <option value="simplex" {% if print_cfg.booklet_print_mode == 'simplex' %}selected{% endif %}>Einseitig (fortlaufend S. 1|2, 3|4, …)</option>
+                            </select>
+                        </div>
                         <div class="alert alert-info py-1 px-2 small mb-2">
-                            <i class="bi bi-printer me-1"></i><strong>Beidseitig drucken:</strong> An kurzer Kante spiegeln
+                            <i class="bi bi-printer me-1"></i><span id="pbFoldDuplexHint"><strong>Beidseitig drucken:</strong> An kurzer Kante spiegeln</span>
                         </div>
                         <label class="form-check small mb-2">
                             <input type="checkbox" class="form-check-input" data-pb-toggle="fold_marks" {% if print_cfg.fold_marks %}checked{% endif %}>
@@ -1029,7 +1052,7 @@ body {
         spec.sheets.forEach(function (sh) { sh.forEach(function (p) { widths[p[0]] = p[1]; }); });
         var panels = {}, used = {};
         for (var i = 1; i <= n; i++) { panels[i] = []; used[i] = 0; }
-        used[1] = 44;
+        used[1] = cfg.cover_image_url ? 74 : 44;
         used[n] = 32;
 
         var hidden = new Set((cfg.hidden_offering_ids || []).map(String));
@@ -1045,8 +1068,10 @@ body {
                 card.querySelectorAll('.pb-meta-events > div').forEach(function (d) { evs.push(d.textContent.trim()); });
                 var prices = [];
                 card.querySelectorAll('.pb-meta-prices > div').forEach(function (d) { prices.push(d.textContent.trim()); });
+                var imgEl = card.querySelector('.pb-card-img-wrap img');
                 items.push({
                     id: oid,
+                    img: imgEl ? (imgEl.getAttribute('src') || '') : '',
                     title: (card.querySelector('.pb-card-title') || {}).textContent || '',
                     inst: (card.querySelector('.pb-card-inst') || {}).textContent || '',
                     desc: (card.querySelector('.pb-desc-short') || {}).textContent || '',
@@ -1068,7 +1093,8 @@ body {
             var desc = cfg.show_description === 'off' ? '' : (it.desc || '').slice(0, 150);
             var lines = desc ? Math.ceil(desc.length / cpl) : 0;
             var evCnt = cfg.show_events ? it.events.length : 0;
-            return 16 + 3.4 * lines + 3.8 * evCnt;
+            var imgH = (cfg.show_images && it.img) ? 22 : 0;
+            return 16 + imgH + 3.4 * lines + 3.8 * evCnt;
         }
 
         var cur = 1;
@@ -1109,6 +1135,9 @@ body {
                 if (num === 1) {
                     body += '<div class="pb-f-hero"><div class="pb-f-hero-title">' + escHtml(orgName) + ' – ' + escHtml(progTitle) + '</div>'
                          + (subText ? '<div class="pb-f-hero-sub">' + escHtml(subText) + '</div>' : '') + '</div>';
+                    if (cfg.cover_image_url) {
+                        body += '<img class="pb-f-cover-img" src="' + escHtml(cfg.cover_image_url) + '" alt="">';
+                    }
                     if (cfg.show_cover && cfg.foreword_text) {
                         body += '<div class="pb-f-foreword"><strong>' + escHtml(cfg.foreword_title || 'Herzlich willkommen') + ':</strong> ' + escHtml(cfg.foreword_text.slice(0, 200)) + '</div>';
                     }
@@ -1118,7 +1147,9 @@ body {
                         body += '<div class="pb-f-cat">' + escHtml(e.name) + '</div>';
                     } else {
                         var it = e.item;
-                        body += '<div class="pb-f-item"><div class="pb-f-item-title">' + escHtml(it.title) + '</div>';
+                        body += '<div class="pb-f-item">';
+                        if (cfg.show_images && it.img) body += '<img class="pb-f-item-img" src="' + escHtml(it.img) + '" alt="">';
+                        body += '<div class="pb-f-item-title">' + escHtml(it.title) + '</div>';
                         if (cfg.show_instructor && it.inst) body += '<div class="pb-f-item-meta">' + escHtml(it.inst) + '</div>';
                         if (cfg.show_description !== 'off' && it.desc) body += '<div class="pb-f-item-meta">' + escHtml(it.desc.slice(0, 140)) + '</div>';
                         if (cfg.show_events && it.events.length) {
@@ -1151,14 +1182,150 @@ body {
         renderQrs();
     }
 
+    function renderBookletSheets() {
+        var stage = document.getElementById('pbFoldStage');
+        if (!stage) return;
+        var hidden = new Set((cfg.hidden_offering_ids || []).map(String));
+        var pages = [];
+        if (cfg.show_cover) pages.push({ kind: 'cover' });
+        document.querySelectorAll('.pb-cat-group .pb-card[data-pb-offering]').forEach(function (card) {
+            var oid = String(card.dataset.pbOffering || '');
+            if (!hidden.has(oid)) pages.push({ kind: 'item', card: card });
+        });
+        var backPage = (cfg.show_terms || cfg.show_about) ? { kind: 'back' } : null;
+        var mode = cfg.booklet_print_mode === 'simplex' ? 'simplex' : 'duplex';
+        var sheets = [];
+
+        if (mode === 'duplex') {
+            var total = pages.length + (backPage ? 1 : 0);
+            var target = Math.max(4, Math.ceil(total / 4) * 4);
+            var full = pages.slice();
+            for (var b = 0; b < target - total; b++) full.push({ kind: 'blank' });
+            if (backPage) full.push(backPage);
+            var n = full.length;
+            for (var k = 0; k < n / 4; k++) {
+                var l1 = n - 2 * k, r1 = 1 + 2 * k;
+                var l2 = 2 + 2 * k, r2 = n - 1 - 2 * k;
+                sheets.push({
+                    label: 'Blatt ' + (k + 1) + ' – Vorderseite · [S. ' + l1 + ' | S. ' + r1 + ']',
+                    panels: [{ num: l1, page: full[l1 - 1] }, { num: r1, page: full[r1 - 1] }]
+                });
+                sheets.push({
+                    label: 'Blatt ' + (k + 1) + ' – Rückseite · [S. ' + l2 + ' | S. ' + r2 + ']',
+                    panels: [{ num: l2, page: full[l2 - 1] }, { num: r2, page: full[r2 - 1] }]
+                });
+            }
+        } else {
+            var fullS = pages.slice();
+            if (backPage) fullS.push(backPage);
+            if (!fullS.length) fullS = [{ kind: 'blank' }, { kind: 'blank' }];
+            if (fullS.length % 2 === 1) fullS.push({ kind: 'blank' });
+            for (var s = 0; s < fullS.length; s += 2) {
+                sheets.push({
+                    label: 'Blatt ' + (s / 2 + 1) + ' (Einseitig) · [S. ' + (s + 1) + ' | S. ' + (s + 2) + ']',
+                    panels: [{ num: s + 1, page: fullS[s] }, { num: s + 2, page: fullS[s + 1] }]
+                });
+            }
+        }
+
+        var orgName = stage.dataset.orgName || '';
+        var progTitle = stage.dataset.progTitle || '';
+        var subText = cfg.cover_subtitle || stage.dataset.tagline || '';
+        var aboutText = stage.dataset.about || '';
+        var contactText = stage.dataset.contact || '';
+        var qrUrl = stage.dataset.qrUrl || window.location.href;
+
+        stage.innerHTML = '';
+        sheets.forEach(function (sh) {
+            var wrap = document.createElement('div');
+            wrap.className = 'pb-fold-sheet-wrap';
+            var lbl = document.createElement('div');
+            lbl.className = 'pb-fold-sheet-label no-print';
+            lbl.textContent = sh.label;
+            wrap.appendChild(lbl);
+
+            var sheetEl = document.createElement('div');
+            sheetEl.className = 'pb-fold-sheet';
+            sheetEl.style.gridTemplateColumns = '148.5mm 148.5mm';
+
+            var mTop = document.createElement('span');
+            mTop.className = 'pb-fold-mark pb-fold-mark-top';
+            mTop.style.left = '148.5mm';
+            var mBot = document.createElement('span');
+            mBot.className = 'pb-fold-mark pb-fold-mark-bot';
+            mBot.style.left = '148.5mm';
+            sheetEl.appendChild(mTop);
+            sheetEl.appendChild(mBot);
+
+            sh.panels.forEach(function (p) {
+                var panelEl = document.createElement('div');
+                panelEl.className = 'pb-fold-panel pb-booklet-panel';
+                var badge = document.createElement('span');
+                badge.className = 'pb-fold-num-badge no-print';
+                badge.textContent = 'S. ' + p.num;
+                panelEl.appendChild(badge);
+
+                var pg = p.page;
+                if (pg.kind === 'cover') {
+                    var cov = document.createElement('div');
+                    cov.style.cssText = 'display:flex;flex-direction:column;gap:3mm;flex:1;';
+                    cov.innerHTML = '<div class="pb-f-hero"><div class="pb-f-hero-title">' + escHtml(orgName) + ' – ' + escHtml(progTitle) + '</div>'
+                        + (subText ? '<div class="pb-f-hero-sub">' + escHtml(subText) + '</div>' : '') + '</div>'
+                        + (cfg.cover_image_url ? '<img class="pb-f-cover-img" src="' + escHtml(cfg.cover_image_url) + '" alt="">' : '')
+                        + (cfg.foreword_text ? '<div class="pb-f-foreword"><strong>' + escHtml(cfg.foreword_title || 'Herzlich willkommen') + ':</strong> ' + escHtml(cfg.foreword_text) + '</div>' : '')
+                        + '<div class="pb-f-back"><div><strong>' + escHtml(orgName) + '</strong>' + (contactText ? ' · ' + escHtml(contactText) : '') + '</div>'
+                        + (cfg.show_qr ? '<div class="pb-f-qr"><div class="pb-qr-target" data-qr-url="' + escHtml(qrUrl) + '" data-qr-size="60"></div><span>Online-Programm &amp; Anmeldung</span></div>' : '')
+                        + '</div>';
+                    panelEl.appendChild(cov);
+                } else if (pg.kind === 'item') {
+                    var clone = pg.card.cloneNode(true);
+                    clone.classList.remove('pb-break-before');
+                    clone.style.display = '';
+                    clone.removeAttribute('data-pb-offering');
+                    panelEl.appendChild(clone);
+                    var pnum = document.createElement('div');
+                    pnum.className = 'pb-booklet-pnum';
+                    pnum.textContent = 'Seite ' + p.num;
+                    panelEl.appendChild(pnum);
+                } else if (pg.kind === 'back') {
+                    var bk = document.createElement('div');
+                    bk.className = 'pb-card';
+                    var bkHtml = '';
+                    if (cfg.show_terms) {
+                        bkHtml += '<h3 class="pb-card-title" style="color:var(--pb-accent);">Teilnahmebedingungen &amp; Anmeldung</h3>';
+                        if (cfg.terms_general) bkHtml += '<div class="pb-card-desc">' + escHtml(cfg.terms_general) + '</div>';
+                        if (cfg.terms_contacts) bkHtml += '<div class="pb-meta-grid"><div><strong>Ansprechpartner:</strong> ' + escHtml(cfg.terms_contacts) + '</div></div>';
+                        if (cfg.terms_registration) bkHtml += '<div class="pb-meta-grid"><div><strong>Anmeldung &amp; Rücktritt:</strong> ' + escHtml(cfg.terms_registration) + '</div></div>';
+                        if (cfg.terms_bank) bkHtml += '<div class="pb-meta-grid"><div><strong>Bankverbindung:</strong> ' + escHtml(cfg.terms_bank) + '</div></div>';
+                    }
+                    if (cfg.show_about && aboutText) {
+                        bkHtml += '<div class="pb-card-desc"><strong>Über ' + escHtml(orgName) + ':</strong> ' + escHtml(aboutText) + '</div>';
+                    }
+                    bkHtml += '<div class="pb-f-back"><div><strong>' + escHtml(orgName) + '</strong>' + (contactText ? ' · ' + escHtml(contactText) : '') + '</div>'
+                        + (cfg.show_qr ? '<div class="pb-f-qr"><div class="pb-qr-target" data-qr-url="' + escHtml(qrUrl) + '" data-qr-size="56"></div><span>Online-Programm &amp; Anmeldung</span></div>' : '')
+                        + '</div>';
+                    bk.innerHTML = bkHtml;
+                    panelEl.appendChild(bk);
+                }
+                sheetEl.appendChild(panelEl);
+            });
+            wrap.appendChild(sheetEl);
+            stage.appendChild(wrap);
+        });
+        renderQrs();
+    }
+
     function applyConfig() {
         if (cfg.layout === 'booklet') cfg.layout = 'fold_a5';
         var isFold = !!FOLD_SPECS[cfg.layout];
+        var isBooklet = cfg.layout === 'booklet_a5';
+        var isLandscapeSheet = isFold || isBooklet;
         var safeM = Math.max(6, Math.min(20, parseInt(cfg.safe_margin_mm || '6', 10) || 6));
         cfg.safe_margin_mm = String(safeM);
 
         root.dataset.layout = cfg.layout;
-        root.dataset.isFold = isFold ? '1' : '0';
+        root.dataset.isFold = isLandscapeSheet ? '1' : '0';
+        root.dataset.isBooklet = isBooklet ? '1' : '0';
         root.dataset.foldMarks = cfg.fold_marks ? '1' : '0';
         root.dataset.breakAvoid = cfg.break_avoid_inside === false ? '0' : '1';
         root.dataset.breakCat = cfg.break_before_categories ? '1' : '0';
@@ -1184,11 +1351,23 @@ body {
         root.dataset.groupCat = cfg.group_by_category ? '1' : '0';
 
         var foldBox = document.getElementById('pbFoldOptions');
-        if (foldBox) foldBox.classList.toggle('d-none', !isFold);
+        if (foldBox) foldBox.classList.toggle('d-none', !isLandscapeSheet);
+        var bmWrap = document.getElementById('pbBookletModeWrap');
+        if (bmWrap) bmWrap.classList.toggle('d-none', !isBooklet);
+        var hintEl = document.getElementById('pbFoldDuplexHint');
+        if (hintEl) {
+            if (isBooklet && cfg.booklet_print_mode === 'simplex') {
+                hintEl.innerHTML = '<strong>Einseitig drucken:</strong> Seiten fortlaufend (S. 1|2, 3|4, …)';
+            } else if (isBooklet) {
+                hintEl.innerHTML = '<strong>Beidseitig drucken:</strong> An kurzer Kante spiegeln – danach mittig falten &amp; heften';
+            } else {
+                hintEl.innerHTML = '<strong>Beidseitig drucken:</strong> An kurzer Kante spiegeln';
+            }
+        }
 
         var m = cfg.margins === 'narrow' ? '10mm' : '14mm';
         if (pageRule) {
-            pageRule.textContent = isFold
+            pageRule.textContent = isLandscapeSheet
                 ? '@page { size: A4 landscape; margin: 0; }'
                 : '@page { size: A4 portrait; margin: ' + m + '; }';
         }
@@ -1211,7 +1390,8 @@ body {
             if (vis > 0) seenVisibleCat = true;
         });
 
-        if (isFold) renderFoldSheets();
+        if (isBooklet) renderBookletSheets();
+        else if (isFold) renderFoldSheets();
     }
 
     // Zoom controls
@@ -1332,6 +1512,12 @@ body {
         applyConfig();
     });
 
+    var elBookletMode = document.getElementById('pbBookletMode');
+    if (elBookletMode) elBookletMode.addEventListener('change', function () {
+        cfg.booklet_print_mode = elBookletMode.value === 'simplex' ? 'simplex' : 'duplex';
+        applyConfig();
+    });
+
     var PB_SLUG = '{{ program_slug|default:""|escapejs }}';
     var pbDirty = false;
     var sidebarEl = document.querySelector('.pb-sidebar');
@@ -1370,6 +1556,7 @@ body {
         if (im) im.src = cfg.cover_image_url;
         if (w) w.classList.toggle('d-none', !cfg.cover_image_url);
         pbDirty = true;
+        if (cfg.layout === 'booklet_a5' || FOLD_SPECS[cfg.layout]) applyConfig();
     }
     var mpModal = document.getElementById('dsMediaPickerModal');
     if (mpModal) mpModal.addEventListener('ds:media-selected', function (e) {

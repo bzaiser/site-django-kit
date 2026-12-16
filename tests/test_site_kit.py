@@ -2605,13 +2605,55 @@ class SiteKitTests(TestCase):
         for needle in ("fold_a5", "fold_din_wickel", "fold_din_zickzack", "An kurzer Kante spiegeln", "pbSafeMargin", "break_before_categories", "pbFoldStage"):
             self.assertContains(r_get, needle)
 
-        # Render server-side PDF template in fold mode -> exactly 2 fold-sheets + A4 landscape
+        # Render server-side PDF template in fold mode -> exactly 2 fold-sheets + A4 landscape + images
         req = r_get.wsgi_request
         ctx = _build_program_print_context(req, program_slug="jahresprogramm", studio_mode=False)
+        ctx["print_cfg"]["cover_image_url"] = "/media/test-cover.jpg"
+        ctx["fold_sheets"][0][2]["entries"] = [{
+            "kind": "item",
+            "item": {
+                "offering": SimpleNamespace(id=77, title="Aquarell", resolved_image_url="/media/kurs-77.jpg", instructor_name="", fee_amount=None, fee_non_member=None),
+                "description_text": "Farben",
+                "events": [],
+            },
+        }]
         html = render_to_string("site_kit/annual_program_pdf.html", ctx)
         self.assertIn("size: A4 landscape;", html)
         self.assertEqual(html.count('class="fold-sheet'), 2)
         self.assertIn("fold-mark-edge", html)
+        self.assertIn("/media/test-cover.jpg", html)
+        self.assertIn("/media/kurs-77.jpg", html)
+
+        # New booklet_a5 layout: duplex saddle-stitch imposition & simplex linear order
+        from site_kit.views import _build_booklet_sheets
+        five_items = [{
+            "name": "Kat",
+            "items": [
+                {"offering": SimpleNamespace(id=i, title=f"Kurs {i}", resolved_image_url=f"/media/k{i}.jpg", category=None, instructor_name="", bring_along_note="", material_note="", fee_amount=None, fee_non_member=None, fee_reduced=None, responsible_name=""), "description_text": "Text", "events": [], "responsible_person": None}
+                for i in range(1, 6)
+            ],
+        }]
+        b_cfg = {**cfg, "layout": "booklet_a5", "booklet_print_mode": "duplex", "show_cover": True, "show_terms": True, "show_about": False}
+        b_dup = _build_booklet_sheets(five_items, b_cfg)
+        # 1 cover + 5 items + 1 back = 7 -> padded to 8 (blank on S.7, back on S.8)
+        self.assertEqual(len(b_dup), 4)
+        self.assertEqual([[p["num"] for p in sh] for sh in b_dup], [[8, 1], [2, 7], [6, 3], [4, 5]])
+        self.assertEqual(b_dup[0][0]["page"]["kind"], "back")
+        self.assertEqual(b_dup[0][1]["page"]["kind"], "cover")
+        self.assertEqual(b_dup[1][1]["page"]["kind"], "blank")
+
+        b_sim = _build_booklet_sheets(five_items, {**b_cfg, "booklet_print_mode": "simplex"})
+        self.assertEqual([[p["num"] for p in sh] for sh in b_sim], [[1, 2], [3, 4], [5, 6], [7, 8]])
+
+        # Render booklet_a5 in annual_program_pdf.html & studio view
+        ctx_b = dict(ctx, is_fold=False, is_booklet=True, is_landscape_sheet=True, booklet_sheets=b_dup, print_cfg=b_cfg)
+        html_b = render_to_string("site_kit/annual_program_pdf.html", ctx_b)
+        self.assertIn("size: A4 landscape;", html_b)
+        self.assertEqual(html_b.count('class="fold-sheet'), 4)
+        self.assertIn("booklet-card", html_b)
+        self.assertIn("/media/k1.jpg", html_b)
+        self.assertContains(r_get, "booklet_a5")
+        self.assertContains(r_get, "pbBookletMode")
 
 
 
