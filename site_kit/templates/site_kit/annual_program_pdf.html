@@ -120,8 +120,11 @@ td.fold-mark-edge { border-right: 0.25mm solid #94a3b8; }
 }
 .fold-hero-title { font-size: 12pt; font-weight: bold; margin: 0 0 2px 0; color: #ffffff; }
 .fold-hero-sub { font-size: 7.5pt; color: #e2e8f0; margin: 0; }
-.fold-cover-img { width: 100%; max-height: 46mm; border: 1px solid #cbd5e1; margin-bottom: 6px; }
-.fold-item-img { width: 100%; max-height: 24mm; border: 1px solid #e2e8f0; margin-bottom: 3px; }
+.fold-cover-img { width: auto; max-width: 100%; max-height: 46mm; border: 1px solid #cbd5e1; margin-bottom: 6px; }
+.fold-item-img-top { width: auto; max-width: 100%; max-height: 26mm; border: 1px solid #e2e8f0; margin-bottom: 3px; }
+.fold-item-img-side { width: 22mm; height: auto; border: 1px solid #e2e8f0; }
+table.fold-item-tbl { width: 100%; border-collapse: collapse; }
+table.fold-item-tbl td { vertical-align: top; }
 .fold-cat {
     font-size: 9pt; font-weight: bold; text-transform: uppercase;
     color: {% if print_cfg.color_scheme == 'bw' %}#111827{% elif print_cfg.color_scheme == 'warm' %}#9a3412{% else %}{{ accent }}{% endif %};
@@ -190,20 +193,40 @@ table.bk-price td.bk-amt { text-align: right; }
                     {% else %}
                     {% with item=entry.item o=entry.item.offering %}
                     <div class="fold-item">
-                        {% if print_cfg.show_images and o.resolved_image_url %}
-                        <div><img src="{{ o.resolved_image_url }}" class="fold-item-img" alt=""></div>
+                        {% if print_cfg.show_images and o.resolved_image_url and print_cfg.image_position == 'top' %}
+                        <div><img src="{{ o.resolved_image_url }}" class="fold-item-img-top" alt=""></div>
                         {% endif %}
-                        <div class="fold-item-title">{{ o.title }}</div>
-                        {% if print_cfg.show_instructor and o.instructor_name %}<div class="fold-item-meta">Leitung: {{ o.instructor_name }}</div>{% endif %}
-                        {% if print_cfg.show_description != 'off' and item.description_text %}<div class="fold-item-meta">{{ item.description_text|truncatechars:140 }}</div>{% endif %}
-                        {% if print_cfg.show_events and item.events %}
-                            {% for er in item.events %}
-                            <div class="fold-item-meta">{{ er.event.start_at|date:"d.m.Y H:i" }}–{{ er.event.end_at|date:"H:i" }}{% if er.event.location %} · {{ er.event.location }}{% endif %}</div>
-                            {% endfor %}
-                        {% endif %}
-                        {% if print_cfg.show_prices and o.fee_amount is not None %}
-                        <div class="fold-item-meta">Gebühr: {{ o.fee_amount|floatformat:2 }} €{% if o.fee_non_member is not None %} / Gast {{ o.fee_non_member|floatformat:2 }} €{% endif %}</div>
-                        {% endif %}
+                        <table class="fold-item-tbl">
+                            <tr>
+                                {% if print_cfg.show_images and o.resolved_image_url %}
+                                    {% if print_cfg.image_position == 'left' or not print_cfg.image_position or print_cfg.image_position == 'alternate' and not forloop.counter|divisibleby:2 %}
+                                    <td style="width: 24mm; padding-right: 2.5mm;">
+                                        <img src="{{ o.resolved_image_url }}" class="fold-item-img-side" alt="">
+                                    </td>
+                                    {% endif %}
+                                {% endif %}
+                                <td>
+                                    <div class="fold-item-title">{{ o.title }}</div>
+                                    {% if print_cfg.show_instructor and o.instructor_name %}<div class="fold-item-meta">Leitung: {{ o.instructor_name }}</div>{% endif %}
+                                    {% if print_cfg.show_description != 'off' and item.description_text %}<div class="fold-item-meta">{{ item.description_text|truncatechars:140 }}</div>{% endif %}
+                                    {% if print_cfg.show_events and item.events %}
+                                        {% for er in item.events %}
+                                        <div class="fold-item-meta">{{ er.event.start_at|date:"d.m.Y H:i" }}–{{ er.event.end_at|date:"H:i" }}{% if er.event.location %} · {{ er.event.location }}{% endif %}</div>
+                                        {% endfor %}
+                                    {% endif %}
+                                    {% if print_cfg.show_prices and o.fee_amount is not None %}
+                                    <div class="fold-item-meta">Gebühr: {{ o.fee_amount|floatformat:2 }} €{% if o.fee_non_member is not None %} / Gast {{ o.fee_non_member|floatformat:2 }} €{% endif %}</div>
+                                    {% endif %}
+                                </td>
+                                {% if print_cfg.show_images and o.resolved_image_url %}
+                                    {% if print_cfg.image_position == 'right' or print_cfg.image_position == 'alternate' and forloop.counter|divisibleby:2 %}
+                                    <td style="width: 24mm; padding-left: 2.5mm;">
+                                        <img src="{{ o.resolved_image_url }}" class="fold-item-img-side" alt="">
+                                    </td>
+                                    {% endif %}
+                                {% endif %}
+                            </tr>
+                        </table>
                     </div>
                     {% endwith %}
                     {% endif %}

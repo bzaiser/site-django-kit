@@ -2623,6 +2623,8 @@ class SiteKitTests(TestCase):
         self.assertIn("fold-mark-edge", html)
         self.assertIn("/media/test-cover.jpg", html)
         self.assertIn("/media/kurs-77.jpg", html)
+        self.assertIn("fold-item-img-side", html)
+        self.assertContains(r_get, "pb-f-img-right")
 
         # New booklet_a5 layout: duplex saddle-stitch imposition & simplex linear order
         from site_kit.views import _build_booklet_sheets

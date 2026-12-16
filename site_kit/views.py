@@ -803,6 +803,8 @@ def _build_collections_field_schema_map() -> dict:
             Collection.objects.select_related("template")
             .filter(is_public=True)
             .exclude(template__content_type="form_inbox")
+            .exclude(template__is_internal_only=True)
+            .exclude(template__slug="protokoll")
         )
         union_seen = {"__faq__": set(), "__news__": set(), "__all__": set()}
         for col in cols:
@@ -1204,13 +1206,15 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                     Collection.objects.select_related("template")
                     .filter(slug=col_slug, is_public=True)
                     .exclude(template__content_type="form_inbox")
+                    .exclude(template__is_internal_only=True)
+                    .exclude(template__slug="protokoll")
                     .first()
                 )
             data["list_collection"] = col_obj
             if col_obj is not None:
                 from django.db.models import Q as _Q
                 entries_qs = (
-                    col_obj.entries.exclude(visibility="private")
+                    col_obj.entries.exclude(visibility__in=("private", "draft", "restricted", "internal", "archived"))
                     .select_related("collection", "collection__template", "cover_media_asset")
                     .prefetch_related("images__media_asset")
                 )
@@ -1972,9 +1976,11 @@ def collection_entry_detail_view(request, pk):
         Entry.objects.select_related("collection", "collection__template", "collection__owner", "created_by", "cover_media_asset")
         .prefetch_related("images__media_asset")
         .exclude(collection__template__content_type="form_inbox")
+        .exclude(collection__template__is_internal_only=True)
+        .exclude(collection__template__slug="protokoll")
     )
     if not (request.user.is_authenticated and request.user.is_staff):
-        public_filter = Q(collection__is_public=True) & ~Q(visibility="private")
+        public_filter = Q(collection__is_public=True) & ~Q(visibility__in=("private", "draft", "restricted", "internal", "archived"))
         artwork_filter = Q(collection__template__slug="meine-werke-tpl", visibility="public")
         entry = get_object_or_404(qs.filter(public_filter | artwork_filter), pk=pk)
         if (
@@ -3981,12 +3987,14 @@ FOLD_SPECS = {
 }
 
 
-def _estimate_item_height_mm(it: dict, width_mm: float, show_images: bool = False) -> float:
-    cpl = max(20, int(width_mm * 0.58))
+def _estimate_item_height_mm(it: dict, width_mm: float, show_images: bool = False, image_pos: str = "left") -> float:
+    has_img = bool(show_images and getattr(it.get("offering"), "resolved_image_url", ""))
+    eff_w = max(45.0, width_mm - (28.0 if (has_img and image_pos != "top") else 0.0))
+    cpl = max(18, int(eff_w * 0.58))
     desc = (it.get("description_text") or "")[:180]
     lines = max(1, (len(desc) + cpl - 1) // cpl) if desc else 0
-    img_h = 22.0 if (show_images and getattr(it.get("offering"), "resolved_image_url", "")) else 0.0
-    return 18.0 + img_h + 3.4 * lines + 3.8 * len(it.get("events") or [])
+    img_h = 26.0 if (has_img and image_pos == "top") else (4.0 if has_img else 0.0)
+    return 16.0 + img_h + 3.4 * lines + 3.8 * len(it.get("events") or [])
 
 
 def _build_fold_sheets(grouped_categories: list, print_cfg: dict) -> list:
@@ -3999,9 +4007,10 @@ def _build_fold_sheets(grouped_categories: list, print_cfg: dict) -> list:
     widths = {num: w for sheet in spec["sheets"] for num, w in sheet}
     panels = {i: [] for i in range(1, n + 1)}
     used = {i: 0.0 for i in range(1, n + 1)}
-    used[1] = 74.0 if print_cfg.get("cover_image_url") else 44.0  # Titelkopf (+ Titelbild) auf S. 1
+    used[1] = 80.0 if print_cfg.get("cover_image_url") else 44.0  # Titelkopf (+ Titelbild) auf S. 1
     used[n] = 32.0  # Reserve Kontakt/Bedingungen auf letzter Seite
     show_imgs = bool(print_cfg.get("show_images", True))
+    img_pos = print_cfg.get("image_position") or "left"
     break_cat = bool(print_cfg.get("break_before_categories"))
     break_ids = set(str(x) for x in print_cfg.get("break_before_offering_ids") or [])
     seq = []
@@ -4014,17 +4023,17 @@ def _build_fold_sheets(grouped_categories: list, print_cfg: dict) -> list:
     for idx, entry in enumerate(seq):
         if entry["kind"] == "cat":
             nxt_h = (
-                _estimate_item_height_mm(seq[idx + 1]["item"], widths[cur], show_imgs)
+                _estimate_item_height_mm(seq[idx + 1]["item"], widths[cur], show_imgs, img_pos)
                 if idx + 1 < len(seq) and seq[idx + 1]["kind"] == "item"
                 else 0.0
             )
             h = 8.5 + nxt_h
         else:
-            h = _estimate_item_height_mm(entry["item"], widths[cur], show_imgs)
+            h = _estimate_item_height_mm(entry["item"], widths[cur], show_imgs, img_pos)
         if panels[cur] and (entry["force"] or used[cur] + h > cap):
             cur = min(cur + 1, n)
         panels[cur].append(entry)
-        used[cur] += 8.5 if entry["kind"] == "cat" else _estimate_item_height_mm(entry["item"], widths[cur], show_imgs)
+        used[cur] += 8.5 if entry["kind"] == "cat" else _estimate_item_height_mm(entry["item"], widths[cur], show_imgs, img_pos)
     return [
         [
             {"num": num, "width": w, "entries": panels[num], "is_first": num == 1, "is_last": num == n}
@@ -6160,6 +6169,8 @@ def page_edit_view(request, pk):
             public_list_collections = list(
                 Collection.objects.filter(is_public=True)
                 .exclude(template__content_type="form_inbox")
+                .exclude(template__is_internal_only=True)
+                .exclude(template__slug="protokoll")
                 .order_by("title")
                 .values("slug", "title")
             )

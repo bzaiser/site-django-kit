@@ -396,20 +396,42 @@ body {
 [data-scheme="bw"] .pb-f-hero { background: #111827; }
 .pb-f-hero-title { font-size: 1.25em; font-weight: 800; line-height: 1.18; }
 .pb-f-hero-sub { font-size: 0.82em; opacity: 0.9; margin-top: 1mm; }
-.pb-f-cover-img { width: 100%; max-height: 40mm; object-fit: cover; border-radius: 4px; border: 1px solid var(--pb-border); display: block; }
-.pb-f-item-img { width: 100%; max-height: 22mm; object-fit: cover; border-radius: 4px; border: 1px solid var(--pb-border); display: block; margin-bottom: 1mm; }
+.pb-f-cover-img {
+    width: auto; max-width: 100%; max-height: 48mm;
+    object-fit: contain; margin: 0 auto;
+    border-radius: 4px; border: 1px solid var(--pb-border);
+    background: #ffffff; display: block;
+}
+.pb-f-item-img {
+    border-radius: 4px; border: 1px solid var(--pb-border); display: block;
+}
+.pb-f-img-left {
+    float: left; width: 26mm; aspect-ratio: 3 / 2; object-fit: cover; margin: 0.5mm 3mm 1.5mm 0;
+}
+.pb-f-img-right {
+    float: right; width: 26mm; aspect-ratio: 3 / 2; object-fit: cover; margin: 0.5mm 0 1.5mm 3mm;
+}
+[data-layout="fold_din_wickel"] .pb-f-img-left,
+[data-layout="fold_din_wickel"] .pb-f-img-right,
+[data-layout="fold_din_zickzack"] .pb-f-img-left,
+[data-layout="fold_din_zickzack"] .pb-f-img-right { width: 21mm; }
+.pb-f-img-top {
+    float: none; width: auto; max-width: 100%; max-height: 28mm;
+    object-fit: contain; margin: 0 0 1.5mm 0;
+}
 .pb-f-foreword { font-size: 0.82em; color: var(--pb-muted); background: var(--pb-surface); border-left: 2.5px solid var(--pb-accent); padding: 2mm 2.5mm; border-radius: 0 4px 4px 0; }
 .pb-f-cat {
     font-size: 0.88em; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
     color: var(--pb-accent); border-bottom: 1.5px solid var(--pb-accent); padding-bottom: 0.8mm; margin-top: 1.5mm;
 }
 .pb-f-item {
+    display: block;
     border-left: 2.5px solid var(--pb-accent);
     padding: 1mm 0 1mm 2.5mm;
-    display: flex; flex-direction: column; gap: 0.6mm;
 }
-.pb-f-item-title { font-weight: 700; font-size: 0.95em; color: var(--pb-ink); line-height: 1.2; }
-.pb-f-item-meta { font-size: 0.8em; color: var(--pb-muted); }
+.pb-f-item::after { content: ""; display: table; clear: both; }
+.pb-f-item-title { font-weight: 700; font-size: 0.95em; color: var(--pb-ink); line-height: 1.2; margin-bottom: 0.5mm; }
+.pb-f-item-meta { font-size: 0.8em; color: var(--pb-muted); margin-bottom: 0.4mm; }
 .pb-f-back {
     margin-top: auto;
     border-top: 1px solid var(--pb-border);
@@ -1152,11 +1174,14 @@ body {
         });
 
         function estH(it, w) {
-            var cpl = Math.max(20, Math.floor(w * 0.58));
+            var hasImg = !!(cfg.show_images && it.img);
+            var pos = cfg.image_position || 'left';
+            var effW = Math.max(45, w - (hasImg && pos !== 'top' ? 28 : 0));
+            var cpl = Math.max(18, Math.floor(effW * 0.58));
             var desc = cfg.show_description === 'off' ? '' : (it.desc || '').slice(0, 150);
             var lines = desc ? Math.ceil(desc.length / cpl) : 0;
             var evCnt = cfg.show_events ? it.events.length : 0;
-            var imgH = (cfg.show_images && it.img) ? 22 : 0;
+            var imgH = hasImg ? (pos === 'top' ? 26 : 4) : 0;
             return 16 + imgH + 3.4 * lines + 3.8 * evCnt;
         }
 
@@ -1205,13 +1230,18 @@ body {
                         body += '<div class="pb-f-foreword"><strong>' + escHtml(cfg.foreword_title || 'Herzlich willkommen') + ':</strong> ' + escHtml(cfg.foreword_text.slice(0, 200)) + '</div>';
                     }
                 }
+                var itemIdx = 0;
                 panels[num].forEach(function (e) {
                     if (e.kind === 'cat') {
                         body += '<div class="pb-f-cat">' + escHtml(e.name) + '</div>';
                     } else {
                         var it = e.item;
+                        var pos = cfg.image_position || 'left';
+                        if (pos === 'alternate') pos = (itemIdx % 2 === 0) ? 'left' : 'right';
+                        itemIdx++;
+                        var imgCls = pos === 'top' ? 'pb-f-item-img pb-f-img-top' : (pos === 'right' ? 'pb-f-item-img pb-f-img-right' : 'pb-f-item-img pb-f-img-left');
                         body += '<div class="pb-f-item">';
-                        if (cfg.show_images && it.img) body += '<img class="pb-f-item-img" src="' + escHtml(it.img) + '" alt="">';
+                        if (cfg.show_images && it.img) body += '<img class="' + imgCls + '" src="' + escHtml(it.img) + '" alt="">';
                         body += '<div class="pb-f-item-title">' + escHtml(it.title) + '</div>';
                         if (cfg.show_instructor && it.inst) body += '<div class="pb-f-item-meta">' + escHtml(it.inst) + '</div>';
                         if (cfg.show_description !== 'off' && it.desc) body += '<div class="pb-f-item-meta">' + escHtml(it.desc.slice(0, 140)) + '</div>';
