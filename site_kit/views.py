@@ -384,7 +384,7 @@ DEFAULT_FEEDS_CONFIG = {
     "news_show_excerpt": True,
     "news_show_archive_btn": True,
     "news_show_rss": False,
-    "images_layout": "masonry",
+    "images_layout": "albums",
     "images_include_galleries": True,
     "images_include_artworks": True,
     "images_include_lists": False,
@@ -2085,8 +2085,148 @@ def collection_entry_detail_view(request, pk):
     return render(request, "site_kit/entry_detail.html", ctx)
 
 
+def _serialize_recap_entry(entry) -> dict | None:
+    """Convert a public list_kit.Entry into a compact recap album dict with photos & Lightbox URLs."""
+    if not entry or getattr(entry, "visibility", "") != "public":
+        return None
+    photos = []
+    seen = set()
+    for img in entry.images.all():
+        full_url = img.resolved_url
+        if not full_url or full_url in seen:
+            continue
+        seen.add(full_url)
+        ma = img.media_asset if img.media_asset_id else None
+        thumb = (ma.get_variant("thumb").get("url") or ma.get_variant("md").get("url") or ma.url) if ma else full_url
+        photos.append({
+            "src": thumb,
+            "full_src": full_url,
+            "caption": img.caption or entry.title,
+        })
+    if not photos:
+        cov_asset = entry.cover_media_asset if entry.cover_media_asset_id else None
+        cov_url = (cov_asset.get_variant("md").get("url") or cov_asset.url) if cov_asset else (entry.resolved_cover_url or "")
+        if cov_url:
+            photos.append({"src": cov_url, "full_src": cov_asset.url if cov_asset else cov_url, "caption": entry.title})
+    if not photos:
+        return None
+    dt = entry.start_date or entry.created_at
+    return {
+        "entry_id": entry.id,
+        "title": entry.title,
+        "notes": (entry.notes or "").strip(),
+        "year": dt.year if dt else None,
+        "photo_count": len(photos),
+        "photos": photos,
+        "detail_url": reverse("site_kit:collection_entry_detail", args=[entry.id]),
+    }
+
+
+def _load_public_recap_album(entry_id: int | None) -> dict | None:
+    if not entry_id or not apps.is_installed("list_kit"):
+        return None
+    try:
+        from list_kit.models import Entry as ListEntry
+        entry = (
+            ListEntry.objects.filter(pk=entry_id, visibility="public")
+            .select_related("cover_media_asset")
+            .prefetch_related("images__media_asset")
+            .first()
+        )
+        return _serialize_recap_entry(entry)
+    except Exception:
+        return None
+
+
+def _resolve_offering_recaps(offerings: list) -> dict[int, dict]:
+    """Batch-resolve public recap albums for OfferingTemplates (1. direct, 2. own event, 3. prior year same title)."""
+    if not offerings or not apps.is_installed("list_kit") or not apps.is_installed("cal_kit"):
+        return {}
+    try:
+        from cal_kit.models import CalendarEvent, OfferingTemplate
+        from list_kit.models import Entry as ListEntry
+
+        offering_ids = [o.id for o in offerings if getattr(o, "id", None)]
+        titles_lower = {((o.title or "").strip().lower()) for o in offerings if (o.title or "").strip()}
+
+        # Candidate entry IDs from direct offerings, their events, and same-title prior offerings/events
+        ev_recaps_by_off: dict[int, list[int]] = {}
+        for ev in (
+            CalendarEvent.objects.filter(offering_template_id__in=offering_ids, recap_entry_id__isnull=False)
+            .order_by("-start_at")
+            .values("offering_template_id", "recap_entry_id")
+        ):
+            ev_recaps_by_off.setdefault(ev["offering_template_id"], []).append(ev["recap_entry_id"])
+
+        prior_by_title: dict[str, list[int]] = {}
+        if titles_lower:
+            other_offs = list(
+                OfferingTemplate.objects.exclude(id__in=offering_ids)
+                .filter(recap_entry_id__isnull=False)
+                .order_by("-created_at")
+                .values("id", "title", "recap_entry_id")
+            )
+            for oo in other_offs:
+                tl = (oo["title"] or "").strip().lower()
+                if tl in titles_lower:
+                    prior_by_title.setdefault(tl, []).append(oo["recap_entry_id"])
+            for pev in (
+                CalendarEvent.objects.filter(recap_entry_id__isnull=False, offering_template__isnull=False)
+                .exclude(offering_template_id__in=offering_ids)
+                .select_related("offering_template")
+                .order_by("-start_at")
+                .values("offering_template__title", "recap_entry_id")[:200]
+            ):
+                tl = (pev["offering_template__title"] or "").strip().lower()
+                if tl in titles_lower:
+                    prior_by_title.setdefault(tl, []).append(pev["recap_entry_id"])
+
+        all_candidate_ids = set()
+        for o in offerings:
+            if getattr(o, "recap_entry_id", None):
+                all_candidate_ids.add(o.recap_entry_id)
+            for eid in ev_recaps_by_off.get(o.id, []):
+                all_candidate_ids.add(eid)
+            for eid in prior_by_title.get((o.title or "").strip().lower(), []):
+                all_candidate_ids.add(eid)
+
+        if not all_candidate_ids:
+            return {}
+
+        entries_map = {}
+        for e in (
+            ListEntry.objects.filter(pk__in=all_candidate_ids, visibility="public")
+            .select_related("cover_media_asset")
+            .prefetch_related("images__media_asset")
+        ):
+            ser = _serialize_recap_entry(e)
+            if ser:
+                entries_map[e.id] = ser
+
+        result = {}
+        for o in offerings:
+            chosen = None
+            if getattr(o, "recap_entry_id", None) and o.recap_entry_id in entries_map:
+                chosen = entries_map[o.recap_entry_id]
+            if not chosen:
+                for eid in ev_recaps_by_off.get(o.id, []):
+                    if eid in entries_map:
+                        chosen = entries_map[eid]
+                        break
+            if not chosen:
+                for eid in prior_by_title.get((o.title or "").strip().lower(), []):
+                    if eid in entries_map:
+                        chosen = entries_map[eid]
+                        break
+            if chosen:
+                result[o.id] = chosen
+        return result
+    except Exception:
+        return {}
+
+
 def images_hub_view(request):
-    """Öffentliche Bilderseite (/bilder/) mit Filtern, Tags, Anpinnen, Masonry/Grid/Alben & Lightbox."""
+    """Öffentliche Bilderseite (/bilder/): Standardmäßig Alben-Übersicht, Einzelbilder bei Suche/Tag oder Umschaltung."""
     from collections import OrderedDict
     import random
     from django.core.paginator import Paginator
@@ -2101,22 +2241,43 @@ def images_hub_view(request):
     active_source = (request.GET.get("quelle") or "").strip().lower()
     active_album = (request.GET.get("album") or "").strip()
     active_artist = (request.GET.get("kuenstler") or "").strip()
+    active_year = (request.GET.get("jahr") or "").strip()
     active_tag = (request.GET.get("tag") or "").strip()
     active_query = (request.GET.get("q") or "").strip()
     active_sort = (request.GET.get("sort") or "pinned").strip().lower()
     if active_sort not in ("pinned", "newest", "title", "random"):
         active_sort = "pinned"
+
     req_view = (request.GET.get("ansicht") or "").strip().lower()
-    valid_views = ("masonry", "grid_3", "grid_2", "grid_4", "albums")
-    active_view = req_view if (feeds_cfg.get("images_show_switcher", True) and req_view in valid_views) else feeds_cfg.get("images_layout", "masonry")
-    if active_view not in valid_views:
-        active_view = "masonry"
+    if req_view in ("masonry", "grid_3", "grid_2", "grid_4", "photos"):
+        active_view = "photos"
+    elif req_view == "albums":
+        active_view = "albums"
+    else:
+        # Default: Alben-Übersicht; bei Suche, Tag oder konkretem Künstler automatisch Einzelbilder zeigen
+        active_view = "photos" if (active_query or active_tag or active_artist) else "albums"
 
     all_photos = []
-    albums_map = {}
+    all_albums = []
+    collections_map = {}
     artists_set = set()
+    years_set = set()
     tags_set = set()
     seen_urls = set()
+
+    # Ermittle Entry-IDs, die als Kurs-/Termin-Nachlese verknüpft sind
+    recap_entry_ids = set()
+    if apps.is_installed("cal_kit"):
+        try:
+            from cal_kit.models import CalendarEvent, OfferingTemplate
+            recap_entry_ids.update(
+                CalendarEvent.objects.filter(recap_entry_id__isnull=False).values_list("recap_entry_id", flat=True)
+            )
+            recap_entry_ids.update(
+                OfferingTemplate.objects.filter(recap_entry_id__isnull=False).values_list("recap_entry_id", flat=True)
+            )
+        except Exception:
+            pass
 
     def _collect_tags(entry, media_asset=None):
         found = []
@@ -2128,7 +2289,6 @@ def images_hub_view(request):
                 ts = t.strip()
                 if ts:
                     found.append(ts)
-        # deduplicate case-insensitively preserving order
         out, seen_t = [], set()
         for t in found:
             tl = t.lower()
@@ -2154,6 +2314,7 @@ def images_hub_view(request):
         tags,
         is_pinned,
         created_at,
+        year,
         detail_url,
         media_asset=None,
     ):
@@ -2164,9 +2325,11 @@ def images_hub_view(request):
             return
         seen_urls.add(dedupe_key)
         if album_slug and album_title:
-            albums_map[album_slug] = album_title
+            collections_map[album_slug] = album_title
         if artist_name:
             artists_set.add(artist_name)
+        if year:
+            years_set.add(str(year))
         for t in tags:
             tags_set.add(t)
         all_photos.append({
@@ -2185,14 +2348,63 @@ def images_hub_view(request):
             "tags": tags,
             "is_pinned": bool(is_pinned),
             "created_at": created_at,
+            "year": str(year) if year else "",
             "detail_url": detail_url,
             "media_asset": media_asset,
+        })
+
+    def _add_album(
+        *,
+        title,
+        subtitle,
+        cover_src,
+        preview_thumbs,
+        photo_count,
+        source_key,
+        source_label,
+        album_slug,
+        collection_title,
+        artist_name,
+        artist_person_id,
+        tags,
+        is_pinned,
+        created_at,
+        year,
+        detail_url,
+    ):
+        if not cover_src or photo_count <= 0:
+            return
+        if album_slug and collection_title:
+            collections_map[album_slug] = collection_title
+        if artist_name:
+            artists_set.add(artist_name)
+        if year:
+            years_set.add(str(year))
+        for t in tags:
+            tags_set.add(t)
+        all_albums.append({
+            "title": title,
+            "subtitle": subtitle,
+            "cover_src": cover_src,
+            "preview_thumbs": preview_thumbs[:3],
+            "photo_count": photo_count,
+            "source_key": source_key,
+            "source_label": source_label,
+            "album_slug": album_slug,
+            "collection_title": collection_title,
+            "artist_name": artist_name,
+            "artist_person_id": artist_person_id,
+            "tags": tags,
+            "is_pinned": bool(is_pinned),
+            "created_at": created_at,
+            "year": str(year) if year else "",
+            "detail_url": detail_url,
         })
 
     if apps.is_installed("list_kit"):
         from list_kit.models import Entry as ListEntry
 
-        # 1) Echte öffentliche Bildergalerien / Fotoalben
+        # 1) Echte öffentliche Bildergalerien / Fotoalben / Nachlesen
         if feeds_cfg.get("images_include_galleries", True):
             gal_entries = (
                 ListEntry.objects.filter(
@@ -2209,9 +2421,18 @@ def images_hub_view(request):
             )
             for e in gal_entries:
                 det_url = reverse("site_kit:collection_entry_detail", args=[e.id])
+                is_recap = (e.id in recap_entry_ids) or (e.collection.slug == "nachlesen")
+                s_key = "nachlesen" if is_recap else "galerien"
+                s_lbl = "Nachlese" if is_recap else "Galerie"
+                dt = e.start_date or e.created_at
+                yr = dt.year if dt else None
+
+                entry_thumbs = []
+                entry_tags = _collect_tags(e, e.cover_media_asset if e.cover_media_asset_id else None)
+                entry_photo_urls = set()
+
                 cov_asset = e.cover_media_asset if e.cover_media_asset_id else None
-                cov_url = ""
-                cov_full = ""
+                cov_url, cov_full = "", ""
                 if cov_asset:
                     cov_url = cov_asset.get_variant("md").get("url") or cov_asset.url
                     cov_full = cov_asset.url or cov_url
@@ -2222,22 +2443,25 @@ def images_hub_view(request):
                     except Exception:
                         cov_url = ""
                 if cov_url:
+                    entry_photo_urls.add(cov_full or cov_url)
+                    entry_thumbs.append(cov_url)
                     _add_photo(
                         src=cov_url,
                         full_src=cov_full,
                         title=e.title,
                         subtitle=e.resolved_subtitle,
                         caption=e.title,
-                        source_key="galerien",
-                        source_label="Galerie",
+                        source_key=s_key,
+                        source_label=s_lbl,
                         album_slug=e.collection.slug,
                         album_title=e.collection.title,
                         artist_name="",
                         artist_person_id=None,
                         credit=getattr(cov_asset, "copyright_credit", "") if cov_asset else "",
-                        tags=_collect_tags(e, cov_asset),
+                        tags=entry_tags,
                         is_pinned=e.is_pinned,
-                        created_at=e.created_at,
+                        created_at=dt,
+                        year=yr,
                         detail_url=det_url,
                         media_asset=cov_asset,
                     )
@@ -2246,28 +2470,56 @@ def images_hub_view(request):
                     if not url:
                         continue
                     ma = img.media_asset if img.media_asset_id else None
-                    thumb = (ma.get_variant("md").get("url") or ma.url) if ma else url
+                    thumb = (ma.get_variant("thumb").get("url") or ma.get_variant("md").get("url") or ma.url) if ma else url
+                    if url not in entry_photo_urls:
+                        entry_photo_urls.add(url)
+                        if len(entry_thumbs) < 4:
+                            entry_thumbs.append(thumb)
+                    itags = _collect_tags(e, ma)
+                    for t in itags:
+                        if t not in entry_tags:
+                            entry_tags.append(t)
                     _add_photo(
-                        src=thumb,
+                        src=(ma.get_variant("md").get("url") or ma.url) if ma else url,
                         full_src=url,
                         title=img.caption or e.title,
                         subtitle=e.title if img.caption else e.resolved_subtitle,
                         caption=f"{e.title} – {img.caption}" if img.caption else e.title,
-                        source_key="galerien",
-                        source_label="Galerie",
+                        source_key=s_key,
+                        source_label=s_lbl,
                         album_slug=e.collection.slug,
                         album_title=e.collection.title,
                         artist_name="",
                         artist_person_id=None,
                         credit=getattr(ma, "copyright_credit", "") if ma else "",
-                        tags=_collect_tags(e, ma),
+                        tags=itags,
                         is_pinned=e.is_pinned,
-                        created_at=e.created_at,
+                        created_at=dt,
+                        year=yr,
                         detail_url=det_url,
                         media_asset=ma,
                     )
+                if entry_thumbs:
+                    _add_album(
+                        title=e.title,
+                        subtitle=e.resolved_subtitle or (e.notes[:120] if e.notes else ""),
+                        cover_src=entry_thumbs[0],
+                        preview_thumbs=entry_thumbs[1:4],
+                        photo_count=len(entry_photo_urls),
+                        source_key=s_key,
+                        source_label=s_lbl,
+                        album_slug=e.collection.slug,
+                        collection_title=e.collection.title,
+                        artist_name="",
+                        artist_person_id=None,
+                        tags=entry_tags,
+                        is_pinned=e.is_pinned,
+                        created_at=dt,
+                        year=yr,
+                        detail_url=det_url,
+                    )
 
-        # 2) Öffentliche Mitglieder-Werke
+        # 2) Öffentliche Mitglieder-Werke (pro Künstler als 1 Album gruppiert!)
         if feeds_cfg.get("images_include_artworks", True):
             person_by_uid, person_by_email = {}, {}
             if apps.is_installed("domain_kit"):
@@ -2297,6 +2549,7 @@ def images_hub_view(request):
                 .prefetch_related("images__media_asset")
                 .order_by("-is_pinned", "position", "-created_at")
             )
+            artist_albums = OrderedDict()
             for e in aw_entries:
                 owner = getattr(e.collection, "owner", None)
                 if owner and owner.id in privacy_by_uid:
@@ -2310,9 +2563,11 @@ def images_hub_view(request):
                 artist_name = (
                     artist_person.full_name
                     if artist_person
-                    else (owner.get_full_name() or owner.username if owner else "")
+                    else (owner.get_full_name() or owner.username if owner else "Mitglieder")
                 )
                 det_url = reverse("site_kit:collection_entry_detail", args=[e.id])
+                dt = e.created_at
+                yr = dt.year if dt else None
                 cov_asset = e.cover_media_asset if e.cover_media_asset_id else None
                 cov_url, cov_full = "", ""
                 if cov_asset:
@@ -2324,7 +2579,30 @@ def images_hub_view(request):
                         cov_full = cov_url
                     except Exception:
                         cov_url = ""
+
+                ab = artist_albums.setdefault(artist_name, {
+                    "thumbs": [],
+                    "count": 0,
+                    "tags": [],
+                    "is_pinned": False,
+                    "created_at": dt,
+                    "year": yr,
+                    "person_id": artist_person.id if artist_person else None,
+                })
+                if e.is_pinned:
+                    ab["is_pinned"] = True
+                if dt and (not ab["created_at"] or dt > ab["created_at"]):
+                    ab["created_at"] = dt
+                    ab["year"] = dt.year
+
                 if cov_url:
+                    if len(ab["thumbs"]) < 4:
+                        ab["thumbs"].append(cov_url)
+                    ab["count"] += 1
+                    ctags = _collect_tags(e, cov_asset)
+                    for t in ctags:
+                        if t not in ab["tags"]:
+                            ab["tags"].append(t)
                     _add_photo(
                         src=cov_url,
                         full_src=cov_full,
@@ -2338,9 +2616,10 @@ def images_hub_view(request):
                         artist_name=artist_name,
                         artist_person_id=artist_person.id if artist_person else None,
                         credit=(getattr(cov_asset, "copyright_credit", "") if cov_asset else "") or artist_name,
-                        tags=_collect_tags(e, cov_asset),
+                        tags=ctags,
                         is_pinned=e.is_pinned,
-                        created_at=e.created_at,
+                        created_at=dt,
+                        year=yr,
                         detail_url=det_url,
                         media_asset=cov_asset,
                     )
@@ -2350,6 +2629,13 @@ def images_hub_view(request):
                         continue
                     ma = img.media_asset if img.media_asset_id else None
                     thumb = (ma.get_variant("md").get("url") or ma.url) if ma else url
+                    if len(ab["thumbs"]) < 4:
+                        ab["thumbs"].append(thumb)
+                    ab["count"] += 1
+                    itags = _collect_tags(e, ma)
+                    for t in itags:
+                        if t not in ab["tags"]:
+                            ab["tags"].append(t)
                     _add_photo(
                         src=thumb,
                         full_src=url,
@@ -2363,14 +2649,39 @@ def images_hub_view(request):
                         artist_name=artist_name,
                         artist_person_id=artist_person.id if artist_person else None,
                         credit=(getattr(ma, "copyright_credit", "") if ma else "") or artist_name,
-                        tags=_collect_tags(e, ma),
+                        tags=itags,
                         is_pinned=e.is_pinned,
-                        created_at=e.created_at,
+                        created_at=dt,
+                        year=yr,
                         detail_url=det_url,
                         media_asset=ma,
                     )
 
-        # 3) Optional: Bilder aus öffentlichen Listen (z. B. Themen)
+            from urllib.parse import urlencode
+            for a_name, ab in artist_albums.items():
+                if not ab["thumbs"]:
+                    continue
+                artist_url = f"{reverse('site_kit:images_hub')}?{urlencode({'quelle': 'werke', 'kuenstler': a_name, 'ansicht': 'photos'})}"
+                _add_album(
+                    title=f"Werke von {a_name}",
+                    subtitle="Mitglieder-Portfolio",
+                    cover_src=ab["thumbs"][0],
+                    preview_thumbs=ab["thumbs"][1:4],
+                    photo_count=ab["count"],
+                    source_key="werke",
+                    source_label="Mitglieder-Werke",
+                    album_slug="mitglieder-werke",
+                    collection_title="Mitglieder-Werke",
+                    artist_name=a_name,
+                    artist_person_id=ab["person_id"],
+                    tags=ab["tags"],
+                    is_pinned=ab["is_pinned"],
+                    created_at=ab["created_at"],
+                    year=ab["year"],
+                    detail_url=artist_url,
+                )
+
+        # 3) Optional: Bilder aus öffentlichen Listen (als 1 Album pro Liste)
         if feeds_cfg.get("images_include_lists", False):
             list_entries = (
                 ListEntry.objects.filter(
@@ -2383,8 +2694,11 @@ def images_hub_view(request):
                 .prefetch_related("images__media_asset")
                 .order_by("-is_pinned", "position", "-created_at")
             )
+            list_col_albums = OrderedDict()
             for e in list_entries:
                 det_url = reverse("site_kit:collection_entry_detail", args=[e.id])
+                dt = e.created_at
+                yr = dt.year if dt else None
                 cov_asset = e.cover_media_asset if e.cover_media_asset_id else None
                 cov_url, cov_full = "", ""
                 if cov_asset:
@@ -2396,25 +2710,22 @@ def images_hub_view(request):
                         cov_full = cov_url
                     except Exception:
                         cov_url = ""
+                lb = list_col_albums.setdefault(e.collection.slug, {
+                    "title": e.collection.title, "thumbs": [], "count": 0, "tags": [],
+                    "is_pinned": False, "created_at": dt, "year": yr,
+                })
                 if cov_url:
+                    if len(lb["thumbs"]) < 4:
+                        lb["thumbs"].append(cov_url)
+                    lb["count"] += 1
                     _add_photo(
-                        src=cov_url,
-                        full_src=cov_full,
-                        title=e.title,
-                        subtitle=e.resolved_subtitle,
-                        caption=e.title,
-                        source_key="listen",
-                        source_label="Liste",
-                        album_slug=e.collection.slug,
-                        album_title=e.collection.title,
-                        artist_name="",
-                        artist_person_id=None,
+                        src=cov_url, full_src=cov_full, title=e.title, subtitle=e.resolved_subtitle,
+                        caption=e.title, source_key="listen", source_label="Liste",
+                        album_slug=e.collection.slug, album_title=e.collection.title,
+                        artist_name="", artist_person_id=None,
                         credit=getattr(cov_asset, "copyright_credit", "") if cov_asset else "",
-                        tags=_collect_tags(e, cov_asset),
-                        is_pinned=e.is_pinned,
-                        created_at=e.created_at,
-                        detail_url=det_url,
-                        media_asset=cov_asset,
+                        tags=_collect_tags(e, cov_asset), is_pinned=e.is_pinned,
+                        created_at=dt, year=yr, detail_url=det_url, media_asset=cov_asset,
                     )
                 for img in e.images.all():
                     url = img.resolved_url
@@ -2422,25 +2733,33 @@ def images_hub_view(request):
                         continue
                     ma = img.media_asset if img.media_asset_id else None
                     thumb = (ma.get_variant("md").get("url") or ma.url) if ma else url
+                    if len(lb["thumbs"]) < 4:
+                        lb["thumbs"].append(thumb)
+                    lb["count"] += 1
                     _add_photo(
-                        src=thumb,
-                        full_src=url,
-                        title=img.caption or e.title,
+                        src=thumb, full_src=url, title=img.caption or e.title,
                         subtitle=e.title if img.caption else e.resolved_subtitle,
                         caption=f"{e.title} – {img.caption}" if img.caption else e.title,
-                        source_key="listen",
-                        source_label="Liste",
-                        album_slug=e.collection.slug,
-                        album_title=e.collection.title,
-                        artist_name="",
-                        artist_person_id=None,
+                        source_key="listen", source_label="Liste",
+                        album_slug=e.collection.slug, album_title=e.collection.title,
+                        artist_name="", artist_person_id=None,
                         credit=getattr(ma, "copyright_credit", "") if ma else "",
-                        tags=_collect_tags(e, ma),
-                        is_pinned=e.is_pinned,
-                        created_at=e.created_at,
-                        detail_url=det_url,
-                        media_asset=ma,
+                        tags=_collect_tags(e, ma), is_pinned=e.is_pinned,
+                        created_at=dt, year=yr, detail_url=det_url, media_asset=ma,
                     )
+            from urllib.parse import urlencode
+            for c_slug, lb in list_col_albums.items():
+                if not lb["thumbs"]:
+                    continue
+                _add_album(
+                    title=lb["title"], subtitle="Themen & Listen",
+                    cover_src=lb["thumbs"][0], preview_thumbs=lb["thumbs"][1:4],
+                    photo_count=lb["count"], source_key="listen", source_label="Liste",
+                    album_slug=c_slug, collection_title=lb["title"],
+                    artist_name="", artist_person_id=None, tags=lb["tags"],
+                    is_pinned=lb["is_pinned"], created_at=lb["created_at"], year=lb["year"],
+                    detail_url=f"{reverse('site_kit:images_hub')}?{urlencode({'quelle': 'listen', 'album': c_slug, 'ansicht': 'photos'})}",
+                )
 
         # 4) Optional: Bilder aus öffentlichen News
         if feeds_cfg.get("images_include_news", False):
@@ -2453,8 +2772,11 @@ def images_hub_view(request):
                 .select_related("collection", "cover_media_asset")
                 .order_by("-is_pinned", "-created_at")[:60]
             )
+            news_thumbs, news_count, news_dt = [], 0, None
             for e in news_entries:
                 det_url = reverse("site_kit:news_detail", args=[e.slug]) if e.slug else reverse("site_kit:collection_entry_detail", args=[e.id])
+                dt = e.created_at
+                yr = dt.year if dt else None
                 cov_asset = e.cover_media_asset if e.cover_media_asset_id else None
                 cov_url, cov_full = "", ""
                 if cov_asset:
@@ -2467,84 +2789,106 @@ def images_hub_view(request):
                     except Exception:
                         cov_url = ""
                 if cov_url:
+                    if len(news_thumbs) < 4:
+                        news_thumbs.append(cov_url)
+                    news_count += 1
+                    news_dt = news_dt or dt
                     _add_photo(
-                        src=cov_url,
-                        full_src=cov_full,
-                        title=e.title,
-                        subtitle=e.resolved_subtitle,
-                        caption=e.title,
-                        source_key="news",
-                        source_label="News",
-                        album_slug=e.collection.slug,
-                        album_title=e.collection.title,
-                        artist_name="",
-                        artist_person_id=None,
+                        src=cov_url, full_src=cov_full, title=e.title, subtitle=e.resolved_subtitle,
+                        caption=e.title, source_key="news", source_label="News",
+                        album_slug=e.collection.slug, album_title=e.collection.title,
+                        artist_name="", artist_person_id=None,
                         credit=getattr(cov_asset, "copyright_credit", "") if cov_asset else "",
-                        tags=_collect_tags(e, cov_asset),
-                        is_pinned=e.is_pinned,
-                        created_at=e.created_at,
-                        detail_url=det_url,
-                        media_asset=cov_asset,
+                        tags=_collect_tags(e, cov_asset), is_pinned=e.is_pinned,
+                        created_at=dt, year=yr, detail_url=det_url, media_asset=cov_asset,
                     )
+            if news_thumbs:
+                _add_album(
+                    title="News & Aktuelles", subtitle="Bilder aus Beiträgen",
+                    cover_src=news_thumbs[0], preview_thumbs=news_thumbs[1:4],
+                    photo_count=news_count, source_key="news", source_label="News",
+                    album_slug="news", collection_title="News & Aktuelles",
+                    artist_name="", artist_person_id=None, tags=[],
+                    is_pinned=False, created_at=news_dt, year=news_dt.year if news_dt else None,
+                    detail_url=f"{reverse('site_kit:images_hub')}?quelle=news&ansicht=photos",
+                )
 
-    # Filter anwenden
-    filtered = all_photos
-    if active_source in ("galerien", "werke", "listen", "news"):
-        filtered = [p for p in filtered if p["source_key"] == active_source]
-    if active_album:
-        filtered = [p for p in filtered if p["album_slug"] == active_album]
-    if active_artist:
-        filtered = [p for p in filtered if p["artist_name"].lower() == active_artist.lower()]
-    if active_tag:
-        tl = active_tag.lower()
-        filtered = [p for p in filtered if any(t.lower() == tl for t in p["tags"])]
-    if active_query:
-        ql = active_query.lower()
-        filtered = [
-            p for p in filtered
-            if ql in (p["title"] or "").lower()
-            or ql in (p["subtitle"] or "").lower()
-            or ql in (p["artist_name"] or "").lower()
-            or ql in (p["album_title"] or "").lower()
-            or any(ql in t.lower() for t in p["tags"])
-        ]
+    has_recaps = any(a["source_key"] == "nachlesen" for a in all_albums)
 
-    # Sortierung
-    if active_sort == "title":
-        filtered.sort(key=lambda p: (not p["is_pinned"], (p["title"] or "").lower()))
-    elif active_sort == "newest":
-        filtered.sort(key=lambda p: p["created_at"] or timezone.now(), reverse=True)
-    elif active_sort == "random":
-        pinned_part = [p for p in filtered if p["is_pinned"]]
-        rest_part = [p for p in filtered if not p["is_pinned"]]
-        random.shuffle(rest_part)
-        filtered = pinned_part + rest_part
-    else:
-        filtered.sort(key=lambda p: (0 if p["is_pinned"] else 1, -(p["created_at"].timestamp() if p["created_at"] else 0)))
+    # Filter konsistent auf Alben UND Einzelbilder anwenden
+    def _matches(item, is_album=False):
+        if active_source in ("nachlesen", "galerien", "werke", "listen", "news"):
+            if item["source_key"] != active_source:
+                return False
+        if active_album and item["album_slug"] != active_album:
+            return False
+        if active_artist and (item["artist_name"] or "").lower() != active_artist.lower():
+            return False
+        if active_year and (item.get("year") or "") != active_year:
+            return False
+        if active_tag:
+            tl = active_tag.lower()
+            if not any(t.lower() == tl for t in item["tags"]):
+                return False
+        if active_query:
+            ql = active_query.lower()
+            hay = " ".join([
+                item.get("title") or "",
+                item.get("subtitle") or "",
+                item.get("artist_name") or "",
+                item.get("collection_title" if is_album else "album_title") or "",
+                " ".join(item.get("tags") or []),
+            ]).lower()
+            if ql not in hay:
+                return False
+        return True
 
-    per_page = int(feeds_cfg.get("images_per_page") or 36)
-    paginator = Paginator(filtered, per_page)
-    page_obj = paginator.get_page(request.GET.get("page") or 1)
+    filtered_albums = [a for a in all_albums if _matches(a, is_album=True)]
+    filtered_photos = [p for p in all_photos if _matches(p, is_album=False)]
 
-    album_groups = []
+    def _sort_list(lst):
+        if active_sort == "title":
+            lst.sort(key=lambda x: (not x["is_pinned"], (x["title"] or "").lower()))
+        elif active_sort == "newest":
+            lst.sort(key=lambda x: x["created_at"] or timezone.now(), reverse=True)
+        elif active_sort == "random":
+            pinned_part = [x for x in lst if x["is_pinned"]]
+            rest_part = [x for x in lst if not x["is_pinned"]]
+            random.shuffle(rest_part)
+            lst[:] = pinned_part + rest_part
+        else:
+            lst.sort(key=lambda x: (0 if x["is_pinned"] else 1, -(x["created_at"].timestamp() if x["created_at"] else 0)))
+
+    _sort_list(filtered_albums)
+    _sort_list(filtered_photos)
+
     if active_view == "albums":
-        grouped = OrderedDict()
-        for p in page_obj.object_list:
-            g_key = p["artist_name"] if p["source_key"] == "werke" and p["artist_name"] else (p["album_title"] or p["source_label"])
-            grouped.setdefault(g_key, []).append(p)
-        album_groups = list(grouped.items())
+        paginator = Paginator(filtered_albums, 18)
+        page_obj = paginator.get_page(request.GET.get("page") or 1)
+        page_albums = page_obj.object_list
+        page_photos = []
+    else:
+        per_page = int(feeds_cfg.get("images_per_page") or 36)
+        paginator = Paginator(filtered_photos, per_page)
+        page_obj = paginator.get_page(request.GET.get("page") or 1)
+        page_albums = []
+        page_photos = page_obj.object_list
 
     ctx.update({
         "page_obj": page_obj,
-        "photos": page_obj.object_list,
-        "album_groups": album_groups,
-        "total_photos": len(filtered),
-        "available_albums": sorted(albums_map.items(), key=lambda x: x[1].lower()),
+        "albums": page_albums,
+        "photos": page_photos,
+        "total_albums": len(filtered_albums),
+        "total_photos": len(filtered_photos),
+        "has_recaps": has_recaps,
+        "available_albums": sorted(collections_map.items(), key=lambda x: x[1].lower()),
         "available_artists": sorted(artists_set, key=lambda s: s.lower()),
+        "available_years": sorted(years_set, reverse=True),
         "available_tags": sorted(tags_set, key=lambda s: s.lower())[:30],
         "active_source": active_source,
         "active_album": active_album,
         "active_artist": active_artist,
+        "active_year": active_year,
         "active_tag": active_tag,
         "active_query": active_query,
         "active_sort": active_sort,
@@ -2945,6 +3289,10 @@ def event_detail_view(request, pk):
             if len(upcoming_occurrences) >= 8:
                 break
 
+    recap_album = _load_public_recap_album(getattr(ev, "recap_entry_id", None))
+    if not recap_album and tpl:
+        recap_album = _resolve_offering_recaps([tpl]).get(tpl.id)
+
     ctx.update({
         "ev": ev,
         "offering": tpl,
@@ -2958,6 +3306,7 @@ def event_detail_view(request, pk):
         "is_full": bool(mp and rc >= mp),
         "seats_left": max(0, mp - rc) if mp else None,
         "upcoming_occurrences": upcoming_occurrences,
+        "recap_album": recap_album,
     })
     return render(request, "site_kit/event_detail.html", ctx)
 
@@ -3270,6 +3619,11 @@ def _build_program_data(
                 continue
     except Exception:
         logger.exception("Jahresprogramm konnte nicht aufgebaut werden")
+
+    if items:
+        recap_map = _resolve_offering_recaps([it["offering"] for it in items])
+        for it in items:
+            it["recap"] = recap_map.get(it["offering"].id)
 
     return {
         "items": items,

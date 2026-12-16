@@ -16,12 +16,6 @@
         <a href="{% url 'site_kit:newsletter_manage' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
             <i class="bi bi-envelope-paper me-1"></i>{% trans "Newsletter" %}
         </a>
-        {% url 'design_studio:media_library' as ds_media_url %}
-        {% if ds_media_url %}
-        <a href="{{ ds_media_url }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
-            <i class="bi bi-images me-1"></i>{% trans "Mediathek" %}
-        </a>
-        {% endif %}
         <a href="{% url 'design_studio:studio' %}#dsCardWeb" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
             <i class="bi bi-globe2 me-1"></i>{% trans "Web-Studio" %}
         </a>

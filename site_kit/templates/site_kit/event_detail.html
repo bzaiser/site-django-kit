@@ -83,6 +83,34 @@
                 </div>
             </div>
             {% endif %}
+
+            {% if recap_album and recap_album.photos %}
+            <div class="mt-4 pt-3 border-top">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <h2 class="h5 fw-bold mb-0"><i class="bi bi-images text-primary me-1"></i>Nachlese &amp; Impressionen</h2>
+                    <a href="{{ recap_album.detail_url }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                        Alle {{ recap_album.photo_count }} Fotos im Album &rarr;
+                    </a>
+                </div>
+                {% if recap_album.notes %}
+                <p class="small text-muted mb-3">{{ recap_album.notes|truncatechars:280 }}</p>
+                {% endif %}
+                <div class="row g-2">
+                    {% for p in recap_album.photos|slice:":8" %}
+                    <div class="col-6 col-sm-4 col-md-3">
+                        <div class="rounded-3 overflow-hidden bg-body-tertiary shadow-sm" style="aspect-ratio: 4/3; cursor: pointer;"
+                             onclick="openSiteGalleryLightbox(this)"
+                             data-gal-group="ev-recap-{{ ev.id }}"
+                             data-gal-idx="{{ forloop.counter0 }}"
+                             data-gal-src="{{ p.full_src }}"
+                             data-gal-caption="{{ p.caption|default:recap_album.title }}">
+                            <img src="{{ p.src }}" alt="{{ p.caption|default:recap_album.title }}" loading="lazy" decoding="async" class="w-100 h-100 object-fit-cover">
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
         </div>
     </article>
 </div>
