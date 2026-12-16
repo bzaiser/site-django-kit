@@ -132,14 +132,19 @@ td.fold-mark-edge { border-right: 0.25mm solid #94a3b8; }
 .fold-item-title { font-weight: bold; font-size: 8.6pt; color: #0f172a; }
 .fold-item-meta { font-size: 7.2pt; color: #475569; }
 .fold-back { border-top: 1px solid #cbd5e1; margin-top: 8px; padding-top: 6px; font-size: 7.4pt; color: #475569; }
-.booklet-card {
-    border: 1px solid #cbd5e1;
-    border-top: 3px solid {% if print_cfg.color_scheme == 'bw' %}#111827{% elif print_cfg.color_scheme == 'warm' %}#9a3412{% else %}{{ accent }}{% endif %};
-    background: #ffffff;
-    padding: 8px 10px;
-}
-.booklet-img-top { width: 100%; max-height: 54mm; border: 1px solid #e2e8f0; margin-bottom: 6px; }
-.booklet-page-num { font-size: 7pt; color: #94a3b8; text-align: right; margin-top: 6px; }
+.booklet-card { padding: 2mm 2mm; }
+.booklet-title { font-size: 12pt; font-weight: bold; color: #0f172a; margin: 0 0 2px 0; }
+.booklet-inst { font-size: 8.5pt; color: #475569; margin: 0 0 8px 0; }
+.booklet-img-top { width: 100%; max-height: 46mm; border: 1px solid #cbd5e1; margin-bottom: 6px; }
+.booklet-img-side { width: 38mm; max-height: 46mm; border: 1px solid #cbd5e1; }
+table.bk-rows { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 8.2pt; }
+table.bk-rows td { vertical-align: top; padding: 3px 0; }
+table.bk-rows td.bk-lbl { width: 30mm; font-weight: bold; color: #0f172a; padding-right: 4px; }
+table.bk-price { width: 64mm; border-collapse: collapse; }
+table.bk-price td { padding: 1px 0; }
+table.bk-price td.bk-amt { text-align: right; }
+.bk-contact { margin-top: 12px; font-size: 8.2pt; color: #0f172a; }
+.booklet-page-num { font-size: 7pt; color: #94a3b8; text-align: right; margin-top: 8px; }
 {% endif %}
 @media print { .no-print { display: none !important; } }
 {% endwith %}
@@ -263,42 +268,73 @@ td.fold-mark-edge { border-right: 0.25mm solid #94a3b8; }
                 {% elif pg.kind == 'item' %}
                 {% with item=pg.item o=pg.item.offering %}
                 <div class="booklet-card">
-                    {% if print_cfg.show_images and o.resolved_image_url %}
+                    {% if print_cfg.show_images and o.resolved_image_url and print_cfg.image_position == 'top' %}
                     <div><img src="{{ o.resolved_image_url }}" class="booklet-img-top" alt=""></div>
                     {% endif %}
-                    {% if o.category %}<div class="cat-pill">{{ o.category.name }}</div>{% endif %}
-                    <h2 class="title">{{ o.title }}</h2>
-                    {% if print_cfg.show_instructor and o.instructor_name %}<div class="sub">Leitung: {{ o.instructor_name }}</div>{% endif %}
-                    {% if print_cfg.show_description != 'off' and item.description_text %}
-                    <div class="desc">{% if print_cfg.show_description == 'short' %}{{ item.description_text|truncatechars:180 }}{% else %}{{ item.description_text|truncatechars:420|linebreaksbr }}{% endif %}</div>
-                    {% endif %}
-                    {% if print_cfg.show_notes %}
-                        {% if o.bring_along_note %}<div class="meta"><strong>Bitte mitbringen:</strong> {{ o.bring_along_note }}</div>{% endif %}
-                        {% if o.material_note %}<div class="meta">{{ o.material_note }}</div>{% endif %}
-                    {% endif %}
-                    {% if print_cfg.show_events and item.events %}
-                    <div class="box">
-                        {% for er in item.events %}
-                        <div class="event-row"><strong>{{ forloop.counter }}. Termin:</strong> {{ er.event.start_at|date:"d.m.Y H:i" }}–{{ er.event.end_at|date:"H:i" }} Uhr{% if er.event.location %} · {{ er.event.location }}{% endif %}</div>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
-                    {% if print_cfg.show_prices %}
-                        {% if o.fee_amount is not None or o.fee_non_member is not None %}
-                        <div class="box">
-                            <strong>Gebühren:</strong>
-                            {% if o.fee_amount is not None %}Mitglieder {{ o.fee_amount|floatformat:2 }} €{% endif %}
-                            {% if o.fee_non_member is not None %} · Nichtmitglieder {{ o.fee_non_member|floatformat:2 }} €{% endif %}
-                            {% if o.fee_reduced is not None %} · Ermäßigt {{ o.fee_reduced|floatformat:2 }} €{% endif %}
-                        </div>
+                    <table class="card-head">
+                        <tr>
+                            {% if print_cfg.show_images and o.resolved_image_url %}
+                                {% if print_cfg.image_position == 'left' or print_cfg.image_position == 'alternate' and panel.num|divisibleby:2 %}
+                                <td style="width: 41mm; padding-right: 4mm;">
+                                    <img src="{{ o.resolved_image_url }}" class="booklet-img-side" alt="">
+                                </td>
+                                {% endif %}
+                            {% endif %}
+                            <td>
+                                <div class="booklet-title">{{ o.title }}</div>
+                                {% if print_cfg.show_instructor and o.instructor_name %}<div class="booklet-inst">mit {{ o.instructor_name }}</div>{% endif %}
+                                {% if print_cfg.show_description != 'off' and item.description_text %}
+                                <div class="desc">{% if print_cfg.show_description == 'short' %}{{ item.description_text|truncatechars:180 }}{% else %}{{ item.description_text|truncatechars:460|linebreaksbr }}{% endif %}</div>
+                                {% endif %}
+                            </td>
+                            {% if print_cfg.show_images and o.resolved_image_url %}
+                                {% if print_cfg.image_position == 'right' or not print_cfg.image_position or print_cfg.image_position == 'alternate' and not panel.num|divisibleby:2 %}
+                                <td style="width: 41mm; padding-left: 4mm;">
+                                    <img src="{{ o.resolved_image_url }}" class="booklet-img-side" alt="">
+                                </td>
+                                {% endif %}
+                            {% endif %}
+                        </tr>
+                    </table>
+                    <table class="bk-rows">
+                        {% if print_cfg.show_notes and o.bring_along_note %}
+                        <tr><td class="bk-lbl">Bitte mitbringen:</td><td>{{ o.bring_along_note }}</td></tr>
                         {% endif %}
-                    {% endif %}
+                        {% if print_cfg.show_events and item.events %}
+                        <tr>
+                            <td class="bk-lbl">{% if item.events|length > 1 %}Termine:{% else %}Termin:{% endif %}</td>
+                            <td>
+                                {% for er in item.events %}
+                                <div>{{ er.event.start_at|date:"D, d.m.Y · H:i" }}–{{ er.event.end_at|date:"H:i" }} Uhr{% if er.event.location %} · {{ er.event.location }}{% endif %}</div>
+                                {% endfor %}
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% if print_cfg.show_prices and o.fee_amount is not None or print_cfg.show_prices and o.fee_non_member is not None %}
+                        <tr>
+                            <td class="bk-lbl">Kosten:</td>
+                            <td>
+                                <table class="bk-price">
+                                    {% if o.fee_amount is not None %}<tr><td>Mitglieder</td><td class="bk-amt">{{ o.fee_amount|floatformat:2 }} €</td></tr>{% endif %}
+                                    {% if o.fee_non_member is not None %}<tr><td>Nichtmitglieder</td><td class="bk-amt">{{ o.fee_non_member|floatformat:2 }} €</td></tr>{% endif %}
+                                    {% if o.fee_reduced is not None %}<tr><td>Ermäßigt</td><td class="bk-amt">{{ o.fee_reduced|floatformat:2 }} €</td></tr>{% endif %}
+                                </table>
+                                {% if print_cfg.show_notes and o.material_note %}<div style="margin-top:3px;">{{ o.material_note }}</div>{% endif %}
+                            </td>
+                        </tr>
+                        {% elif print_cfg.show_notes and o.material_note %}
+                        <tr><td class="bk-lbl">Material:</td><td>{{ o.material_note }}</td></tr>
+                        {% endif %}
+                    </table>
                     {% if print_cfg.show_contact %}
                         {% if o.responsible_name or item.responsible_person %}
-                        <div class="meta" style="margin-top: 5px;">
-                            <strong>Anmeldung &amp; Kontakt:</strong> {{ o.responsible_name|default:item.responsible_person.full_name }}
-                            {% if item.responsible_person and item.responsible_person.phone %} · {{ item.responsible_person.phone }}{% endif %}
-                            {% if item.responsible_person and item.responsible_person.email %} · {{ item.responsible_person.email }}{% endif %}
+                        <div class="bk-contact">
+                            <div><strong>Anmeldung und Ansprechpartner:</strong></div>
+                            <div>
+                                {{ o.responsible_name|default:item.responsible_person.full_name }}
+                                {% if item.responsible_person and item.responsible_person.phone %} &nbsp;&nbsp; {{ item.responsible_person.phone }}{% endif %}
+                                {% if item.responsible_person and item.responsible_person.email %} &nbsp;&nbsp; {{ item.responsible_person.email }}{% endif %}
+                            </div>
                         </div>
                         {% endif %}
                     {% endif %}

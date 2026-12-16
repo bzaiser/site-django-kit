@@ -2651,9 +2651,11 @@ class SiteKitTests(TestCase):
         self.assertIn("size: A4 landscape;", html_b)
         self.assertEqual(html_b.count('class="fold-sheet'), 4)
         self.assertIn("booklet-card", html_b)
+        self.assertIn("bk-rows", html_b)
         self.assertIn("/media/k1.jpg", html_b)
         self.assertContains(r_get, "booklet_a5")
         self.assertContains(r_get, "pbBookletMode")
+        self.assertContains(r_get, "pb-bk-flow")
 
 
 

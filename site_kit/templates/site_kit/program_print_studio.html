@@ -419,18 +419,72 @@ body {
     display: flex; flex-direction: column; gap: 1.5mm;
 }
 .pb-f-qr { display: flex; align-items: center; gap: 3mm; margin-top: 1mm; }
-/* A5-Heft (booklet_a5): Magazin-Karten-Optik auf je einer A5-Haelfte */
-.pb-booklet-panel .pb-card {
-    flex: 1;
-    margin: 0 !important;
-    padding: 4mm 4.5mm;
-    overflow: hidden;
-    font-size: 1em;
+/* A5-Heft (booklet_a5): Offenes Broschueren-Layout mit Textumfluss & 2-Spalten-Infos */
+[data-is-booklet="1"] .pb-fold-sheet {
+    font-size: calc(var(--pb-font-base) * 0.92);
+    line-height: 1.44;
 }
-.pb-booklet-panel .pb-card-img-wrap { width: 38mm; }
-[data-image-pos="top"] .pb-booklet-panel .pb-card-img-wrap { width: 100%; max-height: 44mm; }
-.pb-booklet-panel .pb-f-cover-img { max-height: 62mm; }
-.pb-booklet-pnum { font-size: 0.72em; color: var(--pb-muted); text-align: right; margin-top: auto; }
+.pb-booklet-panel {
+    padding: max(var(--pb-safe-margin, 6mm), 10mm) max(var(--pb-safe-margin, 6mm), 11mm);
+    gap: 2.5mm;
+}
+.pb-bk-flow { display: block; }
+.pb-bk-flow::after { content: ""; display: table; clear: both; }
+.pb-bk-img {
+    float: right;
+    width: 39mm;
+    max-height: 48mm;
+    object-fit: cover;
+    margin: 0 0 3mm 4.5mm;
+    border: 1px solid #cbd5e1;
+    border-radius: 2px;
+    display: block;
+}
+.pb-bk-img-left { float: left; margin: 0 4.5mm 3mm 0; }
+.pb-bk-img-top { float: none; width: 100%; max-height: 48mm; margin: 0 0 3mm 0; }
+.pb-bk-title {
+    font-size: 1.3em;
+    font-weight: 500;
+    color: var(--pb-ink);
+    margin: 0 0 0.8mm;
+    line-height: 1.22;
+}
+.pb-bk-inst { font-size: 0.92em; color: var(--pb-muted); margin: 0 0 3.5mm; }
+.pb-bk-desc { font-size: 0.93em; color: var(--pb-ink); line-height: 1.44; margin: 0; }
+.pb-bk-rows { display: flex; flex-direction: column; gap: 3.5mm; margin-top: 4mm; font-size: 0.89em; }
+.pb-bk-row { display: grid; grid-template-columns: 31mm 1fr; gap: 1mm 3mm; align-items: baseline; }
+.pb-bk-label { color: var(--pb-ink); font-weight: 500; }
+.pb-bk-val { color: var(--pb-ink); }
+.pb-bk-price-tbl { width: 100%; max-width: 68mm; border-collapse: collapse; }
+.pb-bk-price-tbl td { padding: 0.35mm 0; vertical-align: top; }
+.pb-bk-price-tbl td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pb-bk-material { margin-top: 2mm; color: var(--pb-ink); }
+.pb-bk-contact { margin-top: auto; padding-top: 4mm; font-size: 0.89em; color: var(--pb-ink); }
+.pb-bk-contact-title { margin-bottom: 2.2mm; font-weight: 500; }
+.pb-bk-contact-line { display: flex; flex-wrap: wrap; gap: 1mm 6mm; }
+.pb-booklet-pnum { font-size: 0.72em; color: var(--pb-muted); text-align: right; margin-top: 1.5mm; }
+/* Geklontes Magazin-Deckblatt & Teilnahmebedingungen fuer A5-Heft */
+.pb-booklet-panel .pb-cover {
+    margin: 0; border-radius: 6px; flex: 1; display: flex; flex-direction: column;
+    page-break-after: auto; break-after: auto;
+}
+.pb-booklet-panel .pb-cover-gallery { min-height: 0; flex: 1; padding: 7mm 6mm; }
+.pb-booklet-panel .pb-gal-center { padding: 4mm 0; }
+.pb-booklet-panel .pb-gal-title { font-size: 1.65em; margin-bottom: 3mm; }
+.pb-booklet-panel .pb-gal-artwork { max-width: 82mm; padding: 2.5mm; }
+.pb-booklet-panel .pb-gal-artwork img { max-height: 58mm; }
+.pb-booklet-panel .pb-gal-bottom { gap: 4mm; padding-top: 3mm; }
+.pb-booklet-panel .pb-qr-card { width: 78px; padding: 5px; }
+.pb-booklet-panel .pb-cover-hero { padding: 8mm 7mm 6mm; }
+.pb-booklet-panel .pb-cover-title { font-size: 1.6em; }
+.pb-booklet-panel .pb-cover-body { padding: 6mm 7mm; gap: 5mm; }
+.pb-booklet-panel .pb-terms-page {
+    margin: 0; padding: 5mm 5.5mm; border-radius: 6px; font-size: 0.86em;
+    page-break-before: auto; break-before: auto;
+}
+.pb-booklet-panel .pb-terms-page h2 { font-size: 1.2em; margin-bottom: 3mm; }
+.pb-booklet-panel .pb-terms-row { grid-template-columns: 30mm 1fr; gap: 2mm 4mm; padding: 2mm 0; }
+.pb-booklet-panel .pb-about { margin-top: auto; padding-top: 3mm; font-size: 0.8em; }
 @media screen {
     .pb-fold-panel:not(:last-child) { border-right: 1px dashed #cbd5e1; }
     .pb-fold-num-badge {
@@ -848,7 +902,16 @@ body {
                             <div class="pb-cards">
                                 {% for item in grp.items %}
                                 {% with o=item.offering %}
-                                <div class="pb-card" data-pb-offering="{{ o.id }}">
+                                <div class="pb-card" data-pb-offering="{{ o.id }}"
+                                     data-bk-inst="{{ o.instructor_name|default:''|escape }}"
+                                     data-bk-bring="{{ o.bring_along_note|default:''|escape }}"
+                                     data-bk-material="{{ o.material_note|default:''|escape }}"
+                                     data-bk-fee-m="{% if o.fee_amount is not None %}{{ o.fee_amount|floatformat:2 }} €{% endif %}"
+                                     data-bk-fee-nm="{% if o.fee_non_member is not None %}{{ o.fee_non_member|floatformat:2 }} €{% endif %}"
+                                     data-bk-fee-red="{% if o.fee_reduced is not None %}{{ o.fee_reduced|floatformat:2 }} €{% endif %}"
+                                     data-bk-contact-name="{% if o.responsible_name %}{{ o.responsible_name|escape }}{% elif item.responsible_person %}{{ item.responsible_person.full_name|escape }}{% endif %}"
+                                     data-bk-contact-phone="{% if item.responsible_person and item.responsible_person.phone %}{{ item.responsible_person.phone|escape }}{% endif %}"
+                                     data-bk-contact-email="{% if item.responsible_person and item.responsible_person.email %}{{ item.responsible_person.email|escape }}{% elif branding.email %}{{ branding.email|escape }}{% endif %}">
                                     <div class="pb-card-top">
                                         {% if o.resolved_image_url %}
                                         <div class="pb-card-img-wrap">
@@ -1267,45 +1330,97 @@ body {
 
                 var pg = p.page;
                 if (pg.kind === 'cover') {
-                    var cov = document.createElement('div');
-                    cov.style.cssText = 'display:flex;flex-direction:column;gap:3mm;flex:1;';
-                    cov.innerHTML = '<div class="pb-f-hero"><div class="pb-f-hero-title">' + escHtml(orgName) + ' – ' + escHtml(progTitle) + '</div>'
-                        + (subText ? '<div class="pb-f-hero-sub">' + escHtml(subText) + '</div>' : '') + '</div>'
-                        + (cfg.cover_image_url ? '<img class="pb-f-cover-img" src="' + escHtml(cfg.cover_image_url) + '" alt="">' : '')
-                        + (cfg.foreword_text ? '<div class="pb-f-foreword"><strong>' + escHtml(cfg.foreword_title || 'Herzlich willkommen') + ':</strong> ' + escHtml(cfg.foreword_text) + '</div>' : '')
-                        + '<div class="pb-f-back"><div><strong>' + escHtml(orgName) + '</strong>' + (contactText ? ' · ' + escHtml(contactText) : '') + '</div>'
-                        + (cfg.show_qr ? '<div class="pb-f-qr"><div class="pb-qr-target" data-qr-url="' + escHtml(qrUrl) + '" data-qr-size="60"></div><span>Online-Programm &amp; Anmeldung</span></div>' : '')
-                        + '</div>';
-                    panelEl.appendChild(cov);
+                    var origCov = document.querySelector('.pb-doc .pb-cover');
+                    if (origCov) {
+                        var covClone = origCov.cloneNode(true);
+                        covClone.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+                        covClone.querySelectorAll('.pb-qr-target').forEach(function (q) { q.dataset.qrSize = '62'; });
+                        panelEl.appendChild(covClone);
+                    }
                 } else if (pg.kind === 'item') {
-                    var clone = pg.card.cloneNode(true);
-                    clone.classList.remove('pb-break-before');
-                    clone.style.display = '';
-                    clone.removeAttribute('data-pb-offering');
-                    panelEl.appendChild(clone);
-                    var pnum = document.createElement('div');
-                    pnum.className = 'pb-booklet-pnum';
-                    pnum.textContent = 'Seite ' + p.num;
-                    panelEl.appendChild(pnum);
+                    var c = pg.card;
+                    var imgEl = c.querySelector('.pb-card-img-wrap img');
+                    var imgUrl = imgEl ? (imgEl.getAttribute('src') || '') : '';
+                    var titleTxt = (c.querySelector('.pb-card-title') || {}).textContent || '';
+                    var instTxt = c.dataset.bkInst || '';
+                    var descEl = cfg.show_description === 'short' ? c.querySelector('.pb-desc-short') : c.querySelector('.pb-desc-full');
+                    var descHtml = (cfg.show_description !== 'off' && descEl) ? descEl.innerHTML : '';
+
+                    var pos = cfg.image_position || 'right';
+                    if (pos === 'alternate') pos = (p.num % 2 === 0) ? 'left' : 'right';
+                    var imgCls = pos === 'top' ? 'pb-bk-img pb-bk-img-top' : (pos === 'left' ? 'pb-bk-img pb-bk-img-left' : 'pb-bk-img');
+
+                    var html = '<div class="pb-bk-flow">';
+                    if (cfg.show_images && imgUrl) {
+                        html += '<img class="' + imgCls + '" src="' + escHtml(imgUrl) + '" alt="">';
+                    }
+                    html += '<h3 class="pb-bk-title">' + escHtml(titleTxt) + '</h3>';
+                    if (cfg.show_instructor && instTxt) {
+                        html += '<div class="pb-bk-inst">mit ' + escHtml(instTxt) + '</div>';
+                    }
+                    if (descHtml) {
+                        html += '<div class="pb-bk-desc">' + descHtml + '</div>';
+                    }
+                    html += '</div>';
+
+                    var rowsHtml = '';
+                    var bringTxt = c.dataset.bkBring || '';
+                    var matTxt = c.dataset.bkMaterial || '';
+                    if (cfg.show_notes && bringTxt) {
+                        rowsHtml += '<div class="pb-bk-row"><div class="pb-bk-label">Bitte mitbringen:</div><div class="pb-bk-val">' + escHtml(bringTxt) + '</div></div>';
+                    }
+                    if (cfg.show_events) {
+                        var evDivs = c.querySelectorAll('.pb-meta-events > div');
+                        if (evDivs.length) {
+                            var evLabels = [], evVals = [];
+                            evDivs.forEach(function (d, idx) {
+                                evLabels.push(evDivs.length > 1 ? ((idx + 1) + '. Kurs:') : 'Termin:');
+                                evVals.push(escHtml(d.textContent.trim()));
+                            });
+                            rowsHtml += '<div class="pb-bk-row"><div class="pb-bk-label">' + evLabels.join('<br>') + '</div><div class="pb-bk-val">' + evVals.join('<br>') + '</div></div>';
+                        }
+                    }
+                    var feeM = c.dataset.bkFeeM || '', feeNm = c.dataset.bkFeeNm || '', feeRed = c.dataset.bkFeeRed || '';
+                    if (cfg.show_prices && (feeM || feeNm || feeRed)) {
+                        var pt = '<table class="pb-bk-price-tbl">';
+                        if (feeM) pt += '<tr><td>Mitglieder</td><td>' + escHtml(feeM) + '</td></tr>';
+                        if (feeNm) pt += '<tr><td>Nichtmitglieder</td><td>' + escHtml(feeNm) + '</td></tr>';
+                        if (feeRed) pt += '<tr><td>Ermäßigt</td><td>' + escHtml(feeRed) + '</td></tr>';
+                        pt += '</table>';
+                        if (cfg.show_notes && matTxt) pt += '<div class="pb-bk-material">' + escHtml(matTxt) + '</div>';
+                        rowsHtml += '<div class="pb-bk-row"><div class="pb-bk-label">Kosten:</div><div class="pb-bk-val">' + pt + '</div></div>';
+                    } else if (cfg.show_notes && matTxt) {
+                        rowsHtml += '<div class="pb-bk-row"><div class="pb-bk-label">Material:</div><div class="pb-bk-val">' + escHtml(matTxt) + '</div></div>';
+                    }
+                    if (rowsHtml) html += '<div class="pb-bk-rows">' + rowsHtml + '</div>';
+
+                    var cName = c.dataset.bkContactName || '';
+                    var cPhone = c.dataset.bkContactPhone || '';
+                    var cEmail = c.dataset.bkContactEmail || '';
+                    if (cfg.show_contact && (cName || cPhone || cEmail)) {
+                        html += '<div class="pb-bk-contact"><div class="pb-bk-contact-title">Anmeldung und Ansprechpartner:</div><div class="pb-bk-contact-line">'
+                            + (cName ? '<span>' + escHtml(cName) + '</span>' : '')
+                            + (cPhone ? '<span>' + escHtml(cPhone) + '</span>' : '')
+                            + (cEmail ? '<span>' + escHtml(cEmail) + '</span>' : '')
+                            + '</div></div>';
+                    }
+                    html += '<div class="pb-booklet-pnum">Seite ' + p.num + '</div>';
+                    var bodyWrap = document.createElement('div');
+                    bodyWrap.style.cssText = 'display:flex;flex-direction:column;flex:1;';
+                    bodyWrap.innerHTML = html;
+                    panelEl.appendChild(bodyWrap);
                 } else if (pg.kind === 'back') {
-                    var bk = document.createElement('div');
-                    bk.className = 'pb-card';
-                    var bkHtml = '';
-                    if (cfg.show_terms) {
-                        bkHtml += '<h3 class="pb-card-title" style="color:var(--pb-accent);">Teilnahmebedingungen &amp; Anmeldung</h3>';
-                        if (cfg.terms_general) bkHtml += '<div class="pb-card-desc">' + escHtml(cfg.terms_general) + '</div>';
-                        if (cfg.terms_contacts) bkHtml += '<div class="pb-meta-grid"><div><strong>Ansprechpartner:</strong> ' + escHtml(cfg.terms_contacts) + '</div></div>';
-                        if (cfg.terms_registration) bkHtml += '<div class="pb-meta-grid"><div><strong>Anmeldung &amp; Rücktritt:</strong> ' + escHtml(cfg.terms_registration) + '</div></div>';
-                        if (cfg.terms_bank) bkHtml += '<div class="pb-meta-grid"><div><strong>Bankverbindung:</strong> ' + escHtml(cfg.terms_bank) + '</div></div>';
+                    var origTerms = document.getElementById('pbTermsSection');
+                    if (cfg.show_terms && origTerms) {
+                        var tClone = origTerms.cloneNode(true);
+                        tClone.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
+                        tClone.removeAttribute('id');
+                        panelEl.appendChild(tClone);
                     }
-                    if (cfg.show_about && aboutText) {
-                        bkHtml += '<div class="pb-card-desc"><strong>Über ' + escHtml(orgName) + ':</strong> ' + escHtml(aboutText) + '</div>';
+                    var origAbout = document.querySelector('.pb-doc .pb-about');
+                    if (cfg.show_about && origAbout) {
+                        panelEl.appendChild(origAbout.cloneNode(true));
                     }
-                    bkHtml += '<div class="pb-f-back"><div><strong>' + escHtml(orgName) + '</strong>' + (contactText ? ' · ' + escHtml(contactText) : '') + '</div>'
-                        + (cfg.show_qr ? '<div class="pb-f-qr"><div class="pb-qr-target" data-qr-url="' + escHtml(qrUrl) + '" data-qr-size="56"></div><span>Online-Programm &amp; Anmeldung</span></div>' : '')
-                        + '</div>';
-                    bk.innerHTML = bkHtml;
-                    panelEl.appendChild(bk);
                 }
                 sheetEl.appendChild(panelEl);
             });
