@@ -23,13 +23,14 @@
 [data-scheme="bw"]        { --pb-accent: #111827; --pb-ink: #111827; --pb-muted: #374151; --pb-surface: #f9fafb; --pb-border: #d1d5db; }
 [data-font="compact"]     { --pb-font-base: 8.8pt; }
 [data-font="large"]       { --pb-font-base: 10.8pt; }
-[data-layout="booklet"]   { --pb-paper-w: 297mm; }
 
 body {
     margin: 0;
     background: #e2e8f0;
     color: var(--pb-ink);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    orphans: 3;
+    widows: 3;
 }
 
 /* Top bar (screen only) */
@@ -96,7 +97,6 @@ body {
     padding: 14mm 15mm 12mm;
     display: flex; flex-direction: column; min-height: 240mm; justify-content: space-between;
 }
-[data-layout="booklet"] .pb-cover-gallery { min-height: 160mm; padding: 10mm 14mm; }
 .pb-gal-top {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
     padding-bottom: 5mm; border-bottom: 1.5px solid var(--pb-border);
@@ -139,6 +139,8 @@ body {
     padding: 9mm 11mm;
     margin-top: 8mm;
     background: #ffffff;
+}
+[data-break-cat="1"] .pb-terms-page {
     page-break-before: always;
     break-before: page;
 }
@@ -210,7 +212,6 @@ body {
 /* Cards Grid */
 .pb-cards { display: grid; grid-template-columns: 1fr; gap: 5mm; }
 [data-layout="compact"] .pb-cards { grid-template-columns: repeat(2, 1fr); gap: 4.5mm; }
-[data-layout="booklet"] .pb-cards { grid-template-columns: repeat(2, 1fr); gap: 5mm; }
 
 .pb-card {
     border: 1px solid var(--pb-border);
@@ -221,6 +222,50 @@ body {
     page-break-inside: avoid;
     break-inside: avoid;
     display: flex; flex-direction: column; gap: 2.5mm;
+}
+.pb-meta-grid, .pb-terms-row { page-break-inside: avoid; break-inside: avoid; }
+[data-break-avoid="0"] .pb-card,
+[data-break-avoid="0"] .pb-toc,
+[data-break-avoid="0"] .pb-about,
+[data-break-avoid="0"] .pb-meta-grid,
+[data-break-avoid="0"] .pb-terms-row,
+[data-break-avoid="0"] .pb-poster-table tr {
+    page-break-inside: auto;
+    break-inside: auto;
+}
+.pb-break-before,
+[data-break-cat="1"] .pb-cat-group.pb-cat-has-prev {
+    page-break-before: always;
+    break-before: page;
+}
+@media screen {
+    [data-break-cat="1"] .pb-cat-group.pb-cat-has-prev::before {
+        content: "Seitenumbruch";
+        display: block;
+        font-size: 0.7em;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #64748b;
+        border-top: 1.5px dashed #94a3b8;
+        padding-top: 2px;
+        margin: 4mm 0 2mm;
+        text-align: center;
+    }
+    .pb-card.pb-break-before { position: relative; margin-top: 5mm; }
+    .pb-card.pb-break-before::before {
+        content: "Neue Seite";
+        position: absolute;
+        top: -5mm;
+        left: 0;
+        right: 0;
+        font-size: 0.68em;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #64748b;
+        border-top: 1.5px dashed #94a3b8;
+        text-align: center;
+        line-height: 1.2;
+    }
 }
 .pb-card-top { display: flex; gap: 4.5mm; align-items: flex-start; }
 [data-layout="compact"] .pb-card-top { flex-direction: column; gap: 2.5mm; }
@@ -300,6 +345,88 @@ body {
 [data-show-about="0"] .pb-about { display: none !important; }
 [data-group-cat="0"] .pb-cat-head { display: none !important; }
 
+/* A4-Querformat Faltvorlagen (exakt 2 Blaetter fuer Duplex-Druck) */
+.pb-fold-stage { display: none; }
+[data-is-fold="1"] .pb-doc { display: none !important; }
+[data-is-fold="1"] .pb-fold-stage { display: flex; flex-direction: column; gap: 8mm; align-items: center; }
+.pb-fold-sheet-wrap { display: flex; flex-direction: column; gap: 2mm; }
+.pb-fold-sheet-label { font-size: 0.78rem; font-weight: 600; color: #475569; text-align: center; }
+.pb-fold-sheet {
+    position: relative;
+    width: 297mm;
+    height: 210mm;
+    background: #ffffff;
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.16);
+    border-radius: 3px;
+    display: grid;
+    overflow: hidden;
+    box-sizing: border-box;
+    font-size: calc(var(--pb-font-base) * 0.85);
+    line-height: 1.36;
+    color: var(--pb-ink);
+}
+.pb-fold-panel {
+    position: relative;
+    height: 210mm;
+    padding: var(--pb-safe-margin, 6mm);
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 2mm;
+}
+.pb-fold-mark {
+    display: none;
+    position: absolute;
+    width: 0;
+    height: 4mm;
+    border-left: 0.25mm solid #64748b;
+    pointer-events: none;
+    z-index: 5;
+}
+[data-fold-marks="1"] .pb-fold-mark { display: block; }
+.pb-fold-mark-top { top: 0; }
+.pb-fold-mark-bot { bottom: 0; }
+.pb-f-hero {
+    background: var(--pb-accent);
+    color: #ffffff;
+    border-radius: 5px;
+    padding: 3.5mm 4mm;
+}
+[data-scheme="bw"] .pb-f-hero { background: #111827; }
+.pb-f-hero-title { font-size: 1.25em; font-weight: 800; line-height: 1.18; }
+.pb-f-hero-sub { font-size: 0.82em; opacity: 0.9; margin-top: 1mm; }
+.pb-f-foreword { font-size: 0.82em; color: var(--pb-muted); background: var(--pb-surface); border-left: 2.5px solid var(--pb-accent); padding: 2mm 2.5mm; border-radius: 0 4px 4px 0; }
+.pb-f-cat {
+    font-size: 0.88em; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--pb-accent); border-bottom: 1.5px solid var(--pb-accent); padding-bottom: 0.8mm; margin-top: 1.5mm;
+}
+.pb-f-item {
+    border-left: 2.5px solid var(--pb-accent);
+    padding: 1mm 0 1mm 2.5mm;
+    display: flex; flex-direction: column; gap: 0.6mm;
+}
+.pb-f-item-title { font-weight: 700; font-size: 0.95em; color: var(--pb-ink); line-height: 1.2; }
+.pb-f-item-meta { font-size: 0.8em; color: var(--pb-muted); }
+.pb-f-back {
+    margin-top: auto;
+    border-top: 1px solid var(--pb-border);
+    padding-top: 2.5mm;
+    font-size: 0.78em;
+    color: var(--pb-muted);
+    display: flex; flex-direction: column; gap: 1.5mm;
+}
+.pb-f-qr { display: flex; align-items: center; gap: 3mm; margin-top: 1mm; }
+@media screen {
+    .pb-fold-panel:not(:last-child) { border-right: 1px dashed #cbd5e1; }
+    .pb-fold-num-badge {
+        position: absolute; top: 1.5mm; right: 2mm;
+        font-size: 6.5pt; font-weight: 700; color: #94a3b8;
+        background: rgba(255, 255, 255, 0.88); padding: 0 3px; border-radius: 3px;
+        pointer-events: none;
+    }
+}
+
 /* True Print CSS */
 @media print {
     body { background: #ffffff !important; }
@@ -312,6 +439,16 @@ body {
         box-shadow: none !important;
         border-radius: 0 !important;
         padding: 0 !important;
+    }
+    [data-is-fold="1"] .pb-fold-stage { display: block !important; gap: 0 !important; }
+    .pb-fold-sheet-wrap { display: block !important; gap: 0 !important; page-break-after: always; break-after: page; }
+    .pb-fold-sheet-wrap:last-child { page-break-after: auto; break-after: auto; }
+    .pb-fold-sheet {
+        width: 297mm !important;
+        height: 210mm !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
     }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
@@ -347,7 +484,12 @@ body {
      data-show-qr="{% if print_cfg.show_qr %}1{% else %}0{% endif %}"
      data-show-terms="{% if print_cfg.show_terms %}1{% else %}0{% endif %}"
      data-show-about="{% if print_cfg.show_about %}1{% else %}0{% endif %}"
-     data-group-cat="{% if print_cfg.group_by_category %}1{% else %}0{% endif %}">
+     data-group-cat="{% if print_cfg.group_by_category %}1{% else %}0{% endif %}"
+     data-break-avoid="{% if print_cfg.break_avoid_inside %}1{% else %}0{% endif %}"
+     data-break-cat="{% if print_cfg.break_before_categories %}1{% else %}0{% endif %}"
+     data-is-fold="{% if is_fold %}1{% else %}0{% endif %}"
+     data-fold-marks="{% if print_cfg.fold_marks %}1{% else %}0{% endif %}"
+     style="--pb-safe-margin: {{ print_cfg.safe_margin_mm|default:'6' }}mm;">
 
     {# Slim sticky top bar (hidden when printing) #}
     <div class="pb-topbar no-print">
@@ -400,8 +542,26 @@ body {
                     <div class="d-grid gap-1">
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="magazine" class="form-check-input me-2" {% if print_cfg.layout == 'magazine' %}checked{% endif %}><strong>Magazin-Broschüre</strong> <span class="text-muted">(A4 Hoch, 1-spaltig)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="compact" class="form-check-input me-2" {% if print_cfg.layout == 'compact' %}checked{% endif %}><strong>Kompakt-Programm</strong> <span class="text-muted">(A4 Hoch, 2-spaltig)</span></label>
-                        <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="booklet" class="form-check-input me-2" {% if print_cfg.layout == 'booklet' %}checked{% endif %}><strong>Faltblatt / Übersicht</strong> <span class="text-muted">(A4 Quer, 2-spaltig)</span></label>
                         <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="poster" class="form-check-input me-2" {% if print_cfg.layout == 'poster' %}checked{% endif %}><strong>Aushang / Tabelle</strong> <span class="text-muted">(Schwarzes Brett)</span></label>
+                        <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="fold_a5" class="form-check-input me-2" {% if print_cfg.layout == 'fold_a5' %}checked{% endif %}><strong>A5-Faltblatt</strong> <span class="text-muted">(4-Seiter, A4 Quer, 2 Spalten)</span></label>
+                        <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="fold_din_wickel" class="form-check-input me-2" {% if print_cfg.layout == 'fold_din_wickel' %}checked{% endif %}><strong>DIN-Lang Wickelfalz</strong> <span class="text-muted">(6-Seiter, 97/100/100 mm)</span></label>
+                        <label class="btn btn-sm btn-outline-secondary text-start"><input type="radio" name="pb_layout" value="fold_din_zickzack" class="form-check-input me-2" {% if print_cfg.layout == 'fold_din_zickzack' %}checked{% endif %}><strong>DIN-Lang Leporello</strong> <span class="text-muted">(6-Seiter, Zickzack 3×99 mm)</span></label>
+                    </div>
+                    <div id="pbFoldOptions" class="mt-2 p-2 rounded border bg-light-subtle {% if not is_fold %}d-none{% endif %}">
+                        <div class="alert alert-info py-1 px-2 small mb-2">
+                            <i class="bi bi-printer me-1"></i><strong>Beidseitig drucken:</strong> An kurzer Kante spiegeln
+                        </div>
+                        <label class="form-check small mb-2">
+                            <input type="checkbox" class="form-check-input" data-pb-toggle="fold_marks" {% if print_cfg.fold_marks %}checked{% endif %}>
+                            Falzmarken anzeigen
+                        </label>
+                        <div class="d-flex align-items-center justify-content-between gap-2 small">
+                            <label for="pbSafeMargin" class="mb-0">Sicherer Druckrand (min. 6 mm)</label>
+                            <div class="input-group input-group-sm" style="width: 96px;">
+                                <input type="number" id="pbSafeMargin" class="form-control form-control-sm" min="6" max="20" value="{{ print_cfg.safe_margin_mm|default:'6' }}">
+                                <span class="input-group-text">mm</span>
+                            </div>
+                        </div>
                     </div>
                 </div></details>
 
@@ -483,6 +643,15 @@ body {
                 </div></details>
 
                 <details class="pb-acc" name="pbacc">
+                    <summary class="pb-acc-sum"><i class="bi bi-scissors me-1"></i> 3b. Seitenumbrüche</summary><div class="pt-2">
+                    <div class="d-flex flex-column gap-1 small">
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="break_avoid_inside" {% if print_cfg.break_avoid_inside %}checked{% endif %}> Umbrüche mitten in Blöcken vermeiden</label>
+                        <label class="form-check"><input type="checkbox" class="form-check-input" data-pb-toggle="break_before_categories" {% if print_cfg.break_before_categories %}checked{% endif %}> Neue Seite je Kategorie</label>
+                        <div class="text-muted mt-1" style="font-size: 0.78rem;">Manuelle Umbrüche pro Angebot lassen sich unter „6. Enthaltene Angebote“ setzen.</div>
+                    </div>
+                </div></details>
+
+                <details class="pb-acc" name="pbacc">
                     <summary class="pb-acc-sum"><i class="bi bi-pencil-square me-1"></i> 4. Deckblatt &amp; Vorwort</summary><div class="pt-2">
                     <select id="pbCoverStyle" class="form-select form-select-sm mb-2">
                         <option value="gallery" {% if print_cfg.cover_style == 'gallery' %}selected{% endif %}>Galerie-Deckblatt (Weiß + Titelbild)</option>
@@ -518,12 +687,18 @@ body {
                 {% if all_program_items %}
                 <details class="pb-acc" name="pbacc">
                     <summary class="pb-acc-sum"><i class="bi bi-list-check me-1"></i> 6. Enthaltene Angebote ({{ all_program_items|length }})</summary><div class="pt-2">
-                    <div class="border rounded-3 p-2 d-flex flex-column gap-1" style="max-height: 190px; overflow-y: auto;">
+                    <div class="border rounded-3 p-2 d-flex flex-column gap-1" style="max-height: 220px; overflow-y: auto;">
                         {% for item in all_program_items %}
-                        <label class="form-check small mb-0">
-                            <input type="checkbox" class="form-check-input pb-offering-cb" value="{{ item.offering.id }}" {% if item.offering.id|stringformat:"s" not in print_cfg.hidden_offering_ids %}checked{% endif %}>
-                            <span class="text-truncate">{{ item.offering.title }}</span>
-                        </label>
+                        <div class="d-flex align-items-center justify-content-between gap-2 small">
+                            <label class="form-check mb-0 text-truncate" style="min-width: 0;">
+                                <input type="checkbox" class="form-check-input pb-offering-cb" value="{{ item.offering.id }}" {% if item.offering.id|stringformat:"s" not in print_cfg.hidden_offering_ids %}checked{% endif %}>
+                                <span class="text-truncate">{{ item.offering.title }}</span>
+                            </label>
+                            <label class="form-check mb-0 text-nowrap text-muted" style="font-size: 0.75rem;" title="Vor diesem Angebot neue Seite beginnen">
+                                <input type="checkbox" class="form-check-input pb-break-cb" value="{{ item.offering.id }}" {% if item.offering.id|stringformat:"s" in break_offering_ids %}checked{% endif %}>
+                                Neue Seite
+                            </label>
+                        </div>
                         {% endfor %}
                     </div>
                 </div></details>
@@ -802,6 +977,13 @@ body {
                         <span>{{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</span>
                     </footer>
                 </article>
+                <div id="pbFoldStage" class="pb-fold-stage"
+                     data-org-name="{{ branding.org_name|default:site_cfg.site_name|escape }}"
+                     data-prog-title="{{ program_title|default:'Jahresprogramm'|escape }}{% if not program_title_has_year %} {{ active_year }}{% endif %}"
+                     data-tagline="{{ branding.tagline|default:site_cfg.tagline|escape }}"
+                     data-about="{{ branding.about_short|default:''|escape }}"
+                     data-contact="{{ branding.address|default:''|escape }}{% if branding.website %} · {{ branding.website|escape }}{% endif %}{% if branding.email %} · {{ branding.email|escape }}{% endif %}"
+                     data-qr-url="{{ program_public_url|escape }}"></div>
             </div>
         </main>
     </div>
@@ -826,8 +1008,162 @@ body {
         });
     }
 
+    var FOLD_SPECS = {
+        fold_a5: { panels: 4, sheets: [[[4, 148.5], [1, 148.5]], [[2, 148.5], [3, 148.5]]] },
+        fold_din_wickel: { panels: 6, sheets: [[[5, 97], [6, 100], [1, 100]], [[2, 100], [3, 100], [4, 97]]] },
+        fold_din_zickzack: { panels: 6, sheets: [[[5, 99], [6, 99], [1, 99]], [[2, 99], [3, 99], [4, 99]]] }
+    };
+
+    function escHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderFoldSheets() {
+        var stage = document.getElementById('pbFoldStage');
+        var spec = FOLD_SPECS[cfg.layout];
+        if (!stage || !spec) return;
+        var n = spec.panels;
+        var safeM = Math.max(6, Math.min(20, parseInt(cfg.safe_margin_mm || '6', 10) || 6));
+        var cap = Math.max(80, 210 - 2 * safeM - 10);
+        var widths = {};
+        spec.sheets.forEach(function (sh) { sh.forEach(function (p) { widths[p[0]] = p[1]; }); });
+        var panels = {}, used = {};
+        for (var i = 1; i <= n; i++) { panels[i] = []; used[i] = 0; }
+        used[1] = 44;
+        used[n] = 32;
+
+        var hidden = new Set((cfg.hidden_offering_ids || []).map(String));
+        var breakIds = new Set((cfg.break_before_offering_ids || []).map(String));
+        var seq = [];
+        document.querySelectorAll('.pb-cat-group').forEach(function (grp) {
+            var cname = (grp.querySelector('.pb-cat-head h2') || {}).textContent || '';
+            var items = [];
+            grp.querySelectorAll('.pb-card[data-pb-offering]').forEach(function (card) {
+                var oid = String(card.dataset.pbOffering || '');
+                if (hidden.has(oid)) return;
+                var evs = [];
+                card.querySelectorAll('.pb-meta-events > div').forEach(function (d) { evs.push(d.textContent.trim()); });
+                var prices = [];
+                card.querySelectorAll('.pb-meta-prices > div').forEach(function (d) { prices.push(d.textContent.trim()); });
+                items.push({
+                    id: oid,
+                    title: (card.querySelector('.pb-card-title') || {}).textContent || '',
+                    inst: (card.querySelector('.pb-card-inst') || {}).textContent || '',
+                    desc: (card.querySelector('.pb-desc-short') || {}).textContent || '',
+                    events: evs,
+                    prices: prices
+                });
+            });
+            if (!items.length) return;
+            if (cfg.group_by_category && cname) {
+                seq.push({ kind: 'cat', name: cname, force: !!cfg.break_before_categories && seq.length > 0 });
+            }
+            items.forEach(function (it) {
+                seq.push({ kind: 'item', item: it, force: breakIds.has(it.id) });
+            });
+        });
+
+        function estH(it, w) {
+            var cpl = Math.max(20, Math.floor(w * 0.58));
+            var desc = cfg.show_description === 'off' ? '' : (it.desc || '').slice(0, 150);
+            var lines = desc ? Math.ceil(desc.length / cpl) : 0;
+            var evCnt = cfg.show_events ? it.events.length : 0;
+            return 16 + 3.4 * lines + 3.8 * evCnt;
+        }
+
+        var cur = 1;
+        seq.forEach(function (e, idx) {
+            var h = e.kind === 'cat'
+                ? 8.5 + (idx + 1 < seq.length && seq[idx + 1].kind === 'item' ? estH(seq[idx + 1].item, widths[cur]) : 0)
+                : estH(e.item, widths[cur]);
+            if (panels[cur].length && (e.force || used[cur] + h > cap)) {
+                cur = Math.min(cur + 1, n);
+            }
+            panels[cur].push(e);
+            used[cur] += e.kind === 'cat' ? 8.5 : estH(e.item, widths[cur]);
+        });
+
+        var orgName = stage.dataset.orgName || '';
+        var progTitle = stage.dataset.progTitle || '';
+        var subText = cfg.cover_subtitle || stage.dataset.tagline || '';
+        var aboutText = stage.dataset.about || '';
+        var contactText = stage.dataset.contact || '';
+        var qrUrl = stage.dataset.qrUrl || window.location.href;
+        var sheetTitles = ['Blatt 1 – Außenseite (Vorderseite)', 'Blatt 2 – Innenseite (Rückseite)'];
+
+        var html = '';
+        spec.sheets.forEach(function (sh, si) {
+            var cols = sh.map(function (p) { return p[1] + 'mm'; }).join(' ');
+            var orderStr = sh.map(function (p) { return 'S. ' + p[0] + ' (' + p[1] + ' mm)'; }).join(' | ');
+            var marks = '';
+            var acc = 0;
+            for (var m = 0; m < sh.length - 1; m++) {
+                acc += sh[m][1];
+                marks += '<span class="pb-fold-mark pb-fold-mark-top" style="left:' + acc + 'mm;"></span>';
+                marks += '<span class="pb-fold-mark pb-fold-mark-bot" style="left:' + acc + 'mm;"></span>';
+            }
+            var panelsHtml = '';
+            sh.forEach(function (p) {
+                var num = p[0];
+                var body = '<span class="pb-fold-num-badge no-print">S. ' + num + '</span>';
+                if (num === 1) {
+                    body += '<div class="pb-f-hero"><div class="pb-f-hero-title">' + escHtml(orgName) + ' – ' + escHtml(progTitle) + '</div>'
+                         + (subText ? '<div class="pb-f-hero-sub">' + escHtml(subText) + '</div>' : '') + '</div>';
+                    if (cfg.show_cover && cfg.foreword_text) {
+                        body += '<div class="pb-f-foreword"><strong>' + escHtml(cfg.foreword_title || 'Herzlich willkommen') + ':</strong> ' + escHtml(cfg.foreword_text.slice(0, 200)) + '</div>';
+                    }
+                }
+                panels[num].forEach(function (e) {
+                    if (e.kind === 'cat') {
+                        body += '<div class="pb-f-cat">' + escHtml(e.name) + '</div>';
+                    } else {
+                        var it = e.item;
+                        body += '<div class="pb-f-item"><div class="pb-f-item-title">' + escHtml(it.title) + '</div>';
+                        if (cfg.show_instructor && it.inst) body += '<div class="pb-f-item-meta">' + escHtml(it.inst) + '</div>';
+                        if (cfg.show_description !== 'off' && it.desc) body += '<div class="pb-f-item-meta">' + escHtml(it.desc.slice(0, 140)) + '</div>';
+                        if (cfg.show_events && it.events.length) {
+                            it.events.forEach(function (ev) { body += '<div class="pb-f-item-meta">' + escHtml(ev) + '</div>'; });
+                        }
+                        if (cfg.show_prices && it.prices.length) {
+                            body += '<div class="pb-f-item-meta">' + escHtml(it.prices.join(' · ')) + '</div>';
+                        }
+                        body += '</div>';
+                    }
+                });
+                if (num === n) {
+                    body += '<div class="pb-f-back">';
+                    if (cfg.show_terms && cfg.terms_general) body += '<div><strong>Hinweise:</strong> ' + escHtml(cfg.terms_general.slice(0, 200)) + '</div>';
+                    if (cfg.show_about && aboutText) body += '<div><strong>' + escHtml(orgName) + ':</strong> ' + escHtml(aboutText.slice(0, 160)) + '</div>';
+                    body += '<div><strong>' + escHtml(orgName) + '</strong>' + (contactText ? ' · ' + escHtml(contactText) : '') + '</div>';
+                    if (cfg.show_qr) {
+                        body += '<div class="pb-f-qr"><div class="pb-qr-target" data-qr-url="' + escHtml(qrUrl) + '" data-qr-size="54"></div><span>Online-Programm &amp; Anmeldung</span></div>';
+                    }
+                    body += '</div>';
+                }
+                panelsHtml += '<div class="pb-fold-panel">' + body + '</div>';
+            });
+            html += '<div class="pb-fold-sheet-wrap">'
+                  + '<div class="pb-fold-sheet-label no-print">' + sheetTitles[si] + ' · [' + orderStr + ']</div>'
+                  + '<div class="pb-fold-sheet" style="grid-template-columns:' + cols + ';">' + marks + panelsHtml + '</div>'
+                  + '</div>';
+        });
+        stage.innerHTML = html;
+        renderQrs();
+    }
+
     function applyConfig() {
+        if (cfg.layout === 'booklet') cfg.layout = 'fold_a5';
+        var isFold = !!FOLD_SPECS[cfg.layout];
+        var safeM = Math.max(6, Math.min(20, parseInt(cfg.safe_margin_mm || '6', 10) || 6));
+        cfg.safe_margin_mm = String(safeM);
+
         root.dataset.layout = cfg.layout;
+        root.dataset.isFold = isFold ? '1' : '0';
+        root.dataset.foldMarks = cfg.fold_marks ? '1' : '0';
+        root.dataset.breakAvoid = cfg.break_avoid_inside === false ? '0' : '1';
+        root.dataset.breakCat = cfg.break_before_categories ? '1' : '0';
+        root.style.setProperty('--pb-safe-margin', safeM + 'mm');
+
         root.dataset.coverStyle = cfg.cover_style || 'gallery';
         root.dataset.scheme = cfg.color_scheme;
         root.dataset.font = cfg.font_scale;
@@ -847,21 +1183,35 @@ body {
         root.dataset.showAbout = cfg.show_about ? '1' : '0';
         root.dataset.groupCat = cfg.group_by_category ? '1' : '0';
 
-        var isLand = cfg.layout === 'booklet';
+        var foldBox = document.getElementById('pbFoldOptions');
+        if (foldBox) foldBox.classList.toggle('d-none', !isFold);
+
         var m = cfg.margins === 'narrow' ? '10mm' : '14mm';
         if (pageRule) {
-            pageRule.textContent = '@page { size: A4 ' + (isLand ? 'landscape' : 'portrait') + '; margin: ' + m + '; }';
+            pageRule.textContent = isFold
+                ? '@page { size: A4 landscape; margin: 0; }'
+                : '@page { size: A4 portrait; margin: ' + m + '; }';
         }
 
-        // Hidden offerings filter
+        // Hidden offerings filter & per-offering page breaks
         var hidden = new Set((cfg.hidden_offering_ids || []).map(String));
+        var breakIds = new Set((cfg.break_before_offering_ids || []).map(String));
         document.querySelectorAll('[data-pb-offering]').forEach(function (el) {
-            el.style.display = hidden.has(String(el.dataset.pbOffering)) ? 'none' : '';
+            var oid = String(el.dataset.pbOffering);
+            el.style.display = hidden.has(oid) ? 'none' : '';
+            if (el.classList.contains('pb-card') || el.tagName === 'TR') {
+                el.classList.toggle('pb-break-before', breakIds.has(oid));
+            }
         });
+        var seenVisibleCat = false;
         document.querySelectorAll('[data-pb-cat-group]').forEach(function (grp) {
             var vis = grp.querySelectorAll('.pb-card:not([style*="display: none"])').length;
             grp.style.display = vis > 0 ? '' : 'none';
+            grp.classList.toggle('pb-cat-has-prev', vis > 0 && seenVisibleCat);
+            if (vis > 0) seenVisibleCat = true;
         });
+
+        if (isFold) renderFoldSheets();
     }
 
     // Zoom controls
@@ -961,6 +1311,25 @@ body {
             cfg.hidden_offering_ids = hidden;
             applyConfig();
         });
+    });
+
+    document.querySelectorAll('.pb-break-cb').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+            var brk = [];
+            document.querySelectorAll('.pb-break-cb').forEach(function (c) {
+                if (c.checked) brk.push(String(c.value));
+            });
+            cfg.break_before_offering_ids = brk;
+            applyConfig();
+        });
+    });
+
+    var elSafeMargin = document.getElementById('pbSafeMargin');
+    if (elSafeMargin) elSafeMargin.addEventListener('change', function () {
+        var v = Math.max(6, Math.min(20, parseInt(elSafeMargin.value || '6', 10) || 6));
+        elSafeMargin.value = v;
+        cfg.safe_margin_mm = String(v);
+        applyConfig();
     });
 
     var PB_SLUG = '{{ program_slug|default:""|escapejs }}';

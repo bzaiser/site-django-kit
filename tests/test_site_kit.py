@@ -2528,6 +2528,92 @@ class SiteKitTests(TestCase):
         custom_bilder.refresh_from_db()
         self.assertEqual(custom_bilder.slug, "impressionen")
 
+    def test_print_studio_page_breaks_and_fold_templates(self):
+        import json as _json
+        from types import SimpleNamespace
+        from django.template.loader import render_to_string
+        from cal_kit.models import Program
+        from site_kit.views import _get_program_print_config, _build_fold_sheets, _build_program_print_context
+
+        sc = SiteConfig.get_solo()
+        # Alias booklet -> fold_a5 and safe_margin_mm clamping (min 6 mm)
+        sc.program_print_config_json = {
+            "layout": "booklet",
+            "safe_margin_mm": "2",
+            "break_avoid_inside": False,
+            "break_before_categories": True,
+            "break_before_offering_ids": ["11"],
+            "fold_marks": True,
+        }
+        sc.save(update_fields=["program_print_config_json"])
+        cfg = _get_program_print_config(sc)
+        self.assertEqual(cfg["layout"], "fold_a5")
+        self.assertEqual(cfg["safe_margin_mm"], "6")
+        self.assertFalse(cfg["break_avoid_inside"])
+        self.assertTrue(cfg["break_before_categories"])
+        self.assertEqual(cfg["break_before_offering_ids"], ["11"])
+        self.assertTrue(cfg["fold_marks"])
+
+        # Fold imposition geometry (exactly 2 sheets with exact page order & mm widths)
+        fake_groups = [
+            {
+                "name": "Kat A",
+                "items": [
+                    {"offering": SimpleNamespace(id=1, title="Kurs 1"), "description_text": "Kurz", "events": []},
+                    {"offering": SimpleNamespace(id=2, title="Kurs 2"), "description_text": "Kurz", "events": []},
+                ],
+            }
+        ]
+        s_a5 = _build_fold_sheets(fake_groups, {**cfg, "layout": "fold_a5", "break_before_offering_ids": ["2"]})
+        self.assertEqual(len(s_a5), 2)
+        self.assertEqual([(p["num"], p["width"]) for p in s_a5[0]], [(4, 148.5), (1, 148.5)])
+        self.assertEqual([(p["num"], p["width"]) for p in s_a5[1]], [(2, 148.5), (3, 148.5)])
+        # Manual break pushed Kurs 2 onto panel 2
+        p2_ids = [e["item"]["offering"].id for e in s_a5[1][0]["entries"] if e["kind"] == "item"]
+        self.assertEqual(p2_ids, [2])
+
+        s_wickel = _build_fold_sheets(fake_groups, {**cfg, "layout": "fold_din_wickel"})
+        self.assertEqual([(p["num"], p["width"]) for p in s_wickel[0]], [(5, 97), (6, 100), (1, 100)])
+        self.assertEqual([(p["num"], p["width"]) for p in s_wickel[1]], [(2, 100), (3, 100), (4, 97)])
+
+        s_zick = _build_fold_sheets(fake_groups, {**cfg, "layout": "fold_din_zickzack"})
+        self.assertEqual([(p["num"], p["width"]) for p in s_zick[0]], [(5, 99), (6, 99), (1, 99)])
+        self.assertEqual([(p["num"], p["width"]) for p in s_zick[1]], [(2, 99), (3, 99), (4, 99)])
+
+        # Studio view & JSON save + PDF template rendering
+        Program.objects.get_or_create(slug="jahresprogramm", defaults={"title": "Jahresprogramm", "is_public": True})
+        self.client.force_login(self.staff)
+        url = reverse("site_kit:program_detail_print_studio", kwargs={"program_slug": "jahresprogramm"})
+        r_post = self.client.post(
+            url,
+            data=_json.dumps({
+                "layout": "fold_din_wickel",
+                "fold_marks": True,
+                "safe_margin_mm": "8",
+                "break_avoid_inside": True,
+                "break_before_categories": True,
+                "break_before_offering_ids": ["99"],
+                "_save_scope": "program",
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(r_post.status_code, 200)
+        self.assertTrue(r_post.json().get("ok"))
+
+        r_get = self.client.get(url)
+        self.assertEqual(r_get.status_code, 200)
+        for needle in ("fold_a5", "fold_din_wickel", "fold_din_zickzack", "An kurzer Kante spiegeln", "pbSafeMargin", "break_before_categories", "pbFoldStage"):
+            self.assertContains(r_get, needle)
+
+        # Render server-side PDF template in fold mode -> exactly 2 fold-sheets + A4 landscape
+        req = r_get.wsgi_request
+        ctx = _build_program_print_context(req, program_slug="jahresprogramm", studio_mode=False)
+        html = render_to_string("site_kit/annual_program_pdf.html", ctx)
+        self.assertIn("size: A4 landscape;", html)
+        self.assertEqual(html.count('class="fold-sheet'), 2)
+        self.assertIn("fold-mark-edge", html)
+
+
 
 if __name__ == "__main__":
     import unittest

@@ -6,9 +6,9 @@
 <style>
 {% with accent=branding.primary_color|default:'#2563eb' %}
 @page {
-    size: A4 {% if print_cfg.layout == 'booklet' %}landscape{% else %}portrait{% endif %};
-    margin: {% if print_cfg.margins == 'narrow' %}10mm 10mm 14mm 10mm{% else %}14mm 14mm 18mm 14mm{% endif %};
-    {% if is_pdf_render %}
+    size: A4 {% if is_fold %}landscape{% else %}portrait{% endif %};
+    margin: {% if is_fold %}0{% elif print_cfg.margins == 'narrow' %}10mm 10mm 14mm 10mm{% else %}14mm 14mm 18mm 14mm{% endif %};
+    {% if is_pdf_render and not is_fold %}
     @frame footer_frame {
         -pdf-frame-content: footerContent;
         left: 14mm;
@@ -23,6 +23,13 @@ body {
     font-size: {% if print_cfg.font_scale == 'compact' %}8.5pt{% elif print_cfg.font_scale == 'large' %}10.5pt{% else %}9.5pt{% endif %};
     color: #0f172a;
     line-height: 1.45;
+    margin: 0;
+    orphans: 3;
+    widows: 3;
+}
+.break-before {
+    page-break-before: always;
+    break-before: page;
 }
 .hero-band {
     background-color: {% if print_cfg.color_scheme == 'bw' %}#111827{% elif print_cfg.color_scheme == 'editorial' %}#1e293b{% elif print_cfg.color_scheme == 'warm' %}#9a3412{% elif branding.channel.use_brand_color %}{{ accent }}{% else %}#1e293b{% endif %};
@@ -50,6 +57,7 @@ table.hero-tbl td { vertical-align: middle; color: #ffffff; }
     padding-bottom: 3px;
     margin: 12px 0 8px 0;
     page-break-after: avoid;
+    break-after: avoid;
 }
 .card-wrap {
     border: 1px solid #cbd5e1;
@@ -57,8 +65,11 @@ table.hero-tbl td { vertical-align: middle; color: #ffffff; }
     background: #ffffff;
     padding: 10px 12px;
     margin-bottom: 10px;
-    page-break-inside: avoid;
+    {% if print_cfg.break_avoid_inside %}page-break-inside: avoid; break-inside: avoid;{% endif %}
 }
+{% if print_cfg.break_avoid_inside %}
+.box, .event-row, .foreword-box, .about-box { page-break-inside: avoid; break-inside: avoid; }
+{% endif %}
 table.card-head { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
 table.card-head td { vertical-align: top; }
 .cat-pill {
@@ -96,6 +107,30 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
     padding-top: 4px;
 }
 .print-bar { margin-bottom: 12px; padding: 8px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; }
+{% if is_fold %}
+.fold-sheet { width: 297mm; height: 209mm; overflow: hidden; }
+.fold-sheet-break { page-break-after: always; break-after: page; }
+table.fold-tbl { width: 297mm; border-collapse: collapse; table-layout: fixed; }
+td.fold-panel { vertical-align: top; padding: {{ print_cfg.safe_margin_mm|default:'6' }}mm; overflow: hidden; }
+td.fold-mark { height: 4mm; padding: 0; font-size: 1pt; line-height: 1pt; }
+td.fold-mark-edge { border-right: 0.25mm solid #94a3b8; }
+.fold-hero {
+    background-color: {% if print_cfg.color_scheme == 'bw' %}#111827{% elif print_cfg.color_scheme == 'editorial' %}#1e293b{% elif print_cfg.color_scheme == 'warm' %}#9a3412{% elif branding.channel.use_brand_color %}{{ accent }}{% else %}#1e293b{% endif %};
+    color: #ffffff; padding: 8px 10px; margin-bottom: 8px;
+}
+.fold-hero-title { font-size: 12pt; font-weight: bold; margin: 0 0 2px 0; color: #ffffff; }
+.fold-hero-sub { font-size: 7.5pt; color: #e2e8f0; margin: 0; }
+.fold-cat {
+    font-size: 9pt; font-weight: bold; text-transform: uppercase;
+    color: {% if print_cfg.color_scheme == 'bw' %}#111827{% elif print_cfg.color_scheme == 'warm' %}#9a3412{% else %}{{ accent }}{% endif %};
+    border-bottom: 1px solid {% if print_cfg.color_scheme == 'bw' %}#111827{% elif print_cfg.color_scheme == 'warm' %}#9a3412{% else %}{{ accent }}{% endif %};
+    margin: 6px 0 4px 0; padding-bottom: 1px;
+}
+.fold-item { border-left: 2px solid {% if print_cfg.color_scheme == 'bw' %}#111827{% else %}{{ accent }}{% endif %}; padding: 2px 0 2px 6px; margin-bottom: 6px; font-size: 7.8pt; }
+.fold-item-title { font-weight: bold; font-size: 8.6pt; color: #0f172a; }
+.fold-item-meta { font-size: 7.2pt; color: #475569; }
+.fold-back { border-top: 1px solid #cbd5e1; margin-top: 8px; padding-top: 6px; font-size: 7.4pt; color: #475569; }
+{% endif %}
 @media print { .no-print { display: none !important; } }
 {% endwith %}
 </style>
@@ -107,6 +142,77 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
 </div>
 {% endif %}
 
+{% if is_fold %}
+{% for sheet in fold_sheets %}
+<div class="fold-sheet{% if not forloop.last %} fold-sheet-break{% endif %}">
+    <table class="fold-tbl">
+        {% if print_cfg.fold_marks %}
+        <tr>
+            {% for panel in sheet %}
+            <td class="fold-mark{% if not forloop.last %} fold-mark-edge{% endif %}" style="width: {{ panel.width }}mm;">&nbsp;</td>
+            {% endfor %}
+        </tr>
+        {% endif %}
+        <tr>
+            {% for panel in sheet %}
+            <td class="fold-panel" style="width: {{ panel.width }}mm; height: {% if print_cfg.fold_marks %}199mm{% else %}207mm{% endif %};">
+                {% if panel.is_first %}
+                <div class="fold-hero">
+                    <div class="fold-hero-title">{{ branding.org_name|default:site_cfg.site_name }} – {{ program_title|default:"Jahresprogramm" }}{% if not program_title_has_year %} {{ active_year }}{% endif %}</div>
+                    {% if print_cfg.cover_subtitle or branding.tagline or site_cfg.tagline %}<div class="fold-hero-sub">{{ print_cfg.cover_subtitle|default:branding.tagline|default:site_cfg.tagline }}</div>{% endif %}
+                </div>
+                {% if print_cfg.show_cover and print_cfg.foreword_text %}
+                <div class="fold-item-meta" style="margin-bottom: 6px;"><strong>{{ print_cfg.foreword_title|default:"Herzlich willkommen" }}:</strong> {{ print_cfg.foreword_text|truncatechars:220 }}</div>
+                {% endif %}
+                {% endif %}
+
+                {% for entry in panel.entries %}
+                    {% if entry.kind == 'cat' %}
+                    <div class="fold-cat">{{ entry.name }}</div>
+                    {% else %}
+                    {% with item=entry.item o=entry.item.offering %}
+                    <div class="fold-item">
+                        <div class="fold-item-title">{{ o.title }}</div>
+                        {% if print_cfg.show_instructor and o.instructor_name %}<div class="fold-item-meta">Leitung: {{ o.instructor_name }}</div>{% endif %}
+                        {% if print_cfg.show_description != 'off' and item.description_text %}<div class="fold-item-meta">{{ item.description_text|truncatechars:140 }}</div>{% endif %}
+                        {% if print_cfg.show_events and item.events %}
+                            {% for er in item.events %}
+                            <div class="fold-item-meta">{{ er.event.start_at|date:"d.m.Y H:i" }}–{{ er.event.end_at|date:"H:i" }}{% if er.event.location %} · {{ er.event.location }}{% endif %}</div>
+                            {% endfor %}
+                        {% endif %}
+                        {% if print_cfg.show_prices and o.fee_amount is not None %}
+                        <div class="fold-item-meta">Gebühr: {{ o.fee_amount|floatformat:2 }} €{% if o.fee_non_member is not None %} / Gast {{ o.fee_non_member|floatformat:2 }} €{% endif %}</div>
+                        {% endif %}
+                    </div>
+                    {% endwith %}
+                    {% endif %}
+                {% endfor %}
+
+                {% if panel.is_last %}
+                <div class="fold-back">
+                    {% if print_cfg.show_terms and print_cfg.terms_general %}
+                    <div style="margin-bottom: 4px;"><strong>Hinweise &amp; Anmeldung:</strong> {{ print_cfg.terms_general|truncatechars:220 }}</div>
+                    {% endif %}
+                    {% if print_cfg.show_about and branding.about_short %}
+                    <div style="margin-bottom: 4px;"><strong>{{ branding.org_name }}:</strong> {{ branding.about_short|truncatechars:180 }}</div>
+                    {% endif %}
+                    <div><strong>{{ branding.org_name|default:site_cfg.site_name }}</strong>{% if branding.address %} · {{ branding.address }}{% endif %}{% if branding.website %} · {{ branding.website }}{% endif %}{% if branding.email %} · {{ branding.email }}{% endif %}</div>
+                </div>
+                {% endif %}
+            </td>
+            {% endfor %}
+        </tr>
+        {% if print_cfg.fold_marks %}
+        <tr>
+            {% for panel in sheet %}
+            <td class="fold-mark{% if not forloop.last %} fold-mark-edge{% endif %}" style="width: {{ panel.width }}mm;">&nbsp;</td>
+            {% endfor %}
+        </tr>
+        {% endif %}
+    </table>
+</div>
+{% endfor %}
+{% else %}
 <div class="hero-band">
     <table class="hero-tbl">
         <tr>
@@ -139,11 +245,11 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
 
 {% for grp in grouped_categories %}
 {% if print_cfg.group_by_category %}
-<div class="cat-heading">{{ grp.name }}</div>
+<div class="cat-heading{% if print_cfg.break_before_categories and not forloop.first %} break-before{% endif %}">{{ grp.name }}</div>
 {% endif %}
 {% for item in grp.items %}
 {% with o=item.offering %}
-<div class="card-wrap">
+<div class="card-wrap{% if o.id|stringformat:'s' in break_offering_ids %} break-before{% endif %}">
     {% if print_cfg.show_images and o.resolved_image_url and print_cfg.image_position == 'top' %}
     <div style="margin-bottom: 8px;">
         <img src="{{ o.resolved_image_url }}" style="width: 100%; max-height: 150px; border: 1px solid #e2e8f0;" alt="">
@@ -182,7 +288,7 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
     {% if print_cfg.show_events and item.events %}
     <div class="box">
         {% for er in item.events %}
-        <div><strong>{{ forloop.counter }}. Termin:</strong> {{ er.event.start_at|date:"d.m.Y H:i" }}–{{ er.event.end_at|date:"H:i" }} Uhr{% if er.event.location %} · {{ er.event.location }}{% endif %}</div>
+        <div class="event-row"><strong>{{ forloop.counter }}. Termin:</strong> {{ er.event.start_at|date:"d.m.Y H:i" }}–{{ er.event.end_at|date:"H:i" }} Uhr{% if er.event.location %} · {{ er.event.location }}{% endif %}</div>
         {% endfor %}
     </div>
     {% endif %}
@@ -212,7 +318,7 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
 
 {% if print_cfg.show_terms %}
 {% if print_cfg.terms_general or print_cfg.terms_registration or print_cfg.terms_contacts or print_cfg.terms_bank %}
-<div class="card-wrap" style="page-break-before: always;">
+<div class="card-wrap{% if print_cfg.break_before_categories %} break-before{% endif %}">
     <h2 class="title" style="margin-bottom: 6px;">Teilnahmebedingungen &amp; Anmeldung</h2>
     {% if print_cfg.terms_general %}<div class="desc">{{ print_cfg.terms_general|linebreaksbr }}</div>{% endif %}
     {% if print_cfg.terms_contacts %}<div class="box"><strong>Anmeldung &amp; Ansprechpartner:</strong><br>{{ print_cfg.terms_contacts|linebreaksbr }}</div>{% endif %}
@@ -240,6 +346,7 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
         </tr>
     </table>
 </div>
+{% endif %}
 {% endif %}
 </body>
 </html>

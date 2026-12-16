@@ -3953,8 +3953,86 @@ def annual_program_view(request, program_slug=None, force_standard=False):
     return render(request, "site_kit/annual_program.html", ctx)
 
 
+PROGRAM_PRINT_LAYOUTS = (
+    "magazine",
+    "compact",
+    "poster",
+    "fold_a5",
+    "fold_din_wickel",
+    "fold_din_zickzack",
+)
+
+# A4-Querformat Faltvorlagen: exakt 2 Blaetter (Vorderseite / Rueckseite),
+# je Blatt Liste aus (logische Seitennummer, Spaltenbreite in mm).
+FOLD_SPECS = {
+    "fold_a5": {
+        "panels": 4,
+        "sheets": [[(4, 148.5), (1, 148.5)], [(2, 148.5), (3, 148.5)]],
+    },
+    "fold_din_wickel": {
+        "panels": 6,
+        "sheets": [[(5, 97), (6, 100), (1, 100)], [(2, 100), (3, 100), (4, 97)]],
+    },
+    "fold_din_zickzack": {
+        "panels": 6,
+        "sheets": [[(5, 99), (6, 99), (1, 99)], [(2, 99), (3, 99), (4, 99)]],
+    },
+}
+
+
+def _estimate_item_height_mm(it: dict, width_mm: float) -> float:
+    cpl = max(20, int(width_mm * 0.58))
+    desc = (it.get("description_text") or "")[:180]
+    lines = max(1, (len(desc) + cpl - 1) // cpl) if desc else 0
+    return 18.0 + 3.4 * lines + 3.8 * len(it.get("events") or [])
+
+
+def _build_fold_sheets(grouped_categories: list, print_cfg: dict) -> list:
+    spec = FOLD_SPECS.get(print_cfg.get("layout"))
+    if not spec:
+        return []
+    n = spec["panels"]
+    margin = int(print_cfg.get("safe_margin_mm") or 6)
+    cap = max(80.0, 210.0 - 2 * margin - 10.0)
+    widths = {num: w for sheet in spec["sheets"] for num, w in sheet}
+    panels = {i: [] for i in range(1, n + 1)}
+    used = {i: 0.0 for i in range(1, n + 1)}
+    used[1] = 44.0  # Titelkopf auf S. 1
+    used[n] = 32.0  # Reserve Kontakt/Bedingungen auf letzter Seite
+    break_cat = bool(print_cfg.get("break_before_categories"))
+    break_ids = set(str(x) for x in print_cfg.get("break_before_offering_ids") or [])
+    seq = []
+    for grp in grouped_categories:
+        if print_cfg.get("group_by_category"):
+            seq.append({"kind": "cat", "name": grp["name"], "force": break_cat and bool(seq)})
+        for it in grp["items"]:
+            seq.append({"kind": "item", "item": it, "force": str(it["offering"].id) in break_ids})
+    cur = 1
+    for idx, entry in enumerate(seq):
+        if entry["kind"] == "cat":
+            nxt_h = (
+                _estimate_item_height_mm(seq[idx + 1]["item"], widths[cur])
+                if idx + 1 < len(seq) and seq[idx + 1]["kind"] == "item"
+                else 0.0
+            )
+            h = 8.5 + nxt_h
+        else:
+            h = _estimate_item_height_mm(entry["item"], widths[cur])
+        if panels[cur] and (entry["force"] or used[cur] + h > cap):
+            cur = min(cur + 1, n)
+        panels[cur].append(entry)
+        used[cur] += 8.5 if entry["kind"] == "cat" else _estimate_item_height_mm(entry["item"], widths[cur])
+    return [
+        [
+            {"num": num, "width": w, "entries": panels[num], "is_first": num == 1, "is_last": num == n}
+            for num, w in sheet
+        ]
+        for sheet in spec["sheets"]
+    ]
+
+
 DEFAULT_PROGRAM_PRINT_CONFIG = {
-    "layout": "magazine",        # magazine | compact | booklet | poster
+    "layout": "magazine",        # magazine | compact | poster | fold_a5 | fold_din_wickel | fold_din_zickzack (booklet = Alias fold_a5)
     "cover_style": "gallery",    # gallery | hero_band
     "color_scheme": "brand",     # brand | editorial | warm | bw
     "font_scale": "normal",      # compact | normal | large
@@ -3984,6 +4062,11 @@ DEFAULT_PROGRAM_PRINT_CONFIG = {
     "terms_contacts": "",
     "terms_bank": "",
     "hidden_offering_ids": [],
+    "break_avoid_inside": True,
+    "break_before_categories": False,
+    "break_before_offering_ids": [],
+    "fold_marks": True,
+    "safe_margin_mm": "6",
     "cover_address_mode": "branding",   # branding | custom | none
     "cover_address_text": "",
 }
@@ -4034,8 +4117,14 @@ def _get_program_print_config(site_cfg: SiteConfig, program_slug: str = "") -> d
                     sval = str(val) if val is not None else ""
                     if sval.strip():
                         cfg[k] = sval
-    if cfg["layout"] not in ("magazine", "compact", "booklet", "poster"):
+    if cfg["layout"] == "booklet":
+        cfg["layout"] = "fold_a5"
+    if cfg["layout"] not in PROGRAM_PRINT_LAYOUTS:
         cfg["layout"] = "magazine"
+    try:
+        cfg["safe_margin_mm"] = str(max(6, min(20, int(float(cfg.get("safe_margin_mm") or 6)))))
+    except (TypeError, ValueError):
+        cfg["safe_margin_mm"] = "6"
     if cfg["cover_style"] not in ("gallery", "hero_band"):
         cfg["cover_style"] = "gallery"
     if cfg["color_scheme"] not in ("brand", "editorial", "warm", "bw"):
@@ -4182,6 +4271,9 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
         "available_programs": available_programs,
         "branding": branding,
         "print_cfg": print_cfg,
+        "is_fold": print_cfg["layout"] in FOLD_SPECS,
+        "fold_sheets": _build_fold_sheets(grouped_categories, print_cfg),
+        "break_offering_ids": set(str(x) for x in print_cfg.get("break_before_offering_ids") or []),
         "print_cfg_json": json.dumps(print_cfg, ensure_ascii=False),
         "auto_contacts": auto_contacts,
         "has_terms": has_terms,
