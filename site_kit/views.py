@@ -4002,8 +4002,9 @@ def _build_fold_sheets(grouped_categories: list, print_cfg: dict) -> list:
     if not spec:
         return []
     n = spec["panels"]
-    margin = int(print_cfg.get("safe_margin_mm") or 6)
-    cap = max(80.0, 210.0 - 2 * margin - 10.0)
+    m_top = int(print_cfg.get("margin_top_mm") or 10)
+    m_bot = int(print_cfg.get("margin_bottom_mm") or 10)
+    cap = max(80.0, 210.0 - m_top - m_bot - 6.0)
     widths = {num: w for sheet in spec["sheets"] for num, w in sheet}
     panels = {i: [] for i in range(1, n + 1)}
     used = {i: 0.0 for i in range(1, n + 1)}
@@ -4144,6 +4145,8 @@ DEFAULT_PROGRAM_PRINT_CONFIG = {
     "break_before_offering_ids": [],
     "fold_marks": True,
     "safe_margin_mm": "6",
+    "margin_top_mm": "10",
+    "margin_bottom_mm": "10",
     "booklet_print_mode": "duplex",      # duplex | simplex (fuer booklet_a5)
     "cover_address_mode": "branding",   # branding | custom | none
     "cover_address_text": "",
@@ -4203,6 +4206,11 @@ def _get_program_print_config(site_cfg: SiteConfig, program_slug: str = "") -> d
         cfg["safe_margin_mm"] = str(max(6, min(20, int(float(cfg.get("safe_margin_mm") or 6)))))
     except (TypeError, ValueError):
         cfg["safe_margin_mm"] = "6"
+    for mkey in ("margin_top_mm", "margin_bottom_mm"):
+        try:
+            cfg[mkey] = str(max(6, min(35, int(float(cfg.get(mkey) or 10)))))
+        except (TypeError, ValueError):
+            cfg[mkey] = "10"
     if cfg.get("booklet_print_mode") not in ("duplex", "simplex"):
         cfg["booklet_print_mode"] = "duplex"
     if cfg["cover_style"] not in ("gallery", "hero_band"):

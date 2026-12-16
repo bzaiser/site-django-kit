@@ -76,12 +76,12 @@ body {
     background: #ffffff;
     box-shadow: 0 12px 36px rgba(15, 23, 42, 0.16);
     border-radius: 4px;
-    padding: 15mm 15mm 18mm;
+    padding: var(--pb-margin-top, 10mm) 15mm var(--pb-margin-bottom, 10mm);
     font-size: var(--pb-font-base);
     line-height: 1.48;
     color: var(--pb-ink);
 }
-[data-margins="narrow"] .pb-doc { padding: 10mm 10mm 12mm; }
+[data-margins="narrow"] .pb-doc { padding: var(--pb-margin-top, 10mm) 10mm var(--pb-margin-bottom, 10mm); }
 
 /* Cover Page (Gallery & Hero Band styles) */
 .pb-cover {
@@ -368,8 +368,15 @@ body {
 .pb-fold-panel {
     position: relative;
     height: 210mm;
-    padding: var(--pb-safe-margin, 6mm);
+    padding: var(--pb-margin-top, 10mm) var(--pb-safe-margin, 6mm) var(--pb-margin-bottom, 10mm) var(--pb-safe-margin, 6mm);
     box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.pb-fold-panel-inner {
+    flex: 1;
+    min-height: 0;
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -453,9 +460,9 @@ body {
     line-height: 1.44;
 }
 .pb-booklet-panel {
-    padding: max(var(--pb-safe-margin, 6mm), 10mm) max(var(--pb-safe-margin, 6mm), 11mm);
-    gap: 2.5mm;
+    padding: var(--pb-margin-top, 10mm) max(var(--pb-safe-margin, 6mm), 11mm) var(--pb-margin-bottom, 10mm) max(var(--pb-safe-margin, 6mm), 11mm);
 }
+.pb-booklet-panel .pb-fold-panel-inner { gap: 2.5mm; }
 .pb-bk-flow { display: block; }
 .pb-bk-flow::after { content: ""; display: table; clear: both; }
 .pb-bk-img {
@@ -589,7 +596,7 @@ body {
      data-is-fold="{% if is_landscape_sheet %}1{% else %}0{% endif %}"
      data-is-booklet="{% if is_booklet %}1{% else %}0{% endif %}"
      data-fold-marks="{% if print_cfg.fold_marks %}1{% else %}0{% endif %}"
-     style="--pb-safe-margin: {{ print_cfg.safe_margin_mm|default:'6' }}mm;">
+     style="--pb-safe-margin: {{ print_cfg.safe_margin_mm|default:'6' }}mm; --pb-margin-top: {{ print_cfg.margin_top_mm|default:'10' }}mm; --pb-margin-bottom: {{ print_cfg.margin_bottom_mm|default:'10' }}mm;">
 
     {# Slim sticky top bar (hidden when printing) #}
     <div class="pb-topbar no-print">
@@ -694,7 +701,7 @@ body {
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small mb-1">Seitenränder</label>
+                            <label class="form-label small mb-1">Seitenränder (L/R)</label>
                             <select id="pbMargins" class="form-select form-select-sm">
                                 <option value="normal" {% if print_cfg.margins == 'normal' %}selected{% endif %}>Normal (15 mm)</option>
                                 <option value="narrow" {% if print_cfg.margins == 'narrow' %}selected{% endif %}>Schmal (10 mm)</option>
@@ -707,6 +714,14 @@ body {
                                 <option value="short" {% if print_cfg.show_description == 'short' %}selected{% endif %}>Kurz (Teaser)</option>
                                 <option value="off" {% if print_cfg.show_description == 'off' %}selected{% endif %}>Ausblenden</option>
                             </select>
+                        </div>
+                        <div class="col-6">
+                            <label for="pbMarginTop" class="form-label small mb-1">Rand oben (mm)</label>
+                            <input type="number" id="pbMarginTop" class="form-control form-control-sm" min="6" max="35" value="{{ print_cfg.margin_top_mm|default:'10' }}">
+                        </div>
+                        <div class="col-6">
+                            <label for="pbMarginBottom" class="form-label small mb-1">Rand unten (mm)</label>
+                            <input type="number" id="pbMarginBottom" class="form-control form-control-sm" min="6" max="35" value="{{ print_cfg.margin_bottom_mm|default:'10' }}">
                         </div>
                         <div class="col-12">
                             <label class="form-label small mb-1">Bildposition (Magazin / Faltblatt)</label>
@@ -1147,8 +1162,9 @@ body {
         var spec = FOLD_SPECS[cfg.layout];
         if (!stage || !spec) return;
         var n = spec.panels;
-        var safeM = Math.max(6, Math.min(20, parseInt(cfg.safe_margin_mm || '6', 10) || 6));
-        var cap = Math.max(80, 210 - 2 * safeM - 10);
+        var mTop = Math.max(6, Math.min(35, parseInt(cfg.margin_top_mm || '10', 10) || 10));
+        var mBot = Math.max(6, Math.min(35, parseInt(cfg.margin_bottom_mm || '10', 10) || 10));
+        var cap = Math.max(80, 210 - mTop - mBot - 6);
         var widths = {};
         spec.sheets.forEach(function (sh) { sh.forEach(function (p) { widths[p[0]] = p[1]; }); });
         var panels = {}, used = {};
@@ -1244,7 +1260,7 @@ body {
             var panelsHtml = '';
             sh.forEach(function (p) {
                 var num = p[0];
-                var body = '<span class="pb-fold-num-badge no-print">S. ' + num + '</span>';
+                var body = '';
                 if (num === 1) {
                     if (cfg.show_cover) {
                         body += '<div class="pb-f-hero">'
@@ -1319,7 +1335,7 @@ body {
                     body += '<div><strong>' + escHtml(orgName) + '</strong>' + (contactText ? ' · ' + escHtml(contactText) : '') + '</div>';
                     body += '</div>';
                 }
-                panelsHtml += '<div class="pb-fold-panel">' + body + '</div>';
+                panelsHtml += '<div class="pb-fold-panel"><span class="pb-fold-num-badge no-print">S. ' + num + '</span><div class="pb-fold-panel-inner">' + body + '</div></div>';
             });
             html += '<div class="pb-fold-sheet-wrap">'
                   + '<div class="pb-fold-sheet-label no-print">' + sheetTitles[si] + ' · [' + orderStr + ']</div>'
@@ -1426,6 +1442,9 @@ body {
                 badge.className = 'pb-fold-num-badge no-print';
                 badge.textContent = 'S. ' + p.num;
                 panelEl.appendChild(badge);
+                var innerEl = document.createElement('div');
+                innerEl.className = 'pb-fold-panel-inner';
+                panelEl.appendChild(innerEl);
 
                 var pg = p.page;
                 if (pg.kind === 'cover') {
@@ -1434,7 +1453,7 @@ body {
                         var covClone = origCov.cloneNode(true);
                         covClone.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
                         covClone.querySelectorAll('.pb-qr-target').forEach(function (q) { q.dataset.qrSize = '62'; });
-                        panelEl.appendChild(covClone);
+                        innerEl.appendChild(covClone);
                     }
                 } else if (pg.kind === 'toc') {
                     var origToc = document.querySelector('.pb-doc .pb-toc');
@@ -1443,13 +1462,13 @@ body {
                         tocClone.querySelectorAll('[data-pb-offering]').forEach(function (r) {
                             if (hidden.has(String(r.dataset.pbOffering))) r.remove();
                         });
-                        panelEl.appendChild(tocClone);
+                        innerEl.appendChild(tocClone);
                     }
                     var pnumT = document.createElement('div');
                     pnumT.className = 'pb-booklet-pnum';
                     pnumT.style.marginTop = 'auto';
                     pnumT.textContent = 'Seite ' + p.num;
-                    panelEl.appendChild(pnumT);
+                    innerEl.appendChild(pnumT);
                 } else if (pg.kind === 'item') {
                     var c = pg.card;
                     var imgEl = c.querySelector('.pb-card-img-wrap img');
@@ -1522,26 +1541,26 @@ body {
                     }
                     html += '<div class="pb-booklet-pnum">Seite ' + p.num + '</div>';
                     var bodyWrap = document.createElement('div');
-                    bodyWrap.style.cssText = 'display:flex;flex-direction:column;flex:1;';
+                    bodyWrap.style.cssText = 'display:flex;flex-direction:column;flex:1;min-height:0;';
                     bodyWrap.innerHTML = html;
-                    panelEl.appendChild(bodyWrap);
+                    innerEl.appendChild(bodyWrap);
                 } else if (pg.kind === 'terms') {
                     var origTerms = document.getElementById('pbTermsSection');
                     if (origTerms) {
                         var tClone = origTerms.cloneNode(true);
                         tClone.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id'); });
                         tClone.removeAttribute('id');
-                        panelEl.appendChild(tClone);
+                        innerEl.appendChild(tClone);
                     }
                 } else if (pg.kind === 'about') {
                     var origAbout = document.querySelector('.pb-doc .pb-about');
                     if (origAbout) {
-                        panelEl.appendChild(origAbout.cloneNode(true));
+                        innerEl.appendChild(origAbout.cloneNode(true));
                     } else {
                         var ab = document.createElement('div');
                         ab.className = 'pb-about';
                         ab.innerHTML = '<div><strong>' + escHtml(orgName) + '</strong>' + (contactText ? '<div style="margin-top:2mm;">' + escHtml(contactText) + '</div>' : '') + '</div>';
-                        panelEl.appendChild(ab);
+                        innerEl.appendChild(ab);
                     }
                 }
                 sheetEl.appendChild(panelEl);
@@ -1558,7 +1577,11 @@ body {
         var isBooklet = cfg.layout === 'booklet_a5';
         var isLandscapeSheet = isFold || isBooklet;
         var safeM = Math.max(6, Math.min(20, parseInt(cfg.safe_margin_mm || '6', 10) || 6));
+        var mTop = Math.max(6, Math.min(35, parseInt(cfg.margin_top_mm || '10', 10) || 10));
+        var mBot = Math.max(6, Math.min(35, parseInt(cfg.margin_bottom_mm || '10', 10) || 10));
         cfg.safe_margin_mm = String(safeM);
+        cfg.margin_top_mm = String(mTop);
+        cfg.margin_bottom_mm = String(mBot);
 
         root.dataset.layout = cfg.layout;
         root.dataset.isFold = isLandscapeSheet ? '1' : '0';
@@ -1567,6 +1590,8 @@ body {
         root.dataset.breakAvoid = cfg.break_avoid_inside === false ? '0' : '1';
         root.dataset.breakCat = cfg.break_before_categories ? '1' : '0';
         root.style.setProperty('--pb-safe-margin', safeM + 'mm');
+        root.style.setProperty('--pb-margin-top', mTop + 'mm');
+        root.style.setProperty('--pb-margin-bottom', mBot + 'mm');
 
         root.dataset.coverStyle = cfg.cover_style || 'gallery';
         root.dataset.scheme = cfg.color_scheme;
@@ -1602,11 +1627,11 @@ body {
             }
         }
 
-        var m = cfg.margins === 'narrow' ? '10mm' : '14mm';
+        var mSide = cfg.margins === 'narrow' ? '10mm' : '14mm';
         if (pageRule) {
             pageRule.textContent = isLandscapeSheet
                 ? '@page { size: A4 landscape; margin: 0; }'
-                : '@page { size: A4 portrait; margin: ' + m + '; }';
+                : '@page { size: A4 portrait; margin: ' + mTop + 'mm ' + mSide + ' ' + mBot + 'mm ' + mSide + '; }';
         }
 
         // Hidden offerings filter & per-offering page breaks
@@ -1748,6 +1773,19 @@ body {
         cfg.safe_margin_mm = String(v);
         applyConfig();
     });
+
+    function bindVerticalMargin(id, key) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', function () {
+            var v = Math.max(6, Math.min(35, parseInt(el.value || '10', 10) || 10));
+            el.value = v;
+            cfg[key] = String(v);
+            applyConfig();
+        });
+    }
+    bindVerticalMargin('pbMarginTop', 'margin_top_mm');
+    bindVerticalMargin('pbMarginBottom', 'margin_bottom_mm');
 
     var elBookletMode = document.getElementById('pbBookletMode');
     if (elBookletMode) elBookletMode.addEventListener('change', function () {

@@ -7,7 +7,7 @@
 {% with accent=branding.primary_color|default:'#2563eb' %}
 @page {
     size: A4 {% if is_landscape_sheet %}landscape{% else %}portrait{% endif %};
-    margin: {% if is_landscape_sheet %}0{% elif print_cfg.margins == 'narrow' %}10mm 10mm 14mm 10mm{% else %}14mm 14mm 18mm 14mm{% endif %};
+    margin: {% if is_landscape_sheet %}0{% elif print_cfg.margins == 'narrow' %}{{ print_cfg.margin_top_mm|default:'10' }}mm 10mm {{ print_cfg.margin_bottom_mm|default:'10' }}mm 10mm{% else %}{{ print_cfg.margin_top_mm|default:'10' }}mm 14mm {{ print_cfg.margin_bottom_mm|default:'10' }}mm 14mm{% endif %};
     {% if is_pdf_render and not is_landscape_sheet %}
     @frame footer_frame {
         -pdf-frame-content: footerContent;
@@ -111,7 +111,7 @@ h2.title { font-size: 12.5pt; margin: 0 0 2px 0; color: #0f172a; }
 .fold-sheet { width: 297mm; height: 209mm; overflow: hidden; }
 .fold-sheet-break { page-break-after: always; break-after: page; }
 table.fold-tbl { width: 297mm; border-collapse: collapse; table-layout: fixed; }
-td.fold-panel { vertical-align: top; padding: {{ print_cfg.safe_margin_mm|default:'6' }}mm; overflow: hidden; }
+td.fold-panel { vertical-align: top; padding: {{ print_cfg.margin_top_mm|default:'10' }}mm {{ print_cfg.safe_margin_mm|default:'6' }}mm {{ print_cfg.margin_bottom_mm|default:'10' }}mm {{ print_cfg.safe_margin_mm|default:'6' }}mm; overflow: hidden; }
 td.fold-mark { height: 4mm; padding: 0; font-size: 1pt; line-height: 1pt; }
 td.fold-mark-edge { border-right: 0.25mm solid #94a3b8; }
 .fold-hero {

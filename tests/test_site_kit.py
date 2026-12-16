@@ -2540,6 +2540,8 @@ class SiteKitTests(TestCase):
         sc.program_print_config_json = {
             "layout": "booklet",
             "safe_margin_mm": "2",
+            "margin_top_mm": "3",
+            "margin_bottom_mm": "50",
             "break_avoid_inside": False,
             "break_before_categories": True,
             "break_before_offering_ids": ["11"],
@@ -2549,6 +2551,8 @@ class SiteKitTests(TestCase):
         cfg = _get_program_print_config(sc)
         self.assertEqual(cfg["layout"], "fold_a5")
         self.assertEqual(cfg["safe_margin_mm"], "6")
+        self.assertEqual(cfg["margin_top_mm"], "6")
+        self.assertEqual(cfg["margin_bottom_mm"], "35")
         self.assertFalse(cfg["break_avoid_inside"])
         self.assertTrue(cfg["break_before_categories"])
         self.assertEqual(cfg["break_before_offering_ids"], ["11"])
@@ -2666,6 +2670,9 @@ class SiteKitTests(TestCase):
         self.assertContains(r_get, "booklet_a5")
         self.assertContains(r_get, "pbBookletMode")
         self.assertContains(r_get, "pb-bk-flow")
+        self.assertContains(r_get, "pbMarginTop")
+        self.assertContains(r_get, "pbMarginBottom")
+        self.assertContains(r_get, "pb-fold-panel-inner")
 
 
 
