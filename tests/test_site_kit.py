@@ -2682,6 +2682,53 @@ class SiteKitTests(TestCase):
         self.assertContains(r_get, "pbActiveLayoutBadge")
         self.assertContains(r_get, "pbAccLayoutName")
 
+    def test_public_forms_render_list_kit_antispam_fields(self):
+        from list_kit.models import Collection, ListTemplate
+
+        tpl = ListTemplate.objects.create(
+            name="Kontakt Anti-Spam",
+            slug="kontakt-antispam-test",
+            content_type="form_inbox",
+            custom_fields_json=[],
+        )
+        col = Collection.objects.create(
+            title="Kontaktformular",
+            slug="kontakt-antispam-col",
+            template=tpl,
+            owner=self.staff,
+            is_public=True,
+            allow_public_submit=True,
+        )
+        # 1. Standalone public_form.html
+        r_form = self.client.get(reverse("site_kit:public_form", args=[col.slug]))
+        self.assertEqual(r_form.status_code, 200)
+        self.assertContains(r_form, 'name="_lk_website"')
+        self.assertContains(r_form, 'name="_lk_token"')
+        self.assertContains(r_form, 'name="_lk_pow"')
+        self.assertContains(r_form, 'name="_lk_math"')
+
+        # 2. Embedded public_form block in _block.html
+        page = PublicPage.objects.create(title="Kontaktseite", slug="kontakt-antispam-page", is_published=True)
+        PageBlock.objects.create(
+            page=page,
+            block_type="public_form",
+            title="Schreib uns",
+            config_json={"collection_slug": col.slug},
+            position=1,
+        )
+        r_page = self.client.get(reverse("site_kit:page_detail", args=[page.slug]))
+        self.assertEqual(r_page.status_code, 200)
+        self.assertContains(r_page, 'name="_lk_website"')
+        self.assertContains(r_page, 'name="_lk_token"')
+        self.assertContains(r_page, 'name="_lk_pow"')
+
+        # 3. event_registration.html
+        r_reg = self.client.get(reverse("site_kit:event_registration"))
+        self.assertEqual(r_reg.status_code, 200)
+        self.assertContains(r_reg, 'name="_lk_website"')
+        self.assertContains(r_reg, 'name="_lk_token"')
+        self.assertContains(r_reg, 'name="_lk_pow"')
+
 
 
 if __name__ == "__main__":

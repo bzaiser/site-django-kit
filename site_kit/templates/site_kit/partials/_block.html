@@ -598,6 +598,7 @@
     {% endwith %}
         <form method="post" action="{% url 'list_kit:public_submit' item.form_collection.id %}" class="d-flex flex-column gap-3">
             {% csrf_token %}
+            {% include "site_kit/partials/_public_form_spam_fields.html" with form_collection=item.form_collection %}
             <input type="hidden" name="next" value="{{ request.path }}">
             <div>
                 <label class="form-label small fw-semibold">Betreff / Anliegen</label>

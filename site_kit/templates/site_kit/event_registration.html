@@ -33,6 +33,7 @@
         <div class="card-body p-4">
             <form method="post" action="{% url 'list_kit:public_submit' form_collection.id %}" class="d-flex flex-column gap-3">
                 {% csrf_token %}
+                {% include "site_kit/partials/_public_form_spam_fields.html" with form_collection=form_collection %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 {% if event_obj %}<input type="hidden" name="event_id" value="{{ event_obj.id }}">{% endif %}
                 <div>
