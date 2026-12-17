@@ -2139,6 +2139,56 @@ class SiteKitTests(TestCase):
         self.assertIn(f'href="/dokument/{pub_doc.id}/ansehen/"', html_out)
         self.assertIn('id="siteDocPreviewModal"', html_out)
 
+    def test_public_markdown_document_preview_reader_and_download(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from domain_kit.models import Document
+
+        md_bytes = (
+            "# Vereinsordnung\n\n"
+            "Dies ist ein **wichtiges** Dokument.\n\n"
+            "| Punkt | Info |\n"
+            "| --- | --- |\n"
+            "| Start | 2026 |\n"
+        ).encode("utf-8")
+        pub_md = Document.objects.create(
+            title="Vereinsordnung",
+            topic="general",
+            is_public=True,
+            file=SimpleUploadedFile("ordnung.md", md_bytes, content_type="text/markdown"),
+            file_name="ordnung.md",
+        )
+        priv_md = Document.objects.create(
+            title="Interne Notizen",
+            topic="general",
+            is_public=False,
+            file=SimpleUploadedFile("intern.md", b"# Geheim", content_type="text/markdown"),
+            file_name="intern.md",
+        )
+
+        self.client.logout()
+        r_prev = self.client.get(reverse("site_kit:public_doc_preview", args=[pub_md.id]))
+        self.assertEqual(r_prev.status_code, 200)
+        payload = r_prev.json()
+        self.assertEqual(payload["ext"], ".md")
+        self.assertIn('<article class="ds-md-preview text-start">', payload["html"])
+        self.assertIn("<h1>Vereinsordnung</h1>", payload["html"])
+        self.assertIn("<strong>wichtiges</strong>", payload["html"])
+        self.assertIn("<table ", payload["html"])
+
+        r_view = self.client.get(reverse("site_kit:public_doc_view", args=[pub_md.id]))
+        self.assertEqual(r_view.status_code, 200)
+        self.assertIn("text/html", r_view["Content-Type"])
+        view_html = r_view.content.decode("utf-8")
+        self.assertIn("<h1>Vereinsordnung</h1>", view_html)
+        self.assertIn("Herunterladen", view_html)
+
+        r_dl = self.client.get(reverse("site_kit:public_doc_download", args=[pub_md.id]))
+        self.assertEqual(r_dl.status_code, 200)
+        self.assertIn("attachment", r_dl["Content-Disposition"])
+
+        self.assertEqual(self.client.get(reverse("site_kit:public_doc_view", args=[priv_md.id])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("site_kit:public_doc_preview", args=[priv_md.id])).status_code, 404)
+
     def test_markdown_and_wysiwyg_custom_fields_render_html_in_blocks_and_detail(self):
         from list_kit.models import Collection, Entry, ListTemplate
 

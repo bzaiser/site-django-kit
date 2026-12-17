@@ -1453,6 +1453,8 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                     d.file_icon = "bi-file-earmark-excel text-success"
                 elif ext in ("png", "jpg", "jpeg", "gif", "webp", "svg"):
                     d.file_icon = "bi-file-earmark-image text-info"
+                elif ext in ("md", "markdown"):
+                    d.file_icon = "bi-file-earmark-richtext text-primary"
                 else:
                     d.file_icon = "bi-file-earmark-text text-secondary"
                 d.resolved_filename = d.file_name or (d.file.name.rsplit("/", 1)[-1] if d.file else d.title)
@@ -6320,11 +6322,24 @@ def _get_public_domain_document_or_404(pk: int):
 @xframe_options_sameorigin
 def public_document_view(request, pk):
     import mimetypes
+    from pathlib import Path
     from django.http import FileResponse
     doc = _get_public_domain_document_or_404(pk)
     if not doc.file:
         raise Http404("Keine Datei hinterlegt.")
     fname = doc.file_name or doc.file.name.rsplit("/", 1)[-1]
+    if Path(fname).suffix.lower() in (".md", ".markdown"):
+        from domain_kit.preview import render_document_preview
+        with doc.file.open("rb") as fobj:
+            res = render_document_preview(fobj, filename=fname, fallback_text=doc.extracted_text or "")
+        ctx = _public_base_context(request)
+        ctx.update({
+            "doc": doc,
+            "doc_filename": fname,
+            "preview_html": res.get("html", ""),
+            "download_url": reverse("site_kit:public_doc_download", args=[doc.id]),
+        })
+        return render(request, "site_kit/document_reader.html", ctx)
     ctype, _ = mimetypes.guess_type(fname)
     ctype_l = (ctype or "").lower()
     is_safe_inline = ctype_l in (
