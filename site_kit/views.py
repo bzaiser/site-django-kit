@@ -3061,6 +3061,7 @@ def _bundle_event_items(items, now=None, min_sessions=2):
             "all_day": next_session["all_day"],
             "location": next_session["location"],
             "description": next_session["description"],
+            "description_plain": next_session.get("description_plain", next_session.get("description", "")),
             "image_url": next_session["image_url"],
             "category": next_session["category"],
             "instructor_name": next_session["instructor_name"],
@@ -3110,9 +3111,12 @@ def _build_events_list_data(request=None) -> dict:
 
             reg_counts = _get_event_registration_counts()
 
+            from django.utils.html import strip_tags
+
             def _ev_payload(ev, s_at, e_at):
                 rc = reg_counts.get(str(ev.id), 0)
                 mp = ev.max_participants
+                desc_plain = " ".join(html.unescape(strip_tags(ev.description or "")).replace("\xa0", " ").split())
                 return {
                     "event": ev,
                     "title": ev.title,
@@ -3121,6 +3125,7 @@ def _build_events_list_data(request=None) -> dict:
                     "all_day": ev.all_day,
                     "location": ev.location,
                     "description": ev.description,
+                    "description_plain": desc_plain,
                     "image_url": getattr(ev, "resolved_image_url", ""),
                     "category": ev.category,
                     "instructor_name": ev.instructor_name,

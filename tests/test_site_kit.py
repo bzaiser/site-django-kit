@@ -204,13 +204,19 @@ class SiteKitTests(TestCase):
 
     def test_events_list_bundles_related_sessions_into_course_group(self):
         from cal_kit.models import CalendarCategory, CalendarEvent
+        from site_kit.models import SiteConfig
         from site_kit.views import _bundle_event_items
+
+        cfg = SiteConfig.get_solo()
+        cfg.events_show_description = True
+        cfg.save(update_fields=["events_show_description"])
 
         now = timezone.now()
         cat = CalendarCategory.objects.create(user=self.staff, name="Kurse", color_state=2, is_shared=True)
         dates = [{"date": (now + timedelta(days=d)).strftime("%Y-%m-%d"), "start": "18:00", "end": "20:00"} for d in (3, 10, 31)]
-        CalendarEvent.objects.create(
+        ev_course = CalendarEvent.objects.create(
             user=self.staff, title="Aquarell-Kurs", category=cat, is_public=True,
+            description="<p>Lichtdurchflutetes&nbsp;Aquarell &amp; Maltechniken</p>",
             start_at=now + timedelta(days=3), end_at=now + timedelta(days=3, hours=2),
             recurrence_rule="custom", custom_dates_json=dates,
         )
@@ -223,6 +229,10 @@ class SiteKitTests(TestCase):
         self.assertContains(resp, "site-ev-course")
         self.assertContains(resp, "3 Termine")
         self.assertContains(resp, "Einzelabend")
+        detail_url = reverse("site_kit:event_detail", args=[ev_course.id])
+        self.assertContains(resp, f'<a href="{detail_url}" class="text-decoration-none text-reset">Aquarell-Kurs</a>')
+        self.assertContains(resp, "Lichtdurchflutetes Aquarell")
+        self.assertNotContains(resp, "&amp;nbsp;")
         self.assertEqual(resp.content.decode().count("site-ev-course-toggle collapsed"), 1)
 
         ev = CalendarEvent.objects.get(title="Aquarell-Kurs")
