@@ -75,7 +75,9 @@
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-2">
                         <span class="badge text-bg-primary">{% if ev.all_day %}{{ ev.start_at|date:"d.m.Y" }} · Ganztägig{% else %}{{ ev.start_at|date:"d.m.Y H:i" }}{% endif %}</span>
                         <div class="d-flex flex-wrap align-items-center gap-1">
-                            {% if ev.allow_registration %}
+                            {% if ev.is_past %}
+                            <span class="badge bg-secondary-subtle text-body">{% trans "Bereits stattgefunden" %}</span>
+                            {% elif ev.allow_registration %}
                                 {% if feeds_cfg.events_show_seats %}
                                     {% if ev.is_full %}
                                     <span class="badge text-bg-danger">Ausgebucht ({{ ev.reg_count }}/{{ ev.max_participants }})</span>

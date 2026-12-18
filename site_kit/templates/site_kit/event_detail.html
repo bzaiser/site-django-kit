@@ -47,7 +47,11 @@
                         {% endif %}
                     </div>
 
-                    {% if ev.allow_registration %}
+                    {% if is_past %}
+                    <div class="mb-3">
+                        <span class="badge bg-secondary-subtle text-body">{% trans "Bereits stattgefunden" %}</span>
+                    </div>
+                    {% elif ev.allow_registration %}
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                         {% if is_full %}
                         <span class="badge text-bg-danger">Ausgebucht ({{ reg_count }}/{{ max_participants }})</span>

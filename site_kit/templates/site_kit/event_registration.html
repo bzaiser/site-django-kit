@@ -14,7 +14,11 @@
             <div class="small text-muted">
                 {{ event_obj.start_at|date:"d.m.Y · H:i" }}{% if event_obj.location %} · {{ event_obj.location }}{% endif %}{% if event_obj.instructor_name %} · {{ event_obj.instructor_name }}{% endif %}
             </div>
-            {% if is_full %}
+            {% if is_past %}
+            <div class="alert alert-secondary py-2 small mt-2 mb-0">
+                <i class="bi bi-calendar-x me-1"></i>{% trans "Dieser Termin hat bereits stattgefunden. Eine Anmeldung ist nicht mehr möglich." %}
+            </div>
+            {% elif is_full %}
             <div class="alert alert-warning py-2 small mt-2 mb-0">
                 <i class="bi bi-clock-history me-1"></i><strong>Ausgebucht ({{ reg_count }}/{{ event_obj.max_participants }}) — Automatische Warteliste aktiv:</strong>
                 Ihre Anmeldung wird automatisch auf die Warteliste gesetzt. Sobald ein Platz frei wird, benachrichtigen wir Sie per E-Mail.
@@ -28,7 +32,11 @@
     </div>
     {% endif %}
 
-    {% if form_collection %}
+    {% if event_obj and is_past %}
+    <div class="mt-3">
+        <a href="{% url 'site_kit:events_list' %}" class="btn btn-outline-primary rounded-pill px-4">&larr; {% trans "Zu den aktuellen Terminen" %}</a>
+    </div>
+    {% elif form_collection %}
     <div class="card shadow-sm rounded-4">
         <div class="card-body p-4">
             <form method="post" action="{% url 'list_kit:public_submit' form_collection.id %}" class="d-flex flex-column gap-3">

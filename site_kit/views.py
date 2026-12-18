@@ -3008,6 +3008,19 @@ def images_hub_view(request):
     return render(request, "site_kit/images_hub.html", ctx)
 
 
+def _is_event_past(ev, now=None) -> bool:
+    """Prüft, ob ein Termin (inkl. Serienterminen) vollständig in der Vergangenheit liegt."""
+    now = now or timezone.now()
+    if getattr(ev, "recurrence_rule", "none") in ("", "none"):
+        return bool(ev.end_at and ev.end_at < now)
+    from datetime import timedelta
+    if hasattr(ev, "get_occurrences"):
+        for _occ in ev.get_occurrences(now, now + timedelta(days=365 * 3), max_count=1):
+            return False
+        return True
+    return bool(ev.end_at and ev.end_at < now)
+
+
 def _bundle_event_items(items, now=None, min_sessions=2):
     """Bündelt zusammengehörige Termin-Payloads zu Kurs-Gruppen.
 
@@ -3047,15 +3060,17 @@ def _bundle_event_items(items, now=None, min_sessions=2):
         first = next_session["event"]
         tpl = getattr(first, "offering_template", None) if ref.startswith("tpl:") else None
         reg_src = next((s for s in sessions if s["end_at"] >= now and s["allow_registration"]), next_session)
+        upcoming_count = sum(1 for s in sessions if s["end_at"] >= now)
         result.append({
             "is_course": True,
+            "is_past": upcoming_count == 0,
             "key": ref.replace(":", "-"),
             "event": first,
             "title": tpl.title if tpl else next_session["title"],
             "sessions": sessions,
             "next_session": next_session,
             "total_count": len(sessions),
-            "upcoming_count": sum(1 for s in sessions if s["end_at"] >= now),
+            "upcoming_count": upcoming_count,
             "start_at": next_session["start_at"],
             "end_at": next_session["end_at"],
             "all_day": next_session["all_day"],
@@ -3065,7 +3080,7 @@ def _bundle_event_items(items, now=None, min_sessions=2):
             "image_url": next_session["image_url"],
             "category": next_session["category"],
             "instructor_name": next_session["instructor_name"],
-            "allow_registration": reg_src["allow_registration"],
+            "allow_registration": bool(reg_src["allow_registration"] and upcoming_count > 0),
             "max_participants": reg_src["max_participants"],
             "reg_count": reg_src["reg_count"],
             "is_full": reg_src["is_full"],
@@ -3122,6 +3137,7 @@ def _build_events_list_data(request=None) -> dict:
                     "title": ev.title,
                     "start_at": s_at,
                     "end_at": e_at,
+                    "is_past": bool(e_at and e_at < now),
                     "all_day": ev.all_day,
                     "location": ev.location,
                     "description": ev.description,
@@ -3419,6 +3435,7 @@ def event_detail_view(request, pk):
         "instructor_person_id": instructor_person_id,
         "reg_count": rc,
         "max_participants": mp,
+        "is_past": _is_event_past(ev),
         "is_full": bool(mp and rc >= mp),
         "seats_left": max(0, mp - rc) if mp else None,
         "upcoming_occurrences": upcoming_occurrences,
@@ -4561,6 +4578,7 @@ def event_registration_view(request):
 
     ctx.update({
         "event_obj": event_obj,
+        "is_past": _is_event_past(event_obj) if event_obj else False,
         "reg_count": reg_count,
         "is_full": is_full,
         "form_collection": form_collection,

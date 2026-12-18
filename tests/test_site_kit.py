@@ -247,6 +247,67 @@ class SiteKitTests(TestCase):
         self.assertEqual(many[0]["upcoming_count"], 2)
         self.assertEqual(many[0]["next_session"]["start_at"], now + timedelta(days=2))
 
+    def test_past_events_cannot_be_registered_in_list_detail_or_form(self):
+        from cal_kit.models import CalendarCategory, CalendarEvent
+
+        now = timezone.now()
+        cat = CalendarCategory.objects.create(user=self.staff, name="Kurse", color_state=2, is_shared=True)
+        past_single = CalendarEvent.objects.create(
+            user=self.staff, title="Vergangener Workshop", category=cat, is_public=True,
+            allow_registration=True, max_participants=10,
+            start_at=now - timedelta(days=14), end_at=now - timedelta(days=14) + timedelta(hours=2),
+        )
+        past_dates = [{"date": (now - timedelta(days=d)).strftime("%Y-%m-%d"), "start": "18:00", "end": "20:00"} for d in (20, 10)]
+        past_course = CalendarEvent.objects.create(
+            user=self.staff, title="Vergangener Kurs", category=cat, is_public=True,
+            allow_registration=True, max_participants=10,
+            start_at=now - timedelta(days=20), end_at=now - timedelta(days=20) + timedelta(hours=2),
+            recurrence_rule="custom", custom_dates_json=past_dates,
+        )
+        future_single = CalendarEvent.objects.create(
+            user=self.staff, title="Kommender Workshop", category=cat, is_public=True,
+            allow_registration=True, max_participants=10,
+            start_at=now + timedelta(days=5), end_at=now + timedelta(days=5, hours=2),
+        )
+        mixed_dates = [
+            {"date": (now - timedelta(days=10)).strftime("%Y-%m-%d"), "start": "18:00", "end": "20:00"},
+            {"date": (now + timedelta(days=7)).strftime("%Y-%m-%d"), "start": "18:00", "end": "20:00"},
+        ]
+        mixed_course = CalendarEvent.objects.create(
+            user=self.staff, title="Laufender Kurs", category=cat, is_public=True,
+            allow_registration=True, max_participants=10,
+            start_at=now - timedelta(days=10), end_at=now - timedelta(days=10) + timedelta(hours=2),
+            recurrence_rule="custom", custom_dates_json=mixed_dates,
+        )
+
+        # Year-filtered list includes past + future events
+        list_resp = self.client.get(reverse("site_kit:events_list") + f"?jahr={now.year}")
+        self.assertEqual(list_resp.status_code, 200)
+        self.assertContains(list_resp, "Bereits stattgefunden")
+        reg_url = reverse("site_kit:event_registration")
+        self.assertNotContains(list_resp, f"{reg_url}?event={past_single.id}")
+        self.assertNotContains(list_resp, f"{reg_url}?event={past_course.id}")
+        self.assertContains(list_resp, f"{reg_url}?event={future_single.id}")
+        self.assertContains(list_resp, f"{reg_url}?event={mixed_course.id}")
+
+        # Event detail blocks registration for past events, allows for running/future
+        det_past = self.client.get(reverse("site_kit:event_detail", args=[past_single.id]))
+        self.assertContains(det_past, "Bereits stattgefunden")
+        self.assertNotContains(det_past, f"{reg_url}?event={past_single.id}")
+
+        det_mixed = self.client.get(reverse("site_kit:event_detail", args=[mixed_course.id]))
+        self.assertContains(det_mixed, f"{reg_url}?event={mixed_course.id}")
+
+        # Direct registration page blocks past events
+        reg_past = self.client.get(f"{reg_url}?event={past_single.id}")
+        self.assertEqual(reg_past.status_code, 200)
+        self.assertContains(reg_past, "bereits stattgefunden")
+        self.assertNotContains(reg_past, 'name="event_id"')
+
+        reg_mixed = self.client.get(f"{reg_url}?event={mixed_course.id}")
+        self.assertEqual(reg_mixed.status_code, 200)
+        self.assertNotContains(reg_mixed, "bereits stattgefunden")
+
     def test_redakteur_can_manage_pages_without_is_staff_and_cannot_edit_site_config(self):
         from django.contrib.auth import get_user_model
         from django.contrib.auth.models import Group

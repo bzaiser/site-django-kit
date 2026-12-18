@@ -17,11 +17,13 @@
         </div>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-2">
             <div class="d-flex flex-wrap align-items-center gap-1">
-                <span class="badge text-bg-primary">{% trans "Nächster:" %} {% if ev.all_day %}{{ ev.start_at|date:"d.m.Y" }} · {% trans "Ganztägig" %}{% else %}{{ ev.start_at|date:"d.m.Y H:i" }}{% endif %}</span>
+                <span class="badge {% if ev.is_past %}bg-secondary-subtle text-body{% else %}text-bg-primary{% endif %}">{% if not ev.is_past %}{% trans "Nächster:" %} {% endif %}{% if ev.all_day %}{{ ev.start_at|date:"d.m.Y" }} · {% trans "Ganztägig" %}{% else %}{{ ev.start_at|date:"d.m.Y H:i" }}{% endif %}</span>
                 <span class="badge bg-body-secondary text-body border">{{ ev.total_count }} {% trans "Termine" %}</span>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-1">
-                {% if ev.allow_registration %}
+                {% if ev.is_past %}
+                <span class="badge bg-secondary-subtle text-body">{% trans "Bereits stattgefunden" %}</span>
+                {% elif ev.allow_registration %}
                     {% if ev.is_full %}
                     <span class="badge text-bg-danger">Ausgebucht ({{ ev.reg_count }}/{{ ev.max_participants }})</span>
                     {% elif ev.max_participants %}
