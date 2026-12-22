@@ -6353,7 +6353,7 @@ def public_document_view(request, pk):
     fname = doc.file_name or doc.file.name.rsplit("/", 1)[-1]
     if Path(fname).suffix.lower() in (".md", ".markdown"):
         from domain_kit.preview import is_editable_text_filename, read_editable_text, render_document_preview
-        from domain_kit.views import can_edit_document, serialize_document_backups
+        from domain_kit.views import can_edit_document, get_media_api_list_url, serialize_document_backups
         editable = bool(
             request.user.is_authenticated
             and is_editable_text_filename(fname)
@@ -6373,6 +6373,7 @@ def public_document_view(request, pk):
             "download_url": reverse("site_kit:public_doc_download", args=[doc.id]),
             "can_edit": editable,
             "edit_url": reverse("site_kit:public_doc_edit", args=[doc.id]) if editable else "",
+            "media_api_url": get_media_api_list_url() if editable else "",
             "raw_content": raw_content if editable else "",
             "backups": serialize_document_backups(doc) if editable else [],
         })
@@ -6393,7 +6394,7 @@ def public_document_view(request, pk):
 def public_document_preview_view(request, pk):
     from django.http import JsonResponse
     from domain_kit.preview import is_editable_text_filename, read_editable_text, render_document_preview
-    from domain_kit.views import can_edit_document, serialize_document_backups
+    from domain_kit.views import can_edit_document, get_media_api_list_url, serialize_document_backups
     doc = _get_public_domain_document_or_404(pk)
     fname = doc.file_name or (doc.file.name.rsplit("/", 1)[-1] if doc.file else doc.title)
     editable = bool(
@@ -6425,6 +6426,7 @@ def public_document_preview_view(request, pk):
         payload["edit_url"] = reverse("site_kit:public_doc_edit", args=[doc.id])
         payload["raw_content"] = raw_content
         payload["backups"] = serialize_document_backups(doc)
+        payload["media_api_url"] = get_media_api_list_url()
     return JsonResponse(payload)
 
 

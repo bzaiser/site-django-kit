@@ -48,6 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
         backups: bkpEl ? JSON.parse(bkpEl.textContent) : [],
         ext: '{{ doc_ext|escapejs }}',
         editUrl: '{{ edit_url|escapejs }}',
+        mediaApiUrl: '{{ media_api_url|escapejs }}',
         csrfToken: '{{ csrf_token }}'
     };
     btn.addEventListener('click', function () {
@@ -57,6 +58,7 @@ document.addEventListener('DOMContentLoaded', function () {
             backups: state.backups,
             ext: state.ext,
             editUrl: state.editUrl,
+            mediaApiUrl: state.mediaApiUrl,
             csrfToken: state.csrfToken,
             onUpdate: function (next) {
                 if (typeof next.rawContent === 'string') state.rawContent = next.rawContent;
