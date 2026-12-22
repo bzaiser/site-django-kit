@@ -2211,6 +2211,7 @@ class SiteKitTests(TestCase):
         self.assertIn('id="siteDocPreviewModal"', html_out)
 
     def test_public_markdown_document_preview_reader_and_download(self):
+        import json
         from django.core.files.uploadedfile import SimpleUploadedFile
         from domain_kit.models import Document
 
@@ -2256,9 +2257,48 @@ class SiteKitTests(TestCase):
         r_dl = self.client.get(reverse("site_kit:public_doc_download", args=[pub_md.id]))
         self.assertEqual(r_dl.status_code, 200)
         self.assertIn("attachment", r_dl["Content-Disposition"])
+        r_dl.close()
 
         self.assertEqual(self.client.get(reverse("site_kit:public_doc_view", args=[priv_md.id])).status_code, 404)
         self.assertEqual(self.client.get(reverse("site_kit:public_doc_preview", args=[priv_md.id])).status_code, 404)
+
+        # Anonymous user cannot edit
+        self.assertFalse(payload["can_edit"])
+        self.assertNotIn("siteDocReaderEditBtn", view_html)
+        r_anon_edit = self.client.post(
+            reverse("site_kit:public_doc_edit", args=[pub_md.id]),
+            data=json.dumps({"action": "save", "content": "# Hack"}),
+            content_type="application/json",
+        )
+        self.assertEqual(r_anon_edit.status_code, 403)
+
+        # Staff user can edit, creates automatic backup, restores & purges
+        self.client.force_login(self.staff)
+        r_prev_adm = self.client.get(reverse("site_kit:public_doc_preview", args=[pub_md.id]))
+        self.assertTrue(r_prev_adm.json()["can_edit"])
+        self.assertIn("Vereinsordnung", r_prev_adm.json()["raw_content"])
+
+        r_save = self.client.post(
+            reverse("site_kit:public_doc_edit", args=[pub_md.id]),
+            data=json.dumps({"action": "save", "content": "# Vereinsordnung 2027\n\nNeu!"}),
+            content_type="application/json",
+        )
+        self.assertEqual(r_save.status_code, 200)
+        d_save = r_save.json()
+        self.assertIn("<h1>Vereinsordnung 2027</h1>", d_save["html"])
+        self.assertEqual(len(d_save["backups"]), 1)
+
+        r_view_after = self.client.get(reverse("site_kit:public_doc_view", args=[pub_md.id]))
+        self.assertContains(r_view_after, "<h1>Vereinsordnung 2027</h1>")
+        self.assertContains(r_view_after, "siteDocReaderEditBtn")
+
+        r_purge = self.client.post(
+            reverse("site_kit:public_doc_edit", args=[pub_md.id]),
+            data=json.dumps({"action": "purge_backups"}),
+            content_type="application/json",
+        )
+        self.assertEqual(r_purge.status_code, 200)
+        self.assertEqual(r_purge.json()["backups"], [])
 
     def test_markdown_and_wysiwyg_custom_fields_render_html_in_blocks_and_detail(self):
         from list_kit.models import Collection, Entry, ListTemplate

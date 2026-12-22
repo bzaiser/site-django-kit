@@ -14,15 +14,58 @@
                     {% if doc_filename %}<span class="text-truncate">{{ doc_filename }}</span>{% endif %}
                 </div>
             </div>
-            {% if download_url %}
-            <a href="{{ download_url }}" download class="btn btn-sm btn-primary rounded-pill px-3 flex-shrink-0">
-                <i class="bi bi-download me-1"></i>Herunterladen
-            </a>
-            {% endif %}
+            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                {% if can_edit %}
+                <button type="button" id="siteDocReaderEditBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3" title="Datei bearbeiten">
+                    <i class="bi bi-pencil-square me-1"></i>Bearbeiten
+                </button>
+                {% endif %}
+                {% if download_url %}
+                <a href="{{ download_url }}" download class="btn btn-sm btn-primary rounded-pill px-3">
+                    <i class="bi bi-download me-1"></i>Herunterladen
+                </a>
+                {% endif %}
+            </div>
         </div>
-        <div class="card-body p-3 p-md-4">
+        <div class="card-body p-3 p-md-4" id="siteDocReaderBody">
             {{ preview_html|safe }}
         </div>
     </div>
 </div>
+{% if can_edit %}
+{{ raw_content|json_script:"siteDocReaderRaw" }}
+{{ backups|json_script:"siteDocReaderBackups" }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var btn = document.getElementById('siteDocReaderEditBtn');
+    var body = document.getElementById('siteDocReaderBody');
+    if (!btn || !body || !window.DSDocViewer) return;
+    var rawEl = document.getElementById('siteDocReaderRaw');
+    var bkpEl = document.getElementById('siteDocReaderBackups');
+    var state = {
+        rawContent: rawEl ? JSON.parse(rawEl.textContent) : '',
+        html: body.innerHTML,
+        backups: bkpEl ? JSON.parse(bkpEl.textContent) : [],
+        ext: '{{ doc_ext|escapejs }}',
+        editUrl: '{{ edit_url|escapejs }}',
+        csrfToken: '{{ csrf_token }}'
+    };
+    btn.addEventListener('click', function () {
+        window.DSDocViewer.openInlineEditor(body, {
+            rawContent: state.rawContent,
+            previewHtml: state.html,
+            backups: state.backups,
+            ext: state.ext,
+            editUrl: state.editUrl,
+            csrfToken: state.csrfToken,
+            onUpdate: function (next) {
+                if (typeof next.rawContent === 'string') state.rawContent = next.rawContent;
+                if (typeof next.previewHtml === 'string') state.html = next.previewHtml;
+                if (Array.isArray(next.backups)) state.backups = next.backups;
+            }
+        });
+    });
+});
+</script>
+{% endif %}
 {% endblock %}

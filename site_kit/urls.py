@@ -35,6 +35,7 @@ urlpatterns = [
     path("formular/<slug:slug>/", views.public_form_view, name="public_form"),
     path("dokument/<int:pk>/ansehen/", views.public_document_view, name="public_doc_view"),
     path("dokument/<int:pk>/vorschau/", views.public_document_preview_view, name="public_doc_preview"),
+    path("dokument/<int:pk>/bearbeiten/", views.public_document_edit_content_view, name="public_doc_edit"),
     path("dokument/<int:pk>/download/", views.public_document_download_view, name="public_doc_download"),
     path("impressum/", views.imprint_view, name="imprint"),
     path("datenschutz/", views.privacy_view, name="privacy"),

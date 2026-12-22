@@ -1,7 +1,8 @@
 {% load static %}
 <div class="modal fade ds-doc-viewer-modal" id="siteDocPreviewModal" tabindex="-1" aria-hidden="true"
      data-pdfjs-url="{% static 'design_studio/vendor/pdfjs/pdf.min.js' %}"
-     data-pdfjs-worker-url="{% static 'design_studio/vendor/pdfjs/pdf.worker.min.js' %}">
+     data-pdfjs-worker-url="{% static 'design_studio/vendor/pdfjs/pdf.worker.min.js' %}"
+     {% if request.user.is_authenticated %}data-csrf-token="{{ csrf_token }}"{% endif %}>
     <div class="modal-dialog modal-fullscreen-lg-down modal-xl modal-dialog-scrollable modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
@@ -9,6 +10,9 @@
                     <i class="bi bi-file-earmark-text text-primary me-2"></i><span id="siteDocPreviewTitle">Dokument-Vorschau</span>
                 </h5>
                 <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
+                    <button type="button" id="siteDocPreviewEditBtn" class="btn btn-sm btn-outline-primary rounded-pill px-2 px-sm-3 d-none" title="Datei bearbeiten" aria-label="Bearbeiten">
+                        <i class="bi bi-pencil-square"></i><span class="d-none d-sm-inline ms-1">Bearbeiten</span>
+                    </button>
                     <a id="siteDocPreviewDownloadTop" href="#" download class="btn btn-sm btn-primary rounded-pill px-2 px-sm-3 d-inline-flex d-md-none" title="Herunterladen">
                         <i class="bi bi-download"></i>
                     </a>
@@ -81,6 +85,8 @@ if (!window._siteDocPreviewBound) {
                 viewUrl: viewUrl,
                 previewUrl: previewUrl,
                 downloadUrl: dlUrl,
+                editBtn: document.getElementById('siteDocPreviewEditBtn'),
+                csrfToken: modalEl.dataset.csrfToken || '',
                 pdfJsUrl: modalEl.dataset.pdfjsUrl,
                 pdfWorkerUrl: modalEl.dataset.pdfjsWorkerUrl,
                 onMeta: function (data) {

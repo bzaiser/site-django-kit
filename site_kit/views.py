@@ -6352,15 +6352,29 @@ def public_document_view(request, pk):
         raise Http404("Keine Datei hinterlegt.")
     fname = doc.file_name or doc.file.name.rsplit("/", 1)[-1]
     if Path(fname).suffix.lower() in (".md", ".markdown"):
-        from domain_kit.preview import render_document_preview
+        from domain_kit.preview import is_editable_text_filename, read_editable_text, render_document_preview
+        from domain_kit.views import can_edit_document, serialize_document_backups
+        editable = bool(
+            request.user.is_authenticated
+            and is_editable_text_filename(fname)
+            and can_edit_document(request.user, doc)
+        )
+        raw_content = ""
         with doc.file.open("rb") as fobj:
             res = render_document_preview(fobj, filename=fname, fallback_text=doc.extracted_text or "")
+            if editable:
+                raw_content = read_editable_text(fobj)
         ctx = _public_base_context(request)
         ctx.update({
             "doc": doc,
             "doc_filename": fname,
+            "doc_ext": res.get("ext", ".md"),
             "preview_html": res.get("html", ""),
             "download_url": reverse("site_kit:public_doc_download", args=[doc.id]),
+            "can_edit": editable,
+            "edit_url": reverse("site_kit:public_doc_edit", args=[doc.id]) if editable else "",
+            "raw_content": raw_content if editable else "",
+            "backups": serialize_document_backups(doc) if editable else [],
         })
         return render(request, "site_kit/document_reader.html", ctx)
     ctype, _ = mimetypes.guess_type(fname)
@@ -6378,24 +6392,51 @@ def public_document_view(request, pk):
 @xframe_options_sameorigin
 def public_document_preview_view(request, pk):
     from django.http import JsonResponse
-    from domain_kit.preview import render_document_preview
+    from domain_kit.preview import is_editable_text_filename, read_editable_text, render_document_preview
+    from domain_kit.views import can_edit_document, serialize_document_backups
     doc = _get_public_domain_document_or_404(pk)
     fname = doc.file_name or (doc.file.name.rsplit("/", 1)[-1] if doc.file else doc.title)
+    editable = bool(
+        request.user.is_authenticated
+        and doc.file
+        and is_editable_text_filename(fname)
+        and can_edit_document(request.user, doc)
+    )
+    raw_content = ""
     fobj = doc.file.open("rb") if doc.file else None
     try:
         res = render_document_preview(fobj, filename=fname, fallback_text=doc.extracted_text or "")
+        if editable and fobj:
+            raw_content = read_editable_text(fobj)
     finally:
         if fobj:
             fobj.close()
-    return JsonResponse({
+    payload = {
         "status": "ok",
         "id": doc.id,
         "title": doc.title,
         "filename": fname,
         "view_url": reverse("site_kit:public_doc_view", args=[doc.id]) if doc.file else "",
         "download_url": reverse("site_kit:public_doc_download", args=[doc.id]) if doc.file else "",
+        "can_edit": editable,
         **res,
-    })
+    }
+    if editable:
+        payload["edit_url"] = reverse("site_kit:public_doc_edit", args=[doc.id])
+        payload["raw_content"] = raw_content
+        payload["backups"] = serialize_document_backups(doc)
+    return JsonResponse(payload)
+
+
+def public_document_edit_content_view(request, pk):
+    from django.http import JsonResponse
+    from domain_kit.views import handle_document_edit_action
+    if request.method != "POST":
+        return JsonResponse({"status": "error", "message": "Nur POST erlaubt."}, status=405)
+    if not request.user.is_authenticated:
+        return JsonResponse({"status": "error", "message": "Anmeldung erforderlich."}, status=403)
+    doc = _get_public_domain_document_or_404(pk)
+    return handle_document_edit_action(request, doc)
 
 
 def public_document_download_view(request, pk):
