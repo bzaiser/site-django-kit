@@ -2890,6 +2890,41 @@ class SiteKitTests(TestCase):
         self.assertContains(r_reg, 'name="_lk_token"')
         self.assertContains(r_reg, 'name="_lk_pow"')
 
+    def test_manage_preserves_default_genre_and_home_skips_system_pages(self):
+        cfg = SiteConfig.get_solo()
+        cfg.default_genre = "natur"
+        cfg.save(update_fields=["default_genre"])
+
+        from django.contrib.auth import get_user_model
+        admin_user = get_user_model().objects.create_user(
+            username="__test_site_admin", password="pw", is_staff=True, is_superuser=True
+        )
+        self.client.force_login(admin_user)
+        resp = self.client.post(reverse("site_kit:manage"), {
+            "site_name": "Gedenken Test",
+            "tagline": "Ruhige Startseite",
+            "container_width": "standard",
+            "page_margin": "normal",
+            "block_header_style": "clean",
+            "home_nav_mode": "icon_text",
+            "home_nav_label": "Start",
+        })
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn("tab=settings", resp["Location"])
+        cfg.refresh_from_db()
+        self.assertEqual(cfg.default_genre, "natur")
+
+        # home_view must never fall back to system page 'programm'
+        PublicPage.objects.filter(is_home=True).update(is_home=False)
+        PublicPage.objects.get_or_create(
+            slug="programm",
+            defaults={"title": "Angebote & Programme", "is_published": True, "show_in_nav": False},
+        )
+        r_home = self.client.get(reverse("site_kit:home"))
+        self.assertEqual(r_home.status_code, 200)
+        self.assertIsNone(r_home.context["page"])
+        self.assertNotContains(r_home, "Aktuell sind keine öffentlichen Angebote")
+
 
 
 if __name__ == "__main__":

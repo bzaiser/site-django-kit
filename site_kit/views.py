@@ -1797,9 +1797,15 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
 
 
 def home_view(request):
+    system_slugs = ("news", "termine", "programm", "sys-bilder")
     page = PublicPage.objects.filter(is_home=True, is_published=True).first()
     if page is None:
-        page = PublicPage.objects.filter(is_published=True).first()
+        page = (
+            PublicPage.objects.filter(is_published=True)
+            .exclude(slug__in=system_slugs)
+            .exclude(slug__startswith="programm-")
+            .first()
+        )
     ctx = _public_base_context(request, page=page)
     blocks = []
     if page is not None:
@@ -5342,7 +5348,8 @@ def manage_view(request):
         cfg.footer_text = (request.POST.get("footer_text") or "").strip()[:220]
         cfg.imprint_text = (request.POST.get("imprint_text") or "").strip()
         cfg.privacy_text = (request.POST.get("privacy_text") or "").strip()
-        cfg.default_genre = (request.POST.get("default_genre") or "").strip()[:40]
+        if "default_genre" in request.POST:
+            cfg.default_genre = (request.POST.get("default_genre") or "").strip()[:40]
         if "logo_url" in request.POST:
             cfg.logo_url = (request.POST.get("logo_url") or "").strip()[:200]
         if request.FILES.get("logo"):
@@ -5366,9 +5373,14 @@ def manage_view(request):
         cfg.enable_demo_design_switcher = request.POST.get("enable_demo_design_switcher") == "on"
         cfg.save()
         messages.success(request, "Webseiten-Einstellungen gespeichert.")
-        return redirect("site_kit:manage")
+        return redirect(f"{reverse('site_kit:manage')}?tab=settings")
 
-    for sys_slug in ("news", "termine", "programm", "sys-bilder"):
+    sys_slugs = []
+    if apps.is_installed("list_kit"):
+        sys_slugs.extend(["news", "sys-bilder"])
+    if apps.is_installed("cal_kit"):
+        sys_slugs.extend(["termine", "programm"])
+    for sys_slug in sys_slugs:
         _ensure_system_page(sys_slug)
     pages = PublicPage.objects.all()
     active_tab = (request.GET.get("tab") or "pages").strip()
