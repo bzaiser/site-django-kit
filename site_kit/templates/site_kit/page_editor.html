@@ -116,11 +116,8 @@
                                             </div>
                                             {% elif b.block_type == 'rich_html' %}
                                             <div class="d-flex flex-column gap-2" data-cte-rich-wrap="1">
-                                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 border-bottom">
+                                                <div class="pb-2 border-bottom">
                                                     <div class="fw-bold h5 mb-0">{% if b.title %}{{ b.title }}{% else %}<span class="text-muted">Freier HTML-Block #{{ b.id }}</span>{% endif %}</div>
-                                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#editBlockModal-{{ b.id }}">
-                                                        <i class="bi bi-code-slash me-1"></i>HTML &amp; Bild bearbeiten
-                                                    </button>
                                                 </div>
                                                 <div class="site-rich-html small">{{ b.body|safe }}</div>
                                             </div>
