@@ -3049,6 +3049,8 @@ class SiteKitTests(TestCase):
         self.assertEqual(r_get.status_code, 200)
         self.assertContains(r_get, "if (!dirtyBlocks.has(inlineForm)) return;")
         self.assertContains(r_get, "let editorDirty = false;")
+        self.assertNotContains(r_get, f'id="cteRichBody-{blk.pk}"')
+        self.assertContains(r_get, f'Block #{blk.pk} bearbeiten')
         r_post = self.client.post(
             reverse("site_kit:page_edit", args=[p.pk]),
             {
@@ -3065,6 +3067,50 @@ class SiteKitTests(TestCase):
         self.assertTrue(blk.image_flat)
         self.assertIn('<table class="table table-sm">', blk.body)
         self.assertIn("font-monospace", blk.body)
+
+    def test_clear_block_image_removes_all_sources_including_rich_html(self):
+        self.client.force_login(self.staff)
+        p = PublicPage.objects.create(title="Img Clear Test", slug="img-clear-test", is_published=True)
+        blk = PageBlock.objects.create(
+            page=p,
+            block_type="rich_html",
+            title="Mit kaputter URL",
+            image_url="https://example.invalid/broken.png",
+            body="<p>Bleibt erhalten</p>",
+            position=10,
+        )
+        # 1) remove_image=1 via edit_block clears image_url too for rich_html
+        r1 = self.client.post(
+            reverse("site_kit:page_edit", args=[p.pk]),
+            {
+                "action": "edit_block",
+                "block_id": str(blk.pk),
+                "title": blk.title,
+                "body": blk.body,
+                "remove_image": "1",
+                "image_url": blk.image_url,
+                "layout_fields_present": "1",
+            },
+        )
+        self.assertEqual(r1.status_code, 302)
+        blk.refresh_from_db()
+        self.assertEqual(blk.image_url, "")
+        self.assertIsNone(blk.media_asset)
+        self.assertIn("Bleibt erhalten", blk.body)
+
+        # 2) dedicated clear_block_image action clears everything without touching body
+        blk.image_url = "https://example.invalid/still-broken.png"
+        blk.save(update_fields=["image_url"])
+        r2 = self.client.post(
+            reverse("site_kit:page_edit", args=[p.pk]),
+            {"action": "clear_block_image", "block_id": str(blk.pk)},
+        )
+        self.assertEqual(r2.status_code, 302)
+        blk.refresh_from_db()
+        self.assertEqual(blk.image_url, "")
+        self.assertIsNone(blk.media_asset)
+        self.assertIn("Bleibt erhalten", blk.body)
+
 
 
 

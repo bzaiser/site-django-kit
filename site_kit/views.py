@@ -5878,6 +5878,35 @@ def _store_uploaded_block_image(uploaded_file, *, category: str = "cards", title
     return None, uploaded_file
 
 
+def _apply_block_image(request, block: PageBlock, *, category: str = "cards") -> None:
+    """Single source of truth for block image updates/removal across all block types."""
+    if request.POST.get("remove_image") == "1":
+        block.image = None
+        block.image_url = ""
+        block.media_asset = None
+        return
+    if request.FILES.get("image"):
+        up_asset, up_raw_img = _store_uploaded_block_image(
+            request.FILES["image"],
+            category=category,
+            title=block.title,
+            user=request.user,
+        )
+        if up_asset is not None:
+            block.media_asset = up_asset
+            block.image = None
+            block.image_url = ""
+        else:
+            block.image = up_raw_img
+            block.media_asset = None
+            block.image_url = ""
+        return
+    if "image_url" in request.POST:
+        block.image_url = (request.POST.get("image_url") or "").strip()[:200]
+    if "media_asset_id" in request.POST:
+        block.media_asset = _resolve_ds_media_asset(request.POST.get("media_asset_id"))
+
+
 def _apply_block_bg_image(request, block: PageBlock) -> None:
     if "bg_media_asset_id" in request.POST:
         block.bg_media_asset = _resolve_ds_media_asset(request.POST.get("bg_media_asset_id"))
@@ -5998,6 +6027,16 @@ def page_edit_view(request, pk):
                     position=pos,
                 )
                 messages.success(request, "Inhaltsblock hinzugefügt.")
+        elif action == "clear_block_image":
+            block = get_object_or_404(PageBlock, pk=request.POST.get("block_id"), page=page)
+            if block.block_type == "rich_html" and not is_admin:
+                return HttpResponseForbidden("Nur Administratoren dürfen Bilder in HTML-Blöcken entfernen.")
+            block.image = None
+            block.image_url = ""
+            block.media_asset = None
+            block.save(update_fields=["image", "image_url", "media_asset"])
+            messages.success(request, "Block-Bild wurde entfernt.")
+            return redirect("site_kit:page_edit", pk=page.id)
         elif action == "edit_block":
             block = get_object_or_404(PageBlock, pk=request.POST.get("block_id"), page=page)
             block.title = (request.POST.get("title") or "").strip()[:180]
@@ -6008,25 +6047,7 @@ def page_edit_view(request, pk):
                     block.body = _sanitize_rich_html(raw_body)
                     block.col_span = _parse_col_span(request.POST.get("col_span"))
                     block.config_json = _parse_block_layout_config(request, block.config_json)
-                    if "image_url" in request.POST:
-                        block.image_url = (request.POST.get("image_url") or "").strip()[:200]
-                    if "media_asset_id" in request.POST:
-                        block.media_asset = _resolve_ds_media_asset(request.POST.get("media_asset_id"))
-                    if request.FILES.get("image"):
-                        up_asset, up_raw_img = _store_uploaded_block_image(
-                            request.FILES["image"],
-                            category="cards",
-                            title=block.title,
-                            user=request.user,
-                        )
-                        if up_asset is not None:
-                            block.media_asset = up_asset
-                            block.image = None
-                        else:
-                            block.image = up_raw_img
-                    elif request.POST.get("remove_image") == "1":
-                        block.image = None
-                        block.media_asset = None
+                    _apply_block_image(request, block, category="cards")
                     _apply_block_bg_image(request, block)
                 else:
                     # Redakteure können bei Admin-HTML-Blöcken nur Text/Inhalt ändern, nicht Layout/Struktur
@@ -6035,26 +6056,11 @@ def page_edit_view(request, pk):
                 block.body = raw_body
                 block.col_span = _parse_col_span(request.POST.get("col_span"))
                 block.config_json = _parse_block_layout_config(request, block.config_json)
-                if "image_url" in request.POST:
-                    block.image_url = (request.POST.get("image_url") or "").strip()[:200]
-                if "media_asset_id" in request.POST:
-                    block.media_asset = _resolve_ds_media_asset(request.POST.get("media_asset_id"))
-                if request.FILES.get("image"):
-                    up_asset, up_raw_img = _store_uploaded_block_image(
-                        request.FILES["image"],
-                        category="hero" if block.block_type == "hero" else "cards",
-                        title=block.title,
-                        user=request.user,
-                    )
-                    if up_asset is not None:
-                        block.media_asset = up_asset
-                        block.image = None
-                    else:
-                        block.image = up_raw_img
-                elif request.POST.get("remove_image") == "1":
-                    block.image = None
-                    block.image_url = ""
-                    block.media_asset = None
+                _apply_block_image(
+                    request,
+                    block,
+                    category="hero" if block.block_type == "hero" else "cards",
+                )
                 _apply_block_bg_image(request, block)
                 if request.FILES.get("video_file"):
                     block.video_file = request.FILES["video_file"]

@@ -38,13 +38,11 @@
         {% if not b or b.block_type == 'rich_html' %}
         <div class="border rounded-3 p-2 bg-body-tertiary" {% if not b %}id="addWysiwygWrap" data-add-section="rich_html"{% endif %}>
             {% if b %}
-                {% with bid=b.id|stringformat:"s" %}
-                    {% with tb_key="edit-"|add:bid %}
-                        {% include "site_kit/partials/_wysiwyg_toolbar.html" with toolbar_key=tb_key show_html_toggle=is_admin %}
-                    {% endwith %}
-                {% endwith %}
-                <div id="edit-{{ b.id }}-editor" contenteditable="true" class="form-control form-control-sm bg-body" style="min-height: 120px;">{{ b.body|safe }}</div>
-                <textarea name="body" id="edit-{{ b.id }}-textarea" rows="4" class="form-control form-control-sm d-none mt-2">{{ b.body }}</textarea>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label small fw-semibold mb-0" for="edit-{{ b.id }}-textarea">HTML-Inhalt (direkte Bearbeitung)</label>
+                    <span class="badge bg-body-secondary text-body border">Single Source</span>
+                </div>
+                <textarea name="body" id="edit-{{ b.id }}-textarea" rows="8" class="form-control form-control-sm font-monospace bg-body" placeholder="HTML-Code einfügen ...">{{ b.body }}</textarea>
             {% else %}
                 {% include "site_kit/partials/_wysiwyg_toolbar.html" with toolbar_key="addWysiwyg" show_html_toggle=True %}
                 <div id="addWysiwygEditor" contenteditable="true" class="form-control form-control-sm bg-body" style="min-height: 110px;"></div>
@@ -411,6 +409,28 @@
         {% endif %}
 
         {% if not b or b.block_type == 'hero' or b.block_type == 'text_image' or is_admin and b.block_type == 'rich_html' %}
+        {% if b %}
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 rounded-3 border bg-body-tertiary">
+            {% if b.resolved_image_url %}
+            <div class="d-flex align-items-center gap-2 min-w-0">
+                <img src="{{ b.resolved_image_url }}" alt="" class="rounded border object-fit-cover bg-body" style="width: 48px; height: 36px;">
+                <div class="small lh-sm text-truncate">
+                    <div class="fw-semibold">Aktives Block-Bild</div>
+                    <div class="text-muted text-truncate" style="max-width: 240px;">{% if b.media_asset %}Mediathek{% elif b.image %}Datei-Upload{% else %}URL: {{ b.image_url }}{% endif %}</div>
+                </div>
+            </div>
+            <button type="submit"
+                    name="action"
+                    value="clear_block_image"
+                    class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                    onclick="var a=this.form.querySelector('input[name=action]'); if(a) a.value='clear_block_image';">
+                <i class="bi bi-trash me-1"></i>Bild entfernen
+            </button>
+            {% else %}
+            <span class="small text-muted"><i class="bi bi-image me-1"></i>Kein Block-Bild aktiv</span>
+            {% endif %}
+        </div>
+        {% endif %}
         <div class="row g-2 g-md-3 border-top pt-2 mt-1" {% if not b %}id="addImageFields" data-add-section="hero,text_image,rich_html"{% endif %}>
             <div class="col-12">
                 {% if b and b.block_type == 'hero' %}
@@ -432,15 +452,6 @@
                 <input type="url" name="image_url" value="{% if b %}{{ b.image_url }}{% endif %}" class="form-control form-control-sm" placeholder="https://...">
             </div>
         </div>
-        {% if b and b.resolved_image_url %}
-        <div class="d-flex align-items-center gap-2">
-            <img src="{{ b.resolved_image_url }}" alt="" class="rounded border object-fit-cover" style="width: 48px; height: 36px;">
-            <div class="form-check mb-0">
-                <input type="checkbox" name="remove_image" value="1" id="editRemoveImg-{{ b.id }}" class="form-check-input">
-                <label class="form-check-label small text-danger" for="editRemoveImg-{{ b.id }}">Bild entfernen</label>
-            </div>
-        </div>
-        {% endif %}
         {% endif %}
 
         {% if not b or b.block_type == 'photo_gallery' %}
