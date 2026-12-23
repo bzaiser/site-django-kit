@@ -5358,6 +5358,12 @@ def manage_view(request):
             cfg.logo = request.FILES["logo"]
         elif request.POST.get("remove_logo") == "1":
             cfg.logo = None
+        if "logo_size" in request.POST:
+            ls = (request.POST.get("logo_size") or "md").strip()
+            if ls in ("sm", "md", "lg", "xl"):
+                ncfg = dict(cfg.nav_config_json) if isinstance(cfg.nav_config_json, dict) else {}
+                ncfg["logo_size"] = ls
+                cfg.nav_config_json = ncfg
         cw = (request.POST.get("container_width") or cfg.container_width or "standard").strip()
         if cw in ("narrow", "standard", "wide", "full"):
             cfg.container_width = cw
@@ -5441,6 +5447,15 @@ def manage_view(request):
             "block_header_style_choices": SiteConfig.BLOCK_HEADER_STYLE_CHOICES,
             "home_nav_mode_choices": SiteConfig.HOME_NAV_MODE_CHOICES,
             "program_hub_layout_choices": SiteConfig.PROGRAM_HUB_LAYOUT_CHOICES,
+            "logo_size_choices": [
+                ("sm", "Klein (32 px)"),
+                ("md", "Mittel (44 px)"),
+                ("lg", "Groß (56 px)"),
+                ("xl", "Sehr groß (72 px)"),
+            ],
+            "current_logo_size": (
+                (cfg.nav_config_json.get("logo_size") if isinstance(cfg.nav_config_json, dict) else "") or "md"
+            ),
         },
     )
 
