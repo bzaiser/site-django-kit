@@ -3003,6 +3003,38 @@ class SiteKitTests(TestCase):
         r_anon = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
         self.assertEqual(r_anon.status_code, 404)
 
+    def test_add_rich_html_block_has_own_textarea_and_saves_body(self):
+        self.client.force_login(self.staff)
+        p = PublicPage.objects.create(title="Rich HTML Test", slug="rich-html-test", is_published=True)
+        prev = PageBlock.objects.create(
+            page=p,
+            block_type="hero",
+            title="Vorheriger Block",
+            body="Unveraendert",
+            position=10,
+        )
+        r_get = self.client.get(reverse("site_kit:page_edit", args=[p.pk]))
+        self.assertEqual(r_get.status_code, 200)
+        self.assertContains(r_get, 'id="addWysiwygTextarea"')
+        r_post = self.client.post(
+            reverse("site_kit:page_edit", args=[p.pk]),
+            {
+                "action": "add_block",
+                "block_type": "rich_html",
+                "title": "PayPal",
+                "body": '<p><a href="https://paypal.me/test" class="btn btn-primary">Test</a></p>',
+                "layout_fields_present": "1",
+            },
+        )
+        self.assertEqual(r_post.status_code, 302)
+        prev.refresh_from_db()
+        self.assertEqual(prev.body, "Unveraendert")
+        added = p.blocks.exclude(pk=prev.pk).get()
+        self.assertEqual(added.block_type, "rich_html")
+        self.assertEqual(added.title, "PayPal")
+        self.assertIn("https://paypal.me/test", added.body)
+
+
 
 
 

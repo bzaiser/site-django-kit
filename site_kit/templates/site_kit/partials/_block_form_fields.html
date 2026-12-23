@@ -48,6 +48,7 @@
             {% else %}
                 {% include "site_kit/partials/_wysiwyg_toolbar.html" with toolbar_key="addWysiwyg" show_html_toggle=True %}
                 <div id="addWysiwygEditor" contenteditable="true" class="form-control form-control-sm bg-body" style="min-height: 110px;"></div>
+                <textarea name="body" id="addWysiwygTextarea" rows="5" class="form-control form-control-sm d-none mt-2" placeholder="HTML-Code einfügen ..."></textarea>
             {% endif %}
         </div>
         {% endif %}

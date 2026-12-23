@@ -491,6 +491,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const typeSel = document.getElementById("addBlockTypeSelect");
     const addBody = document.getElementById("addBlockBody");
     const addEditor = document.getElementById("addWysiwygEditor");
+    const addEditorTa = document.getElementById("addWysiwygTextarea");
 
     function syncAddType() {
         if (!typeSel) return;
@@ -649,7 +650,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("[data-wysiwyg-toolbar]").forEach(function (bar) {
         const key = bar.dataset.wysiwygToolbar;
         const editor = key === "addWysiwyg" ? addEditor : document.getElementById(key + "-editor");
-        const ta = key === "addWysiwyg" ? addBody : document.getElementById(key + "-textarea");
+        const ta = key === "addWysiwyg" ? addEditorTa : document.getElementById(key + "-textarea");
         if (!editor || !ta) return;
 
         bar.querySelectorAll("[data-cmd]").forEach(function (btn) {
