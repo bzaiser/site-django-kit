@@ -8,7 +8,7 @@
 <section class="{{ item.block.card_wrapper_class }}" {% if item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
     <div class="{% if item.block.style_variant == 'flat' %}{% elif item.block.block_padding == 'normal' and not item.block.is_compact %}card-body p-4 p-md-5{% else %}{{ item.block.block_padding_class }}{% endif %}">
         <div class="row g-4 {% if ip == 'top-left' or ip == 'top-center' or ip == 'top-right' %}flex-column-reverse{% elif ip == 'bottom-left' or ip == 'bottom-center' or ip == 'bottom-right' or ip == 'middle-center' %}flex-column{% elif ip == 'middle-left' %}flex-lg-row-reverse align-items-center{% else %}align-items-center{% endif %}">
-            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}{% if item.image_size == 'full' %}col-lg-7{% else %}col-lg{% endif %}{% else %}col-12{% endif %} {% if ip == 'middle-center' %}text-center{% endif %}">
+            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}{% if item.image_size == 'full' %}col-lg-7{% else %}col-lg{% endif %}{% else %}col-12{% endif %} {% if item.block.text_align_class %}{{ item.block.text_align_class }}{% elif ip == 'middle-center' %}text-center{% endif %}">
                 {% if item.block.title %}<h1 class="{% if item.block.is_compact %}h3{% else %}display-6{% endif %} fw-bold mb-2">{{ item.block.title }}</h1>{% endif %}
                 {% if item.block.subtitle %}<p class="lead {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3">{{ item.block.subtitle }}</p>{% endif %}
                 {% if item.block.body %}<p class="mb-3">{{ item.block.body }}</p>{% endif %}
@@ -38,7 +38,7 @@
     {% include "site_kit/partials/_block_header.html" with placement="top" title=item.block.title subtitle=item.block.subtitle item=item %}
     <div class="{{ item.block.block_padding_class }}">
         {% if item.image_wrap and item.block.resolved_image_url and 'left' in ip or item.image_wrap and item.block.resolved_image_url and 'right' in ip %}
-        <div class="clearfix">
+        <div class="clearfix {{ item.block.text_align_class }}">
             {% with float_cls="float-md-end ms-md-4" %}
             {% if 'left' in ip %}
             {% ds_picture item.block.media_asset|default:item.block.resolved_image_url category="cards" size=item.image_size alt=item.block.title css_class="img-fluid "|add:item.block.image_shape_class|add:" float-md-start me-md-4 mb-3" style=item.block.image_block_style %}
@@ -56,7 +56,7 @@
         </div>
         {% else %}
         <div class="row g-4 {% if ip == 'top-left' or ip == 'top-center' or ip == 'top-right' %}flex-column-reverse{% elif ip == 'bottom-left' or ip == 'bottom-center' or ip == 'bottom-right' or ip == 'middle-center' %}flex-column{% elif ip == 'middle-left' %}flex-md-row-reverse align-items-center{% else %}align-items-center{% endif %}">
-            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}{% if item.image_size == 'full' %}col-md-7{% else %}col-md{% endif %}{% else %}col-12{% endif %} {% if ip == 'middle-center' %}text-center{% endif %}">
+            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}{% if item.image_size == 'full' %}col-md-7{% else %}col-md{% endif %}{% else %}col-12{% endif %} {% if item.block.text_align_class %}{{ item.block.text_align_class }}{% elif ip == 'middle-center' %}text-center{% endif %}">
                 {% if item.header_style != 'bar' or item.block.style_variant == 'flat' %}
                 {% include "site_kit/partials/_block_header.html" with placement="body" title=item.block.title subtitle=item.block.subtitle item=item %}
                 {% endif %}
@@ -84,8 +84,8 @@
 
 {% elif item.block.block_type == 'stats_bar' %}
 <section class="{% if item.block.style_variant != 'card' %}{{ item.block.card_wrapper_class }} {{ item.block.block_padding_class }}{% else %}site-sv-card{% endif %} mb-4" {% if item.block.style_variant != 'card' and item.block.card_wrapper_style %}style="{{ item.block.card_wrapper_style }}"{% endif %}>
-    {% if item.block.title %}<h2 class="h4 fw-bold mb-1">{{ item.block.title }}</h2>{% endif %}
-    {% if item.block.subtitle %}<p class="text-muted small mb-3">{{ item.block.subtitle }}</p>{% endif %}
+    {% if item.block.title %}<h2 class="h4 fw-bold mb-1 {{ item.block.text_align_class }}">{{ item.block.title }}</h2>{% endif %}
+    {% if item.block.subtitle %}<p class="text-muted small mb-3 {{ item.block.text_align_class }}">{{ item.block.subtitle }}</p>{% endif %}
     <div class="row g-3">
         {% for st in item.stats %}
         <div class="col-6 col-md-3">
@@ -364,7 +364,7 @@
             <div class="{% if item.person_card_style == 'flat' %}border-bottom pb-2 h-100 d-flex flex-column{% else %}card shadow-sm h-100 d-flex flex-column{% endif %}">
                 <div class="{% if item.person_card_style == 'flat' %}py-2{% else %}card-body {% if item.block.is_compact %}p-2{% else %}p-3{% endif %}{% endif %} flex-grow-1 position-relative">
                     {% if item.show_photos and item.image_wrap and 'left' in pip or item.show_photos and item.image_wrap and 'right' in pip %}
-                    <div class="clearfix">
+                    <div class="clearfix {{ item.block.text_align_class }}">
                         <div class="{% if 'right' in pip %}float-md-end ms-md-3{% else %}float-md-start me-md-3{% endif %} mb-2">
                             {% if p.photo %}
                             <img src="{% url 'domain_kit:person_photo' p.id %}" alt="{{ p.display_name|default:p.first_name }}" class="object-fit-cover {{ item.block.image_shape_class }}"
@@ -1167,7 +1167,7 @@
     {% include "site_kit/partials/_block_header.html" with placement="top" title=item.block.title subtitle=item.block.subtitle item=item %}
     <div class="{{ item.block.block_padding_class }}">
         <div class="row align-items-center g-4 {% if ip == 'top-left' or ip == 'top-center' or ip == 'top-right' %}flex-column-reverse{% elif ip == 'bottom-left' or ip == 'bottom-center' or ip == 'bottom-right' or ip == 'middle-center' %}flex-column{% elif ip == 'middle-left' %}flex-md-row-reverse{% endif %}">
-            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}{% if item.image_size == 'full' %}col-md-7{% else %}col-md{% endif %}{% else %}col-12{% endif %} {% if ip == 'middle-center' %}text-center{% endif %}">
+            <div class="{% if item.block.resolved_image_url and ip == 'middle-left' or item.block.resolved_image_url and ip == 'middle-right' %}{% if item.image_size == 'full' %}col-md-7{% else %}col-md{% endif %}{% else %}col-12{% endif %} {% if item.block.text_align_class %}{{ item.block.text_align_class }}{% elif ip == 'middle-center' %}text-center{% endif %}">
                 {% if item.header_style != 'bar' or item.block.style_variant == 'flat' %}
                 {% include "site_kit/partials/_block_header.html" with placement="body" title=item.block.title subtitle=item.block.subtitle item=item %}
                 {% endif %}

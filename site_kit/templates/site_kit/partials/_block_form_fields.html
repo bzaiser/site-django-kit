@@ -104,13 +104,22 @@
                     <option value="bg_image" {% if b and b.style_variant == 'bg_image' %}selected{% endif %}>Hintergrundbild</option>
                 </select>
             </div>
-            <div class="col-6 col-md-4 col-xl-3">
+            <div class="col-6 col-md-4 col-xl-2">
                 <label class="form-label small mb-1">Randgröße / Innenabstand</label>
                 <select name="block_padding" class="form-select form-select-sm">
                     <option value="normal" {% if not b or b.block_padding == 'normal' %}selected{% endif %}>Standard</option>
                     <option value="compact" {% if b and b.block_padding == 'compact' %}selected{% endif %}>Schmal / Kompakt</option>
                     <option value="spacious" {% if b and b.block_padding == 'spacious' %}selected{% endif %}>Großzügig</option>
                     <option value="none" {% if b and b.block_padding == 'none' %}selected{% endif %}>Randlos (ohne Rand)</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label small mb-1">Text-Ausrichtung</label>
+                <select name="text_align" class="form-select form-select-sm">
+                    <option value="auto" {% if not b or b.text_align == 'auto' %}selected{% endif %}>Automatisch</option>
+                    <option value="left" {% if b and b.text_align == 'left' %}selected{% endif %}>Linksbündig</option>
+                    <option value="center" {% if b and b.text_align == 'center' %}selected{% endif %}>Zentriert</option>
+                    <option value="right" {% if b and b.text_align == 'right' %}selected{% endif %}>Rechtsbündig</option>
                 </select>
             </div>
             <div class="col-12 col-md-6 col-xl-4">

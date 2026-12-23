@@ -2947,6 +2947,28 @@ class SiteKitTests(TestCase):
         self.assertContains(r_priv, '<h2 class="h4 fw-bold mt-4 mb-2">Datenschutz</h2>')
         self.assertContains(r_priv, "<li>Punkt A</li>")
 
+    def test_block_text_align_hero_and_text_image(self):
+        p = PublicPage.objects.create(title="Align Test", slug="align-test", is_published=True)
+        PageBlock.objects.create(
+            page=p,
+            block_type="hero",
+            title="Mittiger Hero",
+            config_json={"text_align": "center"},
+            position=1,
+        )
+        PageBlock.objects.create(
+            page=p,
+            block_type="text_image",
+            title="Rechter Text",
+            body="Beispiel",
+            config_json={"text_align": "right"},
+            position=2,
+        )
+        r = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "text-center")
+        self.assertContains(r, "text-end")
+
 
 
 if __name__ == "__main__":

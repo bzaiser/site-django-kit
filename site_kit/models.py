@@ -297,6 +297,20 @@ class PageBlock(models.Model):
         return val if val in ("none", "compact", "normal", "spacious") else "normal"
 
     @property
+    def text_align(self) -> str:
+        cfg = self.config_json if isinstance(self.config_json, dict) else {}
+        val = (cfg.get("text_align") or "auto").strip()
+        return val if val in ("auto", "left", "center", "right") else "auto"
+
+    @property
+    def text_align_class(self) -> str:
+        return {
+            "left": "text-start",
+            "center": "text-center",
+            "right": "text-end",
+        }.get(self.text_align, "")
+
+    @property
     def block_padding_class(self) -> str:
         if self.style_variant == "flat":
             return ""

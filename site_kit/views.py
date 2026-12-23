@@ -4881,6 +4881,9 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     if "block_padding" in request.POST:
         bp = (request.POST.get("block_padding") or "normal").strip()
         cfg["block_padding"] = bp if bp in ("none", "compact", "normal", "spacious") else "normal"
+    if "text_align" in request.POST:
+        ta = (request.POST.get("text_align") or "auto").strip()
+        cfg["text_align"] = ta if ta in ("auto", "left", "center", "right") else "auto"
     if "block_anchor" in request.POST:
         from django.utils.text import slugify
         raw_anc = (request.POST.get("block_anchor") or "").strip().lstrip("#")
