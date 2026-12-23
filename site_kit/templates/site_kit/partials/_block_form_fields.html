@@ -383,6 +383,10 @@
             </div>
             {% endif %}
             <div class="col-12 d-flex flex-wrap gap-3 pt-1">
+                <div class="form-check form-switch mb-0">
+                    <input type="checkbox" name="image_flat" id="id_img_flat_{{ uid|default:'add' }}" class="form-check-input" {% if b and b.image_flat %}checked{% endif %}>
+                    <label class="form-check-label small" for="id_img_flat_{{ uid|default:'add' }}">Bild flat (ohne Schatten/Rahmen)</label>
+                </div>
                 {% if not b or b.block_type == 'text_image' or b.block_type == 'people_grid' or b.block_type == 'news_feed' or b.block_type == 'collection_list' %}
                 <div class="form-check form-switch mb-0" {% if not b %}data-add-section="text_image,people_grid,news_feed,collection_list"{% endif %}>
                     <input type="checkbox" name="image_wrap" id="id_img_wrap_{{ uid|default:'add' }}" class="form-check-input" {% if b and b.config_json.image_wrap %}checked{% endif %}>

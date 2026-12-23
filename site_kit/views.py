@@ -4921,6 +4921,8 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
     cfg["image_shape"] = ishape if ishape in ("rounded", "square", "circle") else "rounded"
     iasp = (request.POST.get("image_aspect") or cfg.get("image_aspect") or "auto").strip()
     cfg["image_aspect"] = iasp if iasp in ("auto", "landscape", "portrait", "square") else "auto"
+    if "image_flat" in request.POST or "layout_fields_present" in request.POST:
+        cfg["image_flat"] = request.POST.get("image_flat") == "on"
     if "compact" in request.POST or "layout_fields_present" in request.POST:
         cfg["compact"] = request.POST.get("compact") == "on"
     if "show_photos" in request.POST or "people_layout_present" in request.POST:

@@ -421,11 +421,17 @@ class PageBlock(models.Model):
         return val if val in ("auto", "landscape", "portrait", "square") else "auto"
 
     @property
+    def image_flat(self) -> bool:
+        cfg = self.config_json if isinstance(self.config_json, dict) else {}
+        return bool(cfg.get("image_flat"))
+
+    @property
     def image_shape_class(self) -> str:
-        return {
-            "square": "rounded-0 shadow-sm",
-            "circle": "rounded-circle shadow-sm",
-        }.get(self.image_shape, "rounded-4 shadow-sm")
+        shape = {
+            "square": "rounded-0",
+            "circle": "rounded-circle",
+        }.get(self.image_shape, "rounded-4")
+        return shape if self.image_flat else f"{shape} shadow-sm"
 
     @property
     def image_aspect_style(self) -> str:

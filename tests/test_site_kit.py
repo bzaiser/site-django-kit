@@ -2969,6 +2969,32 @@ class SiteKitTests(TestCase):
         self.assertContains(r, "text-center")
         self.assertContains(r, "text-end")
 
+    def test_block_image_flat_removes_shadow(self):
+        p = PublicPage.objects.create(title="Flat Image Test", slug="flat-image-test", is_published=True)
+        b_shadow = PageBlock.objects.create(
+            page=p,
+            block_type="hero",
+            title="Hero mit Schatten",
+            image_url="https://example.com/logo.png",
+            config_json={"image_shape": "rounded", "image_flat": False},
+            position=1,
+        )
+        b_flat = PageBlock.objects.create(
+            page=p,
+            block_type="hero",
+            title="Hero Flat",
+            image_url="https://example.com/logo.png",
+            config_json={"image_shape": "circle", "image_flat": True},
+            position=2,
+        )
+        self.assertEqual(b_shadow.image_shape_class, "rounded-4 shadow-sm")
+        self.assertEqual(b_flat.image_shape_class, "rounded-circle")
+        r = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'img-fluid rounded-4 shadow-sm')
+        self.assertContains(r, 'img-fluid rounded-circle"')
+
+
 
 
 if __name__ == "__main__":
