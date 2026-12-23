@@ -5217,6 +5217,8 @@ def cockpit_view(request):
             "upcoming_events": upcoming_events,
             "events_total": events_total,
             "public_docs_count": public_docs_count,
+            "has_list_kit": apps.is_installed("list_kit"),
+            "has_cal_kit": apps.is_installed("cal_kit"),
         },
     )
 
