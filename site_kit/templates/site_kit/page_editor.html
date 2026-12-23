@@ -405,8 +405,9 @@ document.addEventListener("DOMContentLoaded", function () {
             var modalForm = mEl.querySelector("form");
             if (!inlineForm || !modalForm) return;
 
-            // 1. Canvas -> Modal when opening modal
+            // 1. Canvas -> Modal ONLY when inline canvas was actually modified
             mEl.addEventListener("show.bs.modal", function () {
+                if (!dirtyBlocks.has(inlineForm)) return;
                 inlineForm.querySelectorAll(".ds-cte-rich-editable").forEach(function (ed) {
                     var tgt = ed.dataset.cteRichTarget ? inlineForm.querySelector(ed.dataset.cteRichTarget) : null;
                     if (tgt) tgt.value = ed.innerHTML;
@@ -652,6 +653,8 @@ document.addEventListener("DOMContentLoaded", function () {
         const editor = key === "addWysiwyg" ? addEditor : document.getElementById(key + "-editor");
         const ta = key === "addWysiwyg" ? addEditorTa : document.getElementById(key + "-textarea");
         if (!editor || !ta) return;
+        let editorDirty = false;
+        editor.addEventListener("input", function () { editorDirty = true; });
 
         bar.querySelectorAll("[data-cmd]").forEach(function (btn) {
             btn.addEventListener("click", function () {
@@ -666,6 +669,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 } else {
                     document.execCommand(cmd, false, btn.dataset.val || null);
                 }
+                editorDirty = true;
                 ta.value = editor.innerHTML;
             });
         });
@@ -675,6 +679,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 editor.focus();
                 try { document.execCommand("styleWithCSS", false, true); } catch (e) {}
                 document.execCommand(inp.dataset.cmdColor || "foreColor", false, inp.value);
+                editorDirty = true;
                 ta.value = editor.innerHTML;
             });
         });
@@ -685,6 +690,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!styleSel.value) return;
                 editor.focus();
                 document.execCommand("insertHTML", false, styleSel.value + " ");
+                editorDirty = true;
                 ta.value = editor.innerHTML;
                 styleSel.value = "";
             });
@@ -704,6 +710,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const safeLabel = label.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
                 const safeUrl = docUrl.replace(/"/g, "&quot;");
                 document.execCommand("insertHTML", false, '<a href="' + safeUrl + '" class="site-doc-link">' + safeLabel + '</a> ');
+                editorDirty = true;
                 ta.value = editor.innerHTML;
                 docSel.value = "";
             });
@@ -714,11 +721,13 @@ document.addEventListener("DOMContentLoaded", function () {
             toggleBtn.addEventListener("click", function () {
                 const showRaw = ta.classList.contains("d-none");
                 if (showRaw) {
-                    ta.value = editor.innerHTML;
+                    if (editorDirty) ta.value = editor.innerHTML;
+                    editorDirty = false;
                     editor.classList.add("d-none");
                     ta.classList.remove("d-none");
                 } else {
                     editor.innerHTML = ta.value;
+                    editorDirty = false;
                     ta.classList.add("d-none");
                     editor.classList.remove("d-none");
                 }
@@ -729,7 +738,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (form) {
             form.addEventListener("submit", function () {
                 if (key === "addWysiwyg" && typeSel && typeSel.value !== "rich_html") return;
-                if (!editor.classList.contains("d-none")) ta.value = editor.innerHTML;
+                if (!editor.classList.contains("d-none") && editorDirty) ta.value = editor.innerHTML;
             });
         }
     });

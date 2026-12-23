@@ -3034,6 +3034,39 @@ class SiteKitTests(TestCase):
         self.assertEqual(added.title, "PayPal")
         self.assertIn("https://paypal.me/test", added.body)
 
+    def test_edit_rich_html_block_preserves_body_on_layout_update(self):
+        self.client.force_login(self.staff)
+        p = PublicPage.objects.create(title="Preserve HTML", slug="preserve-html", is_published=True)
+        raw = '<table class="table table-sm"><tbody><tr><th>IBAN</th><td><span class="font-monospace">DE12</span></td></tr></tbody></table>'
+        blk = PageBlock.objects.create(
+            page=p,
+            block_type="rich_html",
+            title="Überweisung",
+            body=raw,
+            position=10,
+        )
+        r_get = self.client.get(reverse("site_kit:page_edit", args=[p.pk]))
+        self.assertEqual(r_get.status_code, 200)
+        self.assertContains(r_get, "if (!dirtyBlocks.has(inlineForm)) return;")
+        self.assertContains(r_get, "let editorDirty = false;")
+        r_post = self.client.post(
+            reverse("site_kit:page_edit", args=[p.pk]),
+            {
+                "action": "edit_block",
+                "block_id": str(blk.pk),
+                "title": "Überweisung",
+                "body": raw,
+                "image_flat": "on",
+                "layout_fields_present": "1",
+            },
+        )
+        self.assertEqual(r_post.status_code, 302)
+        blk.refresh_from_db()
+        self.assertTrue(blk.image_flat)
+        self.assertIn('<table class="table table-sm">', blk.body)
+        self.assertIn("font-monospace", blk.body)
+
+
 
 
 
