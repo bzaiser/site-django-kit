@@ -2925,6 +2925,28 @@ class SiteKitTests(TestCase):
         self.assertIsNone(r_home.context["page"])
         self.assertNotContains(r_home, "Aktuell sind keine öffentlichen Angebote")
 
+    def test_legal_markdown_formatting_and_xss_protection(self):
+        cfg = SiteConfig.get_solo()
+        cfg.imprint_text = "# Anbieter\n\n## Kontakt\n\n**Wichtig** *Hinweis*\n\n- Punkt 1\n- Punkt 2\n\n---\n\n<script>alert(1)</script>"
+        cfg.privacy_text = "# Datenschutz\n\n- Punkt A\n- Punkt B"
+        cfg.save(update_fields=["imprint_text", "privacy_text"])
+
+        r_imp = self.client.get(reverse("site_kit:imprint"))
+        self.assertEqual(r_imp.status_code, 200)
+        self.assertContains(r_imp, '<h2 class="h4 fw-bold mt-4 mb-2">Anbieter</h2>')
+        self.assertContains(r_imp, '<h3 class="h5 fw-semibold mt-3 mb-2">Kontakt</h3>')
+        self.assertContains(r_imp, "<strong>Wichtig</strong>")
+        self.assertContains(r_imp, "<em>Hinweis</em>")
+        self.assertContains(r_imp, "<li>Punkt 1</li>")
+        self.assertContains(r_imp, '<hr class="my-4 opacity-25">')
+        self.assertNotContains(r_imp, "<script>alert(1)</script>")
+        self.assertContains(r_imp, "&lt;script&gt;alert(1)&lt;/script&gt;")
+
+        r_priv = self.client.get(reverse("site_kit:privacy"))
+        self.assertEqual(r_priv.status_code, 200)
+        self.assertContains(r_priv, '<h2 class="h4 fw-bold mt-4 mb-2">Datenschutz</h2>')
+        self.assertContains(r_priv, "<li>Punkt A</li>")
+
 
 
 if __name__ == "__main__":

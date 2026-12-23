@@ -756,12 +756,60 @@
                     <div class="card shadow-sm h-100">
                         <div class="card-header fw-bold"><i class="bi bi-shield-check me-1"></i> {% trans "Impressum & Datenschutz" %}</div>
                         <div class="card-body p-3 d-flex flex-column gap-2">
-                            <div><label class="form-label small fw-semibold mb-1">Impressum</label><textarea name="imprint_text" rows="5" class="form-control form-control-sm">{{ site_cfg.imprint_text }}</textarea></div>
                             <div>
-                                <label class="form-label small fw-semibold mb-1">Datenschutz</label>
-                                <textarea name="privacy_text" rows="5" class="form-control form-control-sm">{{ site_cfg.privacy_text }}</textarea>
-                                <div class="form-text" style="font-size:0.72rem;">Platzhalter: <code>{% templatetag openvariable %} {% if ds_is_npo_profile %}vereinsname{% else %}organisationsname{% endif %} {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_name {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_liste {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} adresse {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} telefon {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} email {% templatetag closevariable %}</code></div>
+                                <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+                                    <label class="form-label small fw-semibold mb-0" for="skImprintText">Impressum</label>
+                                    <div class="btn-group btn-group-sm" role="group" data-sk-md-toolbar="skImprintText">
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-prefix="# " data-suffix="" title="Überschrift (#)"><i class="bi bi-type-h1"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-prefix="## " data-suffix="" title="Untertitel (##)"><i class="bi bi-type-h2"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-prefix="**" data-suffix="**" title="Fett (**)"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-prefix="*" data-suffix="*" title="Kursiv (*)"><i class="bi bi-type-italic"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-prefix="- " data-suffix="" title="Liste (- )"><i class="bi bi-list-ul"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-insert="\n\n---\n\n" title="Trennlinie"><i class="bi bi-hr"></i></button>
+                                    </div>
+                                </div>
+                                <textarea id="skImprintText" name="imprint_text" rows="5" class="form-control form-control-sm">{{ site_cfg.imprint_text }}</textarea>
                             </div>
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+                                    <label class="form-label small fw-semibold mb-0" for="skPrivacyText">Datenschutz</label>
+                                    <div class="btn-group btn-group-sm" role="group" data-sk-md-toolbar="skPrivacyText">
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-prefix="# " data-suffix="" title="Überschrift (#)"><i class="bi bi-type-h1"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-prefix="## " data-suffix="" title="Untertitel (##)"><i class="bi bi-type-h2"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-prefix="**" data-suffix="**" title="Fett (**)"><i class="bi bi-type-bold"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-prefix="*" data-suffix="*" title="Kursiv (*)"><i class="bi bi-type-italic"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-prefix="- " data-suffix="" title="Liste (- )"><i class="bi bi-list-ul"></i></button>
+                                        <button type="button" class="btn btn-outline-secondary py-0 px-2" data-insert="\n\n---\n\n" title="Trennlinie"><i class="bi bi-hr"></i></button>
+                                    </div>
+                                </div>
+                                <textarea id="skPrivacyText" name="privacy_text" rows="5" class="form-control form-control-sm">{{ site_cfg.privacy_text }}</textarea>
+                                <div class="form-text" style="font-size:0.72rem;">Markdown: <code># Überschrift</code>, <code>## Untertitel</code>, <code>**fett**</code>, <code>*kursiv*</code>, <code>- Liste</code>, <code>---</code> · Platzhalter: <code>{% templatetag openvariable %} {% if ds_is_npo_profile %}vereinsname{% else %}organisationsname{% endif %} {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_name {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_liste {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} adresse {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} telefon {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} email {% templatetag closevariable %}</code></div>
+                            </div>
+                            <script>
+                            document.querySelectorAll('[data-sk-md-toolbar]').forEach(function (bar) {
+                                if (bar.dataset.bound === '1') return;
+                                bar.dataset.bound = '1';
+                                bar.addEventListener('click', function (e) {
+                                    var btn = e.target.closest('button');
+                                    var ta = document.getElementById(bar.getAttribute('data-sk-md-toolbar'));
+                                    if (!btn || !ta) return;
+                                    ta.focus();
+                                    var s = ta.selectionStart || 0, en = ta.selectionEnd || 0, v = ta.value;
+                                    var ins = btn.getAttribute('data-insert');
+                                    if (ins !== null) {
+                                        var r = ins.replace(/\\n/g, '\n');
+                                        ta.value = v.slice(0, s) + r + v.slice(en);
+                                        ta.selectionStart = ta.selectionEnd = s + r.length;
+                                        return;
+                                    }
+                                    var pre = btn.getAttribute('data-prefix') || '', suf = btn.getAttribute('data-suffix') || '';
+                                    var sel = v.slice(s, en) || 'Text';
+                                    ta.value = v.slice(0, s) + pre + sel + suf + v.slice(en);
+                                    ta.selectionStart = s + pre.length;
+                                    ta.selectionEnd = s + pre.length + sel.length;
+                                });
+                            });
+                            </script>
                             <div class="d-flex justify-content-between align-items-center mt-auto pt-2 gap-2">
                                 <button type="submit" name="action" value="reset_legal_defaults" formnovalidate onclick="return confirm('Vorhandene Texte für Impressum & Datenschutz wirklich mit den dynamischen Standard-Vorlagen überschreiben?');" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Standard-Vorlagen laden</button>
                                 <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold"><i class="bi bi-save me-1"></i>Speichern</button>

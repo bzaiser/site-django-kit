@@ -4676,22 +4676,24 @@ def public_form_view(request, slug):
 
 
 def imprint_view(request):
-    from .legal import get_default_imprint_template, render_legal_text
+    from .legal import get_default_imprint_template, render_legal_markdown, render_legal_text
 
     ctx = _public_base_context(request)
     ctx["legal_title"] = "Impressum"
     raw = (ctx["site_cfg"].imprint_text or "").strip() or get_default_imprint_template()
     ctx["legal_body"] = render_legal_text(raw, ctx["site_cfg"], request=request)
+    ctx["legal_html"] = render_legal_markdown(ctx["legal_body"])
     return render(request, "site_kit/legal.html", ctx)
 
 
 def privacy_view(request):
-    from .legal import DEFAULT_PRIVACY_TEMPLATE, render_legal_text
+    from .legal import DEFAULT_PRIVACY_TEMPLATE, render_legal_markdown, render_legal_text
 
     ctx = _public_base_context(request)
     ctx["legal_title"] = "Datenschutzerklärung"
     raw = (ctx["site_cfg"].privacy_text or "").strip() or DEFAULT_PRIVACY_TEMPLATE
     ctx["legal_body"] = render_legal_text(raw, ctx["site_cfg"], request=request)
+    ctx["legal_html"] = render_legal_markdown(ctx["legal_body"])
     return render(request, "site_kit/legal.html", ctx)
 
 

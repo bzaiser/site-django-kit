@@ -2,6 +2,8 @@ import re
 
 from django.apps import apps
 from django.conf import settings as django_settings
+from django.utils.html import escape
+from django.utils.safestring import SafeString, mark_safe
 
 
 DEFAULT_IMPRINT_TEMPLATE = """Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)
@@ -258,3 +260,62 @@ def render_legal_text(raw_template: str, site_cfg, request=None) -> str:
     for key, val in ctx.items():
         text = re.sub(r"\{\{\s*" + re.escape(key) + r"\s*\}\}", lambda _m, v=val: v, text)
     return text
+
+
+_LEGAL_BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+_LEGAL_ITALIC_RE = re.compile(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)")
+
+
+def _format_legal_inline(raw_line: str) -> str:
+    inner = escape(raw_line)
+    inner = _LEGAL_BOLD_RE.sub(r"<strong>\1</strong>", inner)
+    inner = _LEGAL_ITALIC_RE.sub(r"<em>\1</em>", inner)
+    return inner
+
+
+def render_legal_markdown(raw_text: str) -> SafeString:
+    """Escape text completely and render minimal Markdown (headings, bold, italic, lists, hr, paragraphs)."""
+    text = (raw_text or "").replace("\r\n", "\n").strip()
+    if not text:
+        return mark_safe("")
+
+    blocks = re.split(r"\n{2,}", text)
+    parts: list[str] = []
+    for blk in blocks:
+        lines = [ln.strip() for ln in blk.split("\n") if ln.strip()]
+        if not lines:
+            continue
+        if len(lines) == 1 and re.fullmatch(r"-{3,}", lines[0]):
+            parts.append('<hr class="my-4 opacity-25">')
+            continue
+        if all(ln.startswith("- ") or ln.startswith("* ") for ln in lines):
+            items = [f"<li>{_format_legal_inline(ln[2:].strip())}</li>" for ln in lines]
+            parts.append('<ul class="mb-3 lh-lg">' + "".join(items) + "</ul>")
+            continue
+
+        buf: list[str] = []
+
+        def _flush() -> None:
+            if buf:
+                parts.append('<p class="mb-3 lh-lg">' + "<br>".join(buf) + "</p>")
+                buf.clear()
+
+        for ln in lines:
+            if re.fullmatch(r"-{3,}", ln):
+                _flush()
+                parts.append('<hr class="my-4 opacity-25">')
+            elif ln.startswith("##"):
+                _flush()
+                title = ln[2:].strip()
+                if title:
+                    parts.append(f'<h3 class="h5 fw-semibold mt-3 mb-2">{_format_legal_inline(title)}</h3>')
+            elif ln.startswith("#"):
+                _flush()
+                title = ln[1:].strip()
+                if title:
+                    parts.append(f'<h2 class="h4 fw-bold mt-4 mb-2">{_format_legal_inline(title)}</h2>')
+            else:
+                buf.append(_format_legal_inline(ln))
+        _flush()
+
+    return mark_safe("\n".join(parts))
