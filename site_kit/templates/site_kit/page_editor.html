@@ -4,7 +4,7 @@
 {% block title %}Seite: {{ page.title }}{% endblock %}
 
 {% block content %}
-{% if page.slug == 'news' %}{% url 'site_kit:news_list' as page_live_url %}{% elif page.slug == 'termine' %}{% url 'site_kit:events_list' as page_live_url %}{% elif page.slug == 'programm' %}{% url 'site_kit:annual_program' as page_live_url %}{% else %}{% url 'site_kit:page_detail' page.slug as page_live_url %}{% endif %}
+{% if page.is_home %}{% url 'site_kit:home' as page_live_url %}{% elif page.slug == 'news' %}{% url 'site_kit:news_list' as page_live_url %}{% elif page.slug == 'termine' %}{% url 'site_kit:events_list' as page_live_url %}{% elif page.slug == 'programm' %}{% url 'site_kit:annual_program' as page_live_url %}{% else %}{% url 'site_kit:page_detail' page.slug as page_live_url %}{% endif %}
 {% url 'site_kit:manage' as page_back_url %}
 
 <div class="ds-cte-shell" data-cte-shell="1" id="sitePageCteShell">

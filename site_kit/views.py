@@ -1826,6 +1826,8 @@ def page_detail_view(request, slug):
         return redirect("site_kit:program_detail", program_slug=slug[len("programm-"):])
     qs = PublicPage.objects.all() if (request.user.is_authenticated and request.user.is_staff) else PublicPage.objects.filter(is_published=True)
     page = get_object_or_404(qs, slug=slug)
+    if page.is_home and page.is_published:
+        return redirect("site_kit:home")
     ctx = _public_base_context(request, page=page)
     ctx["blocks"] = [_resolve_block_data(b) for b in page.blocks.filter(is_visible=True)]
     ctx["is_draft_preview"] = not page.is_published

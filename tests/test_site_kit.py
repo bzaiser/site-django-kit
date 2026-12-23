@@ -2994,6 +2994,16 @@ class SiteKitTests(TestCase):
         self.assertContains(r, 'img-fluid rounded-4 shadow-sm')
         self.assertContains(r, 'img-fluid rounded-circle"')
 
+    def test_home_page_slug_redirects_to_root(self):
+        p = PublicPage.objects.create(title="Startseite", slug="startseite", is_home=True, is_published=True)
+        r = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertRedirects(r, reverse("site_kit:home"), fetch_redirect_response=False)
+        p.is_published = False
+        p.save(update_fields=["is_published"])
+        r_anon = self.client.get(reverse("site_kit:page_detail", args=[p.slug]))
+        self.assertEqual(r_anon.status_code, 404)
+
+
 
 
 
