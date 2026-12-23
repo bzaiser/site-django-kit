@@ -409,14 +409,13 @@
         {% endif %}
 
         {% if not b or b.block_type == 'hero' or b.block_type == 'text_image' or is_admin and b.block_type == 'rich_html' %}
-        {% if b %}
+        {% if b and b.resolved_image_url and not b.media_asset %}
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 rounded-3 border bg-body-tertiary">
-            {% if b.resolved_image_url %}
             <div class="d-flex align-items-center gap-2 min-w-0">
                 <img src="{{ b.resolved_image_url }}" alt="" class="rounded border object-fit-cover bg-body" style="width: 48px; height: 36px;">
                 <div class="small lh-sm text-truncate">
                     <div class="fw-semibold">Aktives Block-Bild</div>
-                    <div class="text-muted text-truncate" style="max-width: 240px;">{% if b.media_asset %}Mediathek{% elif b.image %}Datei-Upload{% else %}URL: {{ b.image_url }}{% endif %}</div>
+                    <div class="text-muted text-truncate" style="max-width: 240px;">{% if b.image %}Datei-Upload{% else %}URL: {{ b.image_url }}{% endif %}</div>
                 </div>
             </div>
             <button type="submit"
@@ -426,9 +425,6 @@
                     onclick="var a=this.form.querySelector('input[name=action]'); if(a) a.value='clear_block_image';">
                 <i class="bi bi-trash me-1"></i>Bild entfernen
             </button>
-            {% else %}
-            <span class="small text-muted"><i class="bi bi-image me-1"></i>Kein Block-Bild aktiv</span>
-            {% endif %}
         </div>
         {% endif %}
         <div class="row g-2 g-md-3 border-top pt-2 mt-1" {% if not b %}id="addImageFields" data-add-section="hero,text_image,rich_html"{% endif %}>
