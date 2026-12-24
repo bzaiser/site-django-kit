@@ -3111,6 +3111,26 @@ class SiteKitTests(TestCase):
         self.assertIsNone(blk.media_asset)
         self.assertIn("Bleibt erhalten", blk.body)
 
+    def test_hero_art_direction_disabled_for_logo_or_auto_aspect(self):
+        p = PublicPage.objects.create(title="Hero AD Test", slug="hero-ad-test", is_published=True)
+        b_logo = PageBlock.objects.create(
+            page=p,
+            block_type="hero",
+            title="Logo",
+            config_json={"image_size": "md", "image_aspect": "auto", "image_flat": True},
+            position=1,
+        )
+        b_banner = PageBlock.objects.create(
+            page=p,
+            block_type="hero",
+            title="Banner",
+            config_json={"image_size": "full", "image_aspect": "landscape", "image_flat": False},
+            position=2,
+        )
+        self.assertFalse(b_logo.hero_art_direction)
+        self.assertTrue(b_banner.hero_art_direction)
+
+
 
 
 

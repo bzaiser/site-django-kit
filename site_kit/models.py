@@ -426,6 +426,11 @@ class PageBlock(models.Model):
         return bool(cfg.get("image_flat"))
 
     @property
+    def hero_art_direction(self) -> bool:
+        """Use automatic mobile portrait swap only for full-width cropped hero photos."""
+        return self.image_size == "full" and not self.image_flat and self.image_aspect != "auto"
+
+    @property
     def image_shape_class(self) -> str:
         shape = {
             "square": "rounded-0",

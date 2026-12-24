@@ -20,9 +20,9 @@
             <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}{% if item.image_size == 'full' %}col-lg-5{% else %}col-lg-auto{% endif %}{% else %}col-12{% endif %} {% if ip == 'top-left' or ip == 'bottom-left' %}text-start{% elif ip == 'top-right' or ip == 'bottom-right' %}text-end{% else %}text-center{% endif %}">
                 {% with hero_cls="img-fluid "|add:item.block.image_shape_class %}
                 {% if item.block.media_asset %}
-                {% ds_picture item.block.media_asset category="hero" size=item.image_size alt=item.block.title css_class=hero_cls style=item.block.image_block_style %}
+                {% ds_picture item.block.media_asset category="hero" size=item.image_size alt=item.block.title css_class=hero_cls style=item.block.image_block_style art_direction=item.block.hero_art_direction %}
                 {% else %}
-                {% ds_picture item.block.resolved_image_url category="hero" size=item.image_size alt=item.block.title css_class=hero_cls style=item.block.image_block_style %}
+                {% ds_picture item.block.resolved_image_url category="hero" size=item.image_size alt=item.block.title css_class=hero_cls style=item.block.image_block_style art_direction=item.block.hero_art_direction %}
                 {% endif %}
                 {% endwith %}
             </div>
