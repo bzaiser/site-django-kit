@@ -192,7 +192,7 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
                 "default_icon": "bi-people",
                 "default_display": "text_only",
                 "default_visible": True,
-                "match_url_names": (),
+                "match_url_names": ("feed", "post_detail", "post_create", "post_edit", "profile_edit", "profile_detail"),
                 "page_id": None,
             })
         except Exception:
