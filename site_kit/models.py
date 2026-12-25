@@ -33,6 +33,10 @@ class SiteConfig(models.Model):
         ("divider", "Dezent mit Trennlinie"),
         ("bar", "Abgesetzte Kopfzeile"),
     ]
+    SHOP_MODE_CHOICES = [
+        ("page", "Eigene Shop-Seite (/shop/)"),
+        ("home", "Startseite als Shop (kein extra Menüpunkt)"),
+    ]
 
     site_name = models.CharField(max_length=140, default="Mein Verein")
     tagline = models.CharField(max_length=220, blank=True, default="")
@@ -62,6 +66,13 @@ class SiteConfig(models.Model):
     website_theme_locked = models.BooleanField(default=False)
     website_theme_json = models.JSONField(default=dict, blank=True)
     enable_demo_design_switcher = models.BooleanField(default=False)
+    shop_mode = models.CharField(max_length=16, choices=SHOP_MODE_CHOICES, default="page")
+    shop_home_anchor = models.CharField(
+        max_length=80,
+        blank=True,
+        default="",
+        help_text="Optionaler Anker auf der Startseite für den Shop-Absprung (z. B. moodsticks).",
+    )
 
     @classmethod
     def get_solo(cls):

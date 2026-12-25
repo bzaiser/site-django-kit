@@ -1,5 +1,39 @@
 {% url 'moodsticks:mood_finder' as mood_finder_url %}
 {% url 'site_kit:page_detail' slug='versand' as shipping_info_url %}
+{% if shop_show_staff_bar %}
+<div class="alert {% if shop_staff_mode %}alert-primary{% else %}alert-secondary{% endif %} border d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 mb-3 rounded-4 shadow-sm">
+    <div class="d-flex flex-wrap align-items-center gap-2 small">
+        <span class="badge {% if shop_staff_mode %}text-bg-primary{% else %}text-bg-secondary{% endif %} rounded-pill">
+            <i class="bi {% if shop_staff_mode %}bi-tools{% else %}bi-eye{% endif %} me-1"></i>
+            {% if shop_staff_mode %}Mitarbeiter-Modus aktiv{% else %}Kundenansicht{% endif %}
+        </span>
+        <span class="text-muted">
+            {% if shop_staff_mode %}Versteckte Produkte, Bestände &amp; Direktaktionen werden auf den Produktkarten angezeigt.{% else %}Du siehst den Shop exakt wie deine Kunden.{% endif %}
+        </span>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <form method="post" action="{% url 'site_kit:shop_staff_mode' %}" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn btn-sm {% if shop_staff_mode %}btn-outline-secondary{% else %}btn-primary{% endif %} rounded-pill px-3">
+                {% if shop_staff_mode %}<i class="bi bi-eye me-1"></i>Zur Kundenansicht{% else %}<i class="bi bi-tools me-1"></i>Mitarbeiter-Modus{% endif %}
+            </button>
+        </form>
+        {% url 'commerce_kit:products' as staff_products_url %}
+        {% url 'commerce_kit:production' as staff_kanban_url %}
+        {% url 'commerce_kit:orders' as staff_orders_url %}
+        {% if staff_products_url %}
+        <a href="{{ staff_products_url }}" class="btn btn-sm btn-outline-primary rounded-pill px-3"><i class="bi bi-plus-circle me-1"></i>Produkte</a>
+        {% endif %}
+        {% if staff_kanban_url %}
+        <a href="{{ staff_kanban_url }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-kanban me-1"></i>Kanban</a>
+        {% endif %}
+        {% if staff_orders_url %}
+        <a href="{{ staff_orders_url }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="bi bi-bag-check me-1"></i>Aufträge</a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
 <div class="site-shop-catalog" data-client-filter="{% if shop_client_filter %}1{% else %}0{% endif %}">
 {% if shop_show_filters is not False or shop_show_cart_btn is not False or shop_show_mood_finder_btn %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -62,9 +96,32 @@
                     <span class="badge bg-body-secondary text-body border rounded-pill fw-normal flex-shrink-0 text-nowrap ds-product-cat-pill">{{ p.category.name }}</span>
                     {% endif %}
                 </div>
-                {% if p.is_set_product %}
-                <div class="mb-2">
+                {% if p.is_set_product or shop_staff_mode %}
+                <div class="d-flex flex-wrap gap-1 mb-2">
+                    {% if p.is_set_product %}
                     <span class="badge text-bg-primary rounded-pill fw-normal"><i class="bi bi-gift me-1"></i>Nur als Set</span>
+                    {% endif %}
+                    {% if shop_staff_mode %}
+                        {% if not p.is_public %}
+                        <span class="badge text-bg-secondary rounded-pill fw-normal"><i class="bi bi-eye-slash me-1"></i>Versteckt</span>
+                        {% endif %}
+                        {% if p.sourcing_type == 'supplier' %}
+                        <span class="badge bg-body-secondary text-body border rounded-pill fw-normal"><i class="bi bi-truck me-1"></i>Lieferant</span>
+                        {% endif %}
+                        {% if p.mood_profile and p.mood_profile.is_diy %}
+                        <span class="badge text-bg-warning rounded-pill fw-normal">DIY</span>
+                        {% endif %}
+                        {% if p.stock_quantity <= 0 and not p.is_made_to_order %}
+                        <span class="badge text-bg-danger rounded-pill fw-normal">Bestand: 0</span>
+                        {% elif p.is_low_stock %}
+                        <span class="badge text-bg-warning rounded-pill fw-normal">Bestand: {{ p.stock_quantity }} (Gering)</span>
+                        {% else %}
+                        <span class="badge bg-success-subtle text-success-emphasis border rounded-pill fw-normal">Bestand: {{ p.stock_quantity }}</span>
+                        {% endif %}
+                        {% if p.sku %}
+                        <span class="badge bg-body-secondary text-body border rounded-pill font-monospace fw-normal">{{ p.sku }}</span>
+                        {% endif %}
+                    {% endif %}
                 </div>
                 {% endif %}
                 {% if p.description %}
@@ -100,6 +157,37 @@
                     </button>
                     {% endif %}
                 </div>
+                {% if shop_staff_mode %}
+                {% url 'moodsticks:aura_studio_product' p.id as card_studio_url %}
+                {% url 'commerce_kit:products' as card_products_url %}
+                {% url 'commerce_kit:product_toggle_public' p.id as card_toggle_url %}
+                {% url 'commerce_kit:product_quick_stock' p.id as card_stock_url %}
+                <div class="mt-2 pt-2 border-top d-flex flex-wrap align-items-center gap-1 small">
+                    {% if card_studio_url %}
+                    <a href="{{ card_studio_url }}" class="btn btn-outline-primary btn-sm rounded-pill py-0 px-2" title="Im Aura Studio bearbeiten"><i class="bi bi-stars me-1"></i>Studio</a>
+                    {% endif %}
+                    {% if card_products_url %}
+                    <a href="{{ card_products_url }}?q={{ p.sku|default:p.title|urlencode }}" class="btn btn-outline-secondary btn-sm rounded-pill py-0 px-2" title="Produkt bearbeiten"><i class="bi bi-pencil me-1"></i>Bearbeiten</a>
+                    {% endif %}
+                    {% if card_toggle_url %}
+                    <form method="post" action="{{ card_toggle_url }}" class="d-inline m-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn btn-outline-{% if p.is_public %}warning{% else %}success{% endif %} btn-sm rounded-pill py-0 px-2" title="Shop-Sichtbarkeit umschalten">
+                            <i class="bi {% if p.is_public %}bi-eye-slash{% else %}bi-eye{% endif %} me-1"></i>{% if p.is_public %}Verstecken{% else %}Freigeben{% endif %}
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% if card_stock_url %}
+                    <form method="post" action="{{ card_stock_url }}" class="d-inline m-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <input type="hidden" name="delta" value="5">
+                        <button type="submit" class="btn btn-outline-success btn-sm rounded-pill py-0 px-2" title="5 Stück ins Lager buchen">+5 Lager</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>

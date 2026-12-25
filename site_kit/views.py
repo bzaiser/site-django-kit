@@ -168,7 +168,7 @@ def _build_web_menu_items(cfg: SiteConfig, nav_pages, show_news: bool, show_even
     if apps.is_installed("commerce_kit"):
         try:
             from commerce_kit.models import CommerceSettings
-            if CommerceSettings.get_solo().enable_shop:
+            if CommerceSettings.get_solo().enable_shop and getattr(cfg, "shop_mode", "page") != "home":
                 base.append({
                     "key": "shop",
                     "url": reverse("site_kit:shop"),
@@ -1512,7 +1512,11 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 cat_slug = url_cat
             else:
                 cat_slug = ""
-            base_qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
+            is_staff_user = bool(request and getattr(request, "user", None) and request.user.is_authenticated and request.user.is_staff)
+            staff_shop_mode = bool(is_staff_user and request.session.get("site_shop_staff_mode"))
+            base_qs = Product.objects.filter(is_active=True).select_related("category")
+            if not staff_shop_mode:
+                base_qs = base_qs.filter(is_public=True)
             if apps.is_installed("apps.moodsticks"):
                 base_qs = base_qs.select_related("mood_profile").prefetch_related("mood_relations__mood")
             if exclude_cat:
@@ -1537,8 +1541,12 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             if request is not None:
                 show_drawer = not getattr(request, "_ds_cart_drawer_rendered", False)
                 request._ds_cart_drawer_rendered = True
+                show_staff_bar = is_staff_user and not getattr(request, "_ds_shop_staff_bar_rendered", False)
+                if show_staff_bar:
+                    request._ds_shop_staff_bar_rendered = True
             else:
                 show_drawer = True
+                show_staff_bar = False
             data["shop_cfg"] = scfg
             data["shop_products"] = list(qs)
             data["shop_categories"] = list(cat_qs)
@@ -1549,6 +1557,9 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             data["shop_show_mood_finder_btn"] = bool(cfg.get("show_mood_finder_btn", False))
             data["shop_all_label"] = (cfg.get("all_label") or "Alle").strip()[:40]
             data["shop_show_cart_drawer"] = show_drawer
+            data["shop_is_staff"] = is_staff_user
+            data["shop_staff_mode"] = staff_shop_mode
+            data["shop_show_staff_bar"] = show_staff_bar
             data["shop_section_anchor"] = (cfg.get("anchor") or block.resolved_anchor or "").strip()
             data["shop_client_filter"] = client_filter
         except Exception as exc:
@@ -3401,6 +3412,22 @@ def events_list_view(request):
     return render(request, "site_kit/page.html", ctx)
 
 
+def resolve_site_shop_url(site_cfg: SiteConfig | None = None) -> str:
+    """Return canonical public shop URL for site_kit (home + anchor if shop_mode == 'home', else /shop/)."""
+    cfg = site_cfg or SiteConfig.get_solo()
+    if getattr(cfg, "shop_mode", "page") == "home":
+        anchor = (getattr(cfg, "shop_home_anchor", "") or "").strip().lstrip("#")
+        if not anchor:
+            home_page = PublicPage.objects.filter(is_home=True, is_published=True).first()
+            if home_page:
+                first_shop = home_page.blocks.filter(block_type="shop_catalog", is_visible=True).order_by("position", "id").first()
+                if first_shop:
+                    anchor = (first_shop.resolved_anchor or "").strip().lstrip("#")
+        home_url = reverse("site_kit:home")
+        return f"{home_url}#{anchor}" if anchor else home_url
+    return reverse("site_kit:shop")
+
+
 def public_shop_page_view(request):
     if not apps.is_installed("commerce_kit"):
         raise Http404()
@@ -3410,8 +3437,17 @@ def public_shop_page_view(request):
     scfg = CommerceSettings.get_solo()
     if not scfg.enable_shop:
         raise Http404()
+
+    site_cfg = SiteConfig.get_solo()
+    if getattr(site_cfg, "shop_mode", "page") == "home" and request.GET.get("force_page") != "1":
+        return redirect(resolve_site_shop_url(site_cfg))
+
+    is_staff_user = bool(request.user.is_authenticated and request.user.is_staff)
+    staff_shop_mode = bool(is_staff_user and request.session.get("site_shop_staff_mode"))
     cat_slug = (request.GET.get("shop_kat") or "").strip()
-    base_qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
+    base_qs = Product.objects.filter(is_active=True).select_related("category")
+    if not staff_shop_mode:
+        base_qs = base_qs.filter(is_public=True)
     if apps.is_installed("apps.moodsticks"):
         base_qs = base_qs.select_related("mood_profile").prefetch_related("mood_relations__mood")
     cat_qs = ProductCategory.objects.filter(products__in=base_qs).distinct()
@@ -3424,8 +3460,33 @@ def public_shop_page_view(request):
         "shop_cart": get_cart_summary(request),
         "shop_client_filter": True,
         "shop_section_anchor": "shop-katalog",
+        "shop_is_staff": is_staff_user,
+        "shop_staff_mode": staff_shop_mode,
+        "shop_show_staff_bar": is_staff_user,
     })
     return render(request, "site_kit/shop.html", ctx)
+
+
+@require_POST
+def shop_staff_mode_view(request):
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    if not (request.user.is_authenticated and request.user.is_staff):
+        return HttpResponse("Nur für Mitarbeiter.", status=403)
+    mode = (request.POST.get("mode") or "toggle").strip()
+    cur = bool(request.session.get("site_shop_staff_mode"))
+    if mode == "on":
+        new_val = True
+    elif mode == "off":
+        new_val = False
+    else:
+        new_val = not cur
+    request.session["site_shop_staff_mode"] = new_val
+    request.session.modified = True
+    raw_next = (request.POST.get("next") or request.META.get("HTTP_REFERER") or "").strip()
+    if raw_next and url_has_allowed_host_and_scheme(raw_next, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(raw_next)
+    return redirect(resolve_site_shop_url())
 
 
 def public_shop_checkout_view(request):
@@ -5495,6 +5556,11 @@ def manage_view(request):
         if "home_nav_label" in request.POST:
             cfg.home_nav_label = (request.POST.get("home_nav_label") or "Start").strip()[:40] or "Start"
         cfg.enable_demo_design_switcher = request.POST.get("enable_demo_design_switcher") == "on"
+        raw_shop_mode = (request.POST.get("shop_mode") or "").strip()
+        if raw_shop_mode in dict(SiteConfig.SHOP_MODE_CHOICES):
+            cfg.shop_mode = raw_shop_mode
+        if "shop_home_anchor" in request.POST:
+            cfg.shop_home_anchor = (request.POST.get("shop_home_anchor") or "").strip().lstrip("#")[:80]
         cfg.save()
         messages.success(request, "Webseiten-Einstellungen gespeichert.")
         return redirect(f"{reverse('site_kit:manage')}?tab=settings")

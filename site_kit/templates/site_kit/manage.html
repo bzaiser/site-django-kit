@@ -781,6 +781,12 @@
                             <div><label class="form-label small fw-semibold mb-1">Kontakt-E-Mail</label><input type="email" name="contact_email" class="form-control form-control-sm" value="{{ site_cfg.contact_email }}"></div>
                             <div><label class="form-label small fw-semibold mb-1">Footer-Text</label><input type="text" name="footer_text" class="form-control form-control-sm" value="{{ site_cfg.footer_text }}"></div>
                             <div class="border-top pt-2 mt-1">
+                                <label class="form-label small fw-semibold mb-1">Shop-Darstellung</label>
+                                <select name="shop_mode" class="form-select form-select-sm mb-2">
+                                    <option value="page" {% if site_cfg.shop_mode != 'home' %}selected{% endif %}>Eigene Shop-Seite (/shop/)</option>
+                                    <option value="home" {% if site_cfg.shop_mode == 'home' %}selected{% endif %}>Startseite als Shop (kein extra Menüpunkt)</option>
+                                </select>
+                                <input type="text" name="shop_home_anchor" class="form-control form-control-sm mb-2" value="{{ site_cfg.shop_home_anchor }}" placeholder="Anker auf Startseite (z. B. moodsticks)">
                                 <div class="form-check form-switch mb-0">
                                     <input class="form-check-input" type="checkbox" id="skDemoSwitcherToggle" name="enable_demo_design_switcher" {% if site_cfg.enable_demo_design_switcher %}checked{% endif %}>
                                     <label class="form-check-label small fw-semibold" for="skDemoSwitcherToggle">
