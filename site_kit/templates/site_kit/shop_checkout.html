@@ -79,11 +79,33 @@
                         <span class="text-muted">Versandkosten</span>
                         <span>{{ shop_cart.shipping_cost }} {{ shop_cart.currency }}</span>
                     </div>
+                    {% if shop_cart.discount_code %}
+                    <div class="d-flex justify-content-between align-items-center small text-success mb-2">
+                        <span>
+                            <i class="bi bi-ticket-perforated me-1"></i>Rabatt (<strong>{{ shop_cart.discount_code }}</strong>)
+                            <form method="post" action="{% url 'commerce_kit:cart_remove_coupon' %}" class="d-inline ms-1">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{% url 'site_kit:shop_checkout' %}">
+                                <button type="submit" class="btn btn-link btn-sm p-0 text-danger text-decoration-none" title="Entfernen">&times;</button>
+                            </form>
+                        </span>
+                        <span>-{{ shop_cart.discount_amount }} {{ shop_cart.currency }}</span>
+                    </div>
+                    {% endif %}
                     <div class="d-flex justify-content-between fw-bold fs-5 border-top pt-2">
                         <span>Gesamtsumme</span>
                         <span>{{ shop_cart.total_gross }} {{ shop_cart.currency }}</span>
                     </div>
-                    <div class="small text-muted mt-1">inkl. MwSt.</div>
+                    <div class="small text-muted mt-1 mb-3">inkl. MwSt.</div>
+                    <form method="post" action="{% url 'commerce_kit:cart_apply_coupon' %}" class="input-group input-group-sm">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'site_kit:shop_checkout' %}">
+                        <input type="text" name="code" class="form-control text-uppercase" placeholder="Rabattcode" value="{{ shop_cart.discount_code }}">
+                        <button type="submit" class="btn btn-outline-primary">Einlösen</button>
+                    </form>
+                    {% if shop_cart.discount_error %}
+                    <div class="small text-danger mt-1">{{ shop_cart.discount_error }}</div>
+                    {% endif %}
                 </div>
             </div>
         </div>
