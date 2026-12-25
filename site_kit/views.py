@@ -4965,6 +4965,28 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["image_flat"] = request.POST.get("image_flat") == "on"
     if "compact" in request.POST or "layout_fields_present" in request.POST:
         cfg["compact"] = request.POST.get("compact") == "on"
+    if "cta_layout" in request.POST:
+        cl = (request.POST.get("cta_layout") or "row").strip()
+        cfg["cta_layout"] = cl if cl in ("row", "stack", "row_stack_mobile") else "row"
+    for idx, default_style in ((2, "outline"), (3, "soft")):
+        lbl_key = f"cta_{idx}_label"
+        url_key = f"cta_{idx}_url"
+        sty_key = f"cta_{idx}_style"
+        if lbl_key in request.POST:
+            val_lbl = (request.POST.get(lbl_key) or "").strip()[:80]
+            if val_lbl:
+                cfg[lbl_key] = val_lbl
+            else:
+                cfg.pop(lbl_key, None)
+        if url_key in request.POST:
+            val_url = _sanitize_safe_url(request.POST.get(url_key) or "")[:255]
+            if val_url:
+                cfg[url_key] = val_url
+            else:
+                cfg.pop(url_key, None)
+        if sty_key in request.POST:
+            val_sty = (request.POST.get(sty_key) or default_style).strip()
+            cfg[sty_key] = val_sty if val_sty in ("solid", "outline", "soft") else default_style
     if "show_photos" in request.POST or "people_layout_present" in request.POST:
         cfg["show_photos"] = request.POST.get("show_photos") == "on"
         cfg["show_job_title"] = request.POST.get("show_job_title") == "on"

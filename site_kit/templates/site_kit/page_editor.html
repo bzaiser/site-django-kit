@@ -86,20 +86,27 @@
                                                                   placeholder="Textinhalt für diesen Abschnitt…">{{ b.body }}</textarea>
                                                         <span class="ds-cte-counter" data-max="800"></span>
                                                     </div>
-                                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
-                                                        <div class="ds-cte-field d-inline-block">
-                                                            <span class="btn {% if b.is_dark_surface %}btn-light{% else %}btn-primary{% endif %} btn-sm rounded-pill px-4">
-                                                                <input type="text" name="cta_label" maxlength="80" data-cte-max="32" value="{{ b.cta_label }}"
-                                                                       class="ds-cte-input text-center"
-                                                                       style="width: auto; min-width: 100px; color: inherit;"
-                                                                       placeholder="Button-Text…">
-                                                            </span>
-                                                            <span class="ds-cte-counter" data-max="32"></span>
+                                                    <div class="{{ b.cta_container_class }} mt-1">
+                                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                                            <div class="ds-cte-field d-inline-block">
+                                                                <span class="btn {% if b.is_dark_surface %}btn-light{% else %}btn-primary{% endif %} btn-sm rounded-pill px-4">
+                                                                    <input type="text" name="cta_label" maxlength="80" data-cte-max="32" value="{{ b.cta_label }}"
+                                                                           class="ds-cte-input text-center"
+                                                                           style="width: auto; min-width: 100px; color: inherit;"
+                                                                           placeholder="Button-Text…">
+                                                                </span>
+                                                                <span class="ds-cte-counter" data-max="32"></span>
+                                                            </div>
+                                                            <input type="text" name="cta_url" maxlength="255" value="{{ b.cta_url }}"
+                                                                   class="form-control form-control-sm w-auto ds-cte-edit-only"
+                                                                   style="min-width: 180px;"
+                                                                   placeholder="Link-Ziel (z. B. /termine/)">
                                                         </div>
-                                                        <input type="text" name="cta_url" maxlength="255" value="{{ b.cta_url }}"
-                                                               class="form-control form-control-sm w-auto ds-cte-edit-only"
-                                                               style="min-width: 180px;"
-                                                               placeholder="Link-Ziel (z. B. /termine/)">
+                                                        {% for sbtn in b.cta_secondary_buttons %}
+                                                        <span class="btn {{ sbtn.btn_class }} {% if b.block_type == 'hero' %}btn-sm{% endif %} rounded-pill px-4 opacity-75" title="In Block-Einstellungen (Zahnrad) bearbeiten">
+                                                            {{ sbtn.label }}
+                                                        </span>
+                                                        {% endfor %}
                                                     </div>
                                                 </div>
                                                 <div class="col-12 col-md-5">

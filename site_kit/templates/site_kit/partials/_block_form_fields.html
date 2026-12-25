@@ -72,6 +72,57 @@
                 <label class="form-label small mb-1">Button-Link (optional)</label>
                 <input type="text" name="cta_url" value="{% if b %}{{ b.cta_url }}{% endif %}" class="form-control form-control-sm" placeholder="/termine/ oder https://...">
             </div>
+            <div class="col-12">
+                <details class="border rounded-2 px-3 py-2 bg-body-tertiary"{% if b and b.config_json.cta_2_label or b and b.config_json.cta_3_label %} open{% endif %}>
+                    <summary class="small fw-semibold" style="cursor: pointer;">Weitere Buttons &amp; Anordnung (optional, bis zu 3 Buttons)</summary>
+                    <div class="row g-2 mt-1">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small mb-1">Button-Anordnung</label>
+                            <select name="cta_layout" class="form-select form-select-sm">
+                                <option value="row" {% if not b or not b.config_json.cta_layout or b.config_json.cta_layout == 'row' %}selected{% endif %}>Nebeneinander (mit automatischem Umbruch)</option>
+                                <option value="row_stack_mobile" {% if b and b.config_json.cta_layout == 'row_stack_mobile' %}selected{% endif %}>Desktop nebeneinander / Mobil untereinander</option>
+                                <option value="stack" {% if b and b.config_json.cta_layout == 'stack' %}selected{% endif %}>Untereinander (gestapelt)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1 pt-2 border-top">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small mb-1">Button 2 – Text</label>
+                            <input type="text" name="cta_2_label" maxlength="80" value="{% if b %}{{ b.config_json.cta_2_label|default:'' }}{% endif %}" class="form-control form-control-sm" placeholder="z. B. 🧘 Stimmungs-Finder">
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <label class="form-label small mb-1">Button 2 – Link</label>
+                            <input type="text" name="cta_2_url" maxlength="255" value="{% if b %}{{ b.config_json.cta_2_url|default:'' }}{% endif %}" class="form-control form-control-sm" placeholder="/moodsticks/finder/">
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label small mb-1">Stil</label>
+                            <select name="cta_2_style" class="form-select form-select-sm">
+                                <option value="outline" {% if not b or not b.config_json.cta_2_style or b.config_json.cta_2_style == 'outline' %}selected{% endif %}>Outline</option>
+                                <option value="solid" {% if b and b.config_json.cta_2_style == 'solid' %}selected{% endif %}>Gefüllt</option>
+                                <option value="soft" {% if b and b.config_json.cta_2_style == 'soft' %}selected{% endif %}>Dezent</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1 pt-2 border-top">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small mb-1">Button 3 – Text</label>
+                            <input type="text" name="cta_3_label" maxlength="80" value="{% if b %}{{ b.config_json.cta_3_label|default:'' }}{% endif %}" class="form-control form-control-sm" placeholder="z. B. Community">
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <label class="form-label small mb-1">Button 3 – Link</label>
+                            <input type="text" name="cta_3_url" maxlength="255" value="{% if b %}{{ b.config_json.cta_3_url|default:'' }}{% endif %}" class="form-control form-control-sm" placeholder="/community/">
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label small mb-1">Stil</label>
+                            <select name="cta_3_style" class="form-select form-select-sm">
+                                <option value="soft" {% if not b or not b.config_json.cta_3_style or b.config_json.cta_3_style == 'soft' %}selected{% endif %}>Dezent</option>
+                                <option value="outline" {% if b and b.config_json.cta_3_style == 'outline' %}selected{% endif %}>Outline</option>
+                                <option value="solid" {% if b and b.config_json.cta_3_style == 'solid' %}selected{% endif %}>Gefüllt</option>
+                            </select>
+                        </div>
+                    </div>
+                </details>
+            </div>
         </div>
         {% endif %}
     </div>

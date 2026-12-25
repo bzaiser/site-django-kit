@@ -12,9 +12,15 @@
                 {% if item.block.title %}<h1 class="{% if item.block.is_compact %}h3{% else %}display-6{% endif %} fw-bold mb-2">{{ item.block.title }}</h1>{% endif %}
                 {% if item.block.subtitle %}<p class="lead {% if item.block.is_dark_surface %}opacity-75{% else %}text-muted{% endif %} mb-3">{{ item.block.subtitle }}</p>{% endif %}
                 {% if item.block.body %}<p class="mb-3">{{ item.block.body }}</p>{% endif %}
-                {% if item.block.cta_label and item.block.cta_url %}
-                <a href="{{ item.block.cta_url }}" class="btn {% if item.block.is_dark_surface %}btn-light{% else %}btn-primary{% endif %} rounded-pill px-4">{{ item.block.cta_label }}</a>
+                {% with buttons=item.block.cta_buttons %}
+                {% if buttons %}
+                <div class="{{ item.block.cta_container_class }}">
+                    {% for btn in buttons %}
+                    <a href="{{ btn.url }}" class="btn {{ btn.btn_class }} rounded-pill px-4">{{ btn.label }}</a>
+                    {% endfor %}
+                </div>
                 {% endif %}
+                {% endwith %}
             </div>
             {% if item.block.resolved_image_url %}
             <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}{% if item.image_size == 'full' %}col-lg-5{% else %}col-lg-auto{% endif %}{% else %}col-12{% endif %} {% if ip == 'top-left' or ip == 'bottom-left' %}text-start{% elif ip == 'top-right' or ip == 'bottom-right' %}text-end{% else %}text-center{% endif %}">
@@ -50,9 +56,15 @@
             {% include "site_kit/partials/_block_header.html" with placement="body" title=item.block.title subtitle=item.block.subtitle item=item %}
             {% endif %}
             {% if item.block.body %}<div class="text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
-            {% if item.block.cta_label and item.block.cta_url %}
-            <a href="{{ item.block.cta_url }}" class="btn {% if item.block.is_dark_surface %}btn-outline-light{% else %}btn-outline-primary{% endif %} btn-sm rounded-pill mt-3">{{ item.block.cta_label }}</a>
+            {% with buttons=item.block.cta_buttons %}
+            {% if buttons %}
+            <div class="{{ item.block.cta_container_class }} mt-3">
+                {% for btn in buttons %}
+                <a href="{{ btn.url }}" class="btn {{ btn.btn_class }} rounded-pill">{{ btn.label }}</a>
+                {% endfor %}
+            </div>
             {% endif %}
+            {% endwith %}
         </div>
         {% else %}
         <div class="row g-4 {% if ip == 'top-left' or ip == 'top-center' or ip == 'top-right' %}flex-column-reverse{% elif ip == 'bottom-left' or ip == 'bottom-center' or ip == 'bottom-right' or ip == 'middle-center' %}flex-column{% elif ip == 'middle-left' %}flex-md-row-reverse align-items-center{% else %}align-items-center{% endif %}">
@@ -61,9 +73,15 @@
                 {% include "site_kit/partials/_block_header.html" with placement="body" title=item.block.title subtitle=item.block.subtitle item=item %}
                 {% endif %}
                 {% if item.block.body %}<div class="text-break">{{ item.block.body|linebreaksbr }}</div>{% endif %}
-                {% if item.block.cta_label and item.block.cta_url %}
-                <a href="{{ item.block.cta_url }}" class="btn {% if item.block.is_dark_surface %}btn-outline-light{% else %}btn-outline-primary{% endif %} btn-sm rounded-pill mt-3">{{ item.block.cta_label }}</a>
+                {% with buttons=item.block.cta_buttons %}
+                {% if buttons %}
+                <div class="{{ item.block.cta_container_class }} mt-3">
+                    {% for btn in buttons %}
+                    <a href="{{ btn.url }}" class="btn {{ btn.btn_class }} rounded-pill">{{ btn.label }}</a>
+                    {% endfor %}
+                </div>
                 {% endif %}
+                {% endwith %}
             </div>
             {% if item.block.resolved_image_url %}
             <div class="{% if ip == 'middle-left' or ip == 'middle-right' %}{% if item.image_size == 'full' %}col-md-5{% else %}col-md-auto{% endif %}{% else %}col-12{% endif %} {% if 'left' in ip %}text-start{% elif 'right' in ip %}text-end{% else %}text-center{% endif %}">

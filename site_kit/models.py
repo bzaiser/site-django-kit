@@ -470,6 +470,90 @@ class PageBlock(models.Model):
         return f"{self.image_size_style}{self.image_aspect_style}"
 
     @property
+    def cta_layout(self) -> str:
+        cfg = self.config_json if isinstance(self.config_json, dict) else {}
+        val = (cfg.get("cta_layout") or "row").strip()
+        return val if val in ("row", "stack", "row_stack_mobile") else "row"
+
+    @property
+    def cta_container_class(self) -> str:
+        layout = self.cta_layout
+        align = self.text_align
+        if align == "auto":
+            ip = self.image_position
+            if ip == "middle-center":
+                align = "center"
+        if layout == "stack":
+            ai = {
+                "center": "align-items-center",
+                "right": "align-items-end",
+            }.get(align, "align-items-start")
+            return f"d-flex flex-column gap-2 {ai}"
+        if layout == "row_stack_mobile":
+            jc = {
+                "center": "justify-content-sm-center",
+                "right": "justify-content-sm-end",
+            }.get(align, "justify-content-sm-start")
+            return f"d-flex flex-column flex-sm-row flex-wrap gap-2 align-items-stretch align-items-sm-center {jc}"
+        jc = {
+            "center": "justify-content-center",
+            "right": "justify-content-end",
+        }.get(align, "justify-content-start")
+        return f"d-flex flex-wrap gap-2 align-items-center {jc}"
+
+    def _resolve_cta_btn_class(self, style: str) -> str:
+        dark = self.is_dark_surface
+        is_compact = self.block_type == "text_image"
+        if style == "solid":
+            base = "btn-light" if dark else "btn-primary"
+        elif style == "soft":
+            base = (
+                "bg-white bg-opacity-10 text-white border border-light border-opacity-25"
+                if dark
+                else "btn-outline-secondary"
+            )
+        else:  # outline
+            base = "btn-outline-light" if dark else "btn-outline-primary"
+        if is_compact:
+            return f"{base} btn-sm"
+        return base
+
+    @property
+    def cta_buttons(self) -> list[dict]:
+        cfg = self.config_json if isinstance(self.config_json, dict) else {}
+        buttons: list[dict] = []
+        primary_style = "outline" if self.block_type == "text_image" else "solid"
+        lbl1 = (self.cta_label or "").strip()
+        url1 = (self.cta_url or "").strip()
+        if lbl1 and url1:
+            buttons.append({
+                "index": 1,
+                "label": lbl1,
+                "url": url1,
+                "style": primary_style,
+                "btn_class": self._resolve_cta_btn_class(primary_style),
+            })
+        for idx, default_style in ((2, "outline"), (3, "soft")):
+            lbl = (cfg.get(f"cta_{idx}_label") or "").strip()
+            url = (cfg.get(f"cta_{idx}_url") or "").strip()
+            style = (cfg.get(f"cta_{idx}_style") or default_style).strip()
+            if style not in ("solid", "outline", "soft"):
+                style = default_style
+            if lbl and url:
+                buttons.append({
+                    "index": idx,
+                    "label": lbl,
+                    "url": url,
+                    "style": style,
+                    "btn_class": self._resolve_cta_btn_class(style),
+                })
+        return buttons
+
+    @property
+    def cta_secondary_buttons(self) -> list[dict]:
+        return [b for b in self.cta_buttons if b["index"] > 1]
+
+    @property
     def role_filters(self) -> list[str]:
         cfg = self.config_json if isinstance(self.config_json, dict) else {}
         vals = cfg.get("role_filters")
