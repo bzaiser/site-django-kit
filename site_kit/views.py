@@ -1476,10 +1476,20 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             from commerce_kit.cart import get_cart_summary
             from commerce_kit.models import CommerceSettings, Product, ProductCategory
             scfg = CommerceSettings.get_solo()
-            cat_slug = ((request.GET.get("shop_kat") or "").strip() if request else "") or (cfg.get("category_slug") or "").strip()
+            fixed_cat = (cfg.get("category_slug") or "").strip()
+            exclude_cat = (cfg.get("exclude_category_slug") or "").strip()
+            url_cat = (request.GET.get("shop_kat") or "").strip() if request else ""
+            if fixed_cat:
+                cat_slug = fixed_cat
+            elif url_cat and url_cat != exclude_cat:
+                cat_slug = url_cat
+            else:
+                cat_slug = ""
             qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
             if apps.is_installed("apps.moodsticks"):
                 qs = qs.select_related("mood_profile").prefetch_related("mood_relations__mood")
+            if exclude_cat:
+                qs = qs.exclude(category__slug=exclude_cat)
             if cat_slug:
                 qs = qs.filter(category__slug=cat_slug)
             try:
@@ -1488,15 +1498,41 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 lim = 0
             if lim > 0:
                 qs = qs[:lim]
+            cat_qs = ProductCategory.objects.all()
+            if fixed_cat:
+                cat_qs = cat_qs.filter(slug=fixed_cat)
+            elif exclude_cat:
+                cat_qs = cat_qs.exclude(slug=exclude_cat)
+            if request is not None:
+                show_drawer = not getattr(request, "_ds_cart_drawer_rendered", False)
+                request._ds_cart_drawer_rendered = True
+            else:
+                show_drawer = True
             data["shop_cfg"] = scfg
             data["shop_products"] = list(qs)
-            data["shop_categories"] = list(ProductCategory.objects.all())
-            data["shop_active_cat"] = cat_slug
+            data["shop_categories"] = list(cat_qs)
+            data["shop_active_cat"] = "" if fixed_cat else cat_slug
             data["shop_cart"] = get_cart_summary(request) if request else None
+            data["shop_show_filters"] = bool(cfg.get("show_filters", not fixed_cat))
+            data["shop_show_cart_btn"] = bool(cfg.get("show_cart_btn", show_drawer))
+            data["shop_show_mood_finder_btn"] = bool(cfg.get("show_mood_finder_btn", False))
+            data["shop_all_label"] = (cfg.get("all_label") or "Alle").strip()[:40]
+            data["shop_show_cart_drawer"] = show_drawer
+            data["shop_section_anchor"] = (cfg.get("anchor") or "").strip()
         except Exception as exc:
             _record_block_error(data, request, f"shop_catalog #{block.id}", exc)
             data["shop_products"] = []
             data["shop_categories"] = []
+
+    elif block.block_type == "mood_finder" and apps.is_installed("apps.moodsticks"):
+        try:
+            from apps.moodsticks.models import Mood
+            data["mood_finder_moods"] = list(Mood.objects.all())
+            data["mood_finder_anchor"] = (cfg.get("anchor") or "stimmungs-finder").strip()
+            data["mood_finder_disclaimer"] = (cfg.get("disclaimer") or "").strip()
+        except Exception as exc:
+            _record_block_error(data, request, f"mood_finder #{block.id}", exc)
+            data["mood_finder_moods"] = []
 
     elif block.block_type == "community_feed" and apps.is_installed("community_kit"):
         try:
@@ -1807,10 +1843,11 @@ def home_view(request):
             .first()
         )
     ctx = _public_base_context(request, page=page)
+    request._ds_cart_drawer_rendered = False
     blocks = []
     if page is not None:
         for b in page.blocks.filter(is_visible=True):
-            blocks.append(_resolve_block_data(b))
+            blocks.append(_resolve_block_data(b, request=request))
     ctx["blocks"] = blocks
     return render(request, "site_kit/page.html", ctx)
 
@@ -1829,7 +1866,8 @@ def page_detail_view(request, slug):
     if page.is_home and page.is_published:
         return redirect("site_kit:home")
     ctx = _public_base_context(request, page=page)
-    ctx["blocks"] = [_resolve_block_data(b) for b in page.blocks.filter(is_visible=True)]
+    request._ds_cart_drawer_rendered = False
+    ctx["blocks"] = [_resolve_block_data(b, request=request) for b in page.blocks.filter(is_visible=True)]
     ctx["is_draft_preview"] = not page.is_published
     return render(request, "site_kit/page.html", ctx)
 
@@ -4965,6 +5003,20 @@ def _parse_block_layout_config(request, existing_cfg=None) -> dict:
         cfg["show_collection_title"] = request.POST.get("show_collection_title") == "on"
     if "artwork_options_present" in request.POST:
         cfg["show_filters"] = request.POST.get("show_filters") == "on"
+    if "shop_options_present" in request.POST:
+        cfg["category_slug"] = (request.POST.get("shop_category_slug") or "").strip()[:120]
+        cfg["exclude_category_slug"] = (request.POST.get("shop_exclude_category_slug") or "").strip()[:120]
+        cfg["all_label"] = (request.POST.get("shop_all_label") or "").strip()[:40]
+        cfg["show_filters"] = request.POST.get("shop_show_filters") == "on"
+        cfg["show_cart_btn"] = request.POST.get("shop_show_cart_btn") == "on"
+        cfg["show_mood_finder_btn"] = request.POST.get("shop_show_mood_finder_btn") == "on"
+        try:
+            raw_lim = int(request.POST.get("shop_limit") or 0)
+            cfg["limit"] = max(0, min(200, raw_lim))
+        except (TypeError, ValueError):
+            cfg["limit"] = 0
+    if "mood_finder_disclaimer" in request.POST:
+        cfg["disclaimer"] = (request.POST.get("mood_finder_disclaimer") or "").strip()[:800]
     if "quick_links_present" in request.POST:
         ll = (request.POST.get("links_layout") or "grid_3").strip()
         cfg["links_layout"] = ll if ll in ("stack", "inline", "grid_2", "grid_3", "grid_4") else "grid_3"

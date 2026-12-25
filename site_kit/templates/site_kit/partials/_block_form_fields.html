@@ -322,6 +322,51 @@
             <label class="form-check-label small" for="id_full_footer_{{ uid|default:'add' }}">Extra Zeile für Fußzeile (volle Breite)</label>
         </div>
         {% endif %}
+
+        {% if not b or b.block_type == 'shop_catalog' %}
+        <div class="row g-2 g-md-3 border-top pt-2 mt-1" {% if not b %}data-add-section="shop_catalog"{% endif %}>
+            <input type="hidden" name="shop_options_present" value="1">
+            <div class="col-6 col-md-4">
+                <label class="form-label small mb-1">Nur Kategorie (Slug)</label>
+                <input type="text" name="shop_category_slug" value="{% if b %}{{ b.config_json.category_slug|default:'' }}{% endif %}" class="form-control form-control-sm" placeholder="z. B. aroma-sticks">
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label small mb-1">Kategorie ausschließen (Slug)</label>
+                <input type="text" name="shop_exclude_category_slug" value="{% if b %}{{ b.config_json.exclude_category_slug|default:'' }}{% endif %}" class="form-control form-control-sm" placeholder="z. B. aroma-sticks">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">„Alle“-Label</label>
+                <input type="text" name="shop_all_label" value="{% if b %}{{ b.config_json.all_label|default:'' }}{% endif %}" class="form-control form-control-sm" placeholder="Alle">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">Limit (0 = alle)</label>
+                <input type="number" name="shop_limit" min="0" max="200" value="{% if b %}{{ b.config_json.limit|default:0 }}{% else %}0{% endif %}" class="form-control form-control-sm">
+            </div>
+            <div class="col-12 d-flex flex-wrap gap-3 pt-1">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" name="shop_show_filters" id="shopShowFilters-{{ uid|default:'add' }}" {% if not b or b.config_json.show_filters is not False %}checked{% endif %}>
+                    <label class="form-check-label small" for="shopShowFilters-{{ uid|default:'add' }}">Kategorie-Filter anzeigen</label>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" name="shop_show_cart_btn" id="shopShowCart-{{ uid|default:'add' }}" {% if not b or b.config_json.show_cart_btn is not False %}checked{% endif %}>
+                    <label class="form-check-label small" for="shopShowCart-{{ uid|default:'add' }}">Warenkorb-Button anzeigen</label>
+                </div>
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" name="shop_show_mood_finder_btn" id="shopShowMF-{{ uid|default:'add' }}" {% if b and b.config_json.show_mood_finder_btn %}checked{% endif %}>
+                    <label class="form-check-label small" for="shopShowMF-{{ uid|default:'add' }}">Stimmungs-Finder-Button anzeigen</label>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not b or b.block_type == 'mood_finder' %}
+        <div class="row g-2 border-top pt-2 mt-1" {% if not b %}data-add-section="mood_finder"{% endif %}>
+            <div class="col-12">
+                <label class="form-label small mb-1">Rechtlicher Hinweis (Disclaimer, optional)</label>
+                <textarea name="mood_finder_disclaimer" rows="2" class="form-control form-control-sm" placeholder="Standard-Wellness-Hinweis verwenden…">{% if b %}{{ b.config_json.disclaimer|default:'' }}{% endif %}</textarea>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
 

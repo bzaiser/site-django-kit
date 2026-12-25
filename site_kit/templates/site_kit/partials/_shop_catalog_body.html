@@ -1,28 +1,33 @@
 {% url 'moodsticks:mood_finder' as mood_finder_url %}
+{% url 'site_kit:page_detail' slug='versand' as shipping_info_url %}
+{% if shop_show_filters is not False or shop_show_cart_btn is not False or shop_show_mood_finder_btn %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div class="d-flex flex-wrap gap-2">
-        {% if shop_categories %}
-        <a href="{{ request.path }}" class="btn btn-sm rounded-pill {% if not shop_active_cat %}btn-primary{% else %}btn-outline-secondary{% endif %}">Alle</a>
+        {% if shop_show_filters is not False and shop_categories %}
+        <a href="{{ request.path }}{% if shop_section_anchor %}#{{ shop_section_anchor }}{% endif %}" class="btn btn-sm rounded-pill {% if not shop_active_cat %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ shop_all_label|default:"Alle" }}</a>
         {% for cat in shop_categories %}
-        <a href="{{ request.path }}?shop_kat={{ cat.slug }}" class="btn btn-sm rounded-pill {% if shop_active_cat == cat.slug %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+        <a href="{{ request.path }}?shop_kat={{ cat.slug }}{% if shop_section_anchor %}#{{ shop_section_anchor }}{% endif %}" class="btn btn-sm rounded-pill {% if shop_active_cat == cat.slug %}btn-primary{% else %}btn-outline-secondary{% endif %}">
             {% if cat.icon %}<i class="bi {{ cat.icon }} me-1"></i>{% endif %}{{ cat.name }}
         </a>
         {% endfor %}
         {% endif %}
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
-        {% if mood_finder_url %}
+        {% if shop_show_mood_finder_btn and mood_finder_url %}
         <a href="{{ mood_finder_url }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
             <i class="bi bi-compass me-1"></i>Stimmungs-Finder
         </a>
         {% endif %}
+        {% if shop_show_cart_btn is not False %}
         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#siteCartOffcanvas" aria-controls="siteCartOffcanvas">
             <i class="bi bi-cart3"></i>
             <span>Warenkorb</span>
             <span class="badge rounded-pill text-bg-light text-dark site-cart-count">{{ shop_cart.total_items|default:0 }}</span>
         </button>
+        {% endif %}
     </div>
 </div>
+{% endif %}
 
 <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
     {% for p in shop_products %}
@@ -64,17 +69,24 @@
                 {% endif %}
                 <div class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between gap-2">
                     <div class="min-w-0">
+                        <div class="small text-muted text-uppercase fw-semibold lh-1 mb-1">Preis</div>
                         <div class="fs-5 fw-bold text-nowrap">{{ p.price_gross }} {{ shop_cfg.currency_symbol|default:"€" }}</div>
                         <div class="small text-muted text-nowrap">
-                            inkl. MwSt.{% if shop_cfg.enable_shipping %}, zzgl. Versand{% endif %}
+                            inkl. MwSt.{% if shop_cfg.enable_shipping %}, zzgl. {% if shipping_info_url %}<a href="{{ shipping_info_url }}" class="text-reset text-decoration-underline">Versandkosten</a>{% else %}Versandkosten{% endif %}{% endif %}
                         </div>
                     </div>
+                    {% if not p.is_made_to_order and p.stock_quantity <= 0 %}
+                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 text-nowrap flex-shrink-0" disabled>
+                        Ausverkauft
+                    </button>
+                    {% else %}
                     <button type="button"
                             class="btn btn-primary btn-sm rounded-pill px-3 text-nowrap flex-shrink-0 site-add-to-cart-btn"
                             data-add-url="{% url 'commerce_kit:cart_add' p.id %}"
                             data-product-id="{{ p.id }}">
                         <i class="bi bi-cart-plus me-1"></i>In den Korb
                     </button>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -86,6 +98,7 @@
     {% endfor %}
 </div>
 
+{% if shop_show_cart_drawer is not False %}
 <!-- Offcanvas Warenkorb-Drawer (einmal pro Seite) -->
 <div class="offcanvas offcanvas-end" tabindex="-1" id="siteCartOffcanvas" aria-labelledby="siteCartOffcanvasLabel">
     <div class="offcanvas-header border-bottom">
@@ -235,3 +248,4 @@
     });
 })();
 </script>
+{% endif %}
