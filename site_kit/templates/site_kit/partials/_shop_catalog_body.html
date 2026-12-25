@@ -62,6 +62,11 @@
                     <span class="badge bg-body-secondary text-body border rounded-pill fw-normal flex-shrink-0 text-nowrap ds-product-cat-pill">{{ p.category.name }}</span>
                     {% endif %}
                 </div>
+                {% if p.is_set_product %}
+                <div class="mb-2">
+                    <span class="badge text-bg-primary rounded-pill fw-normal"><i class="bi bi-gift me-1"></i>Nur als Set</span>
+                </div>
+                {% endif %}
                 {% if p.description %}
                 <p class="card-text text-muted small mb-2">{{ p.description|truncatewords:24 }}</p>
                 {% endif %}
@@ -161,6 +166,9 @@
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Schließen"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column">
+        <div id="siteCartBundleErrors" class="alert alert-warning small py-2 px-3 mb-2 {% if not shop_cart.bundle_errors %}d-none{% endif %}">
+            {% for err in shop_cart.bundle_errors %}<div><i class="bi bi-exclamation-triangle me-1"></i>{{ err }}</div>{% endfor %}
+        </div>
         <div id="siteCartItems" class="d-flex flex-column gap-2 flex-grow-1">
             {% for it in shop_cart.items %}
             <div class="card border shadow-none">
@@ -197,9 +205,50 @@
                 <span>Gesamtsumme</span>
                 <span id="siteCartTotal">{{ shop_cart.total_gross|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
             </div>
-            <a href="{% url 'site_kit:shop_checkout' %}" class="btn btn-primary w-100 rounded-pill py-2 fw-semibold">
+            <a href="{% url 'site_kit:shop_checkout' %}" id="siteCartCheckoutBtn" class="btn btn-primary w-100 rounded-pill py-2 fw-semibold {% if shop_cart.bundle_errors %}disabled{% endif %}">
                 <i class="bi bi-credit-card me-1"></i>Zur Kasse gehen
             </a>
+        </div>
+    </div>
+</div>
+
+<!-- Set-/Bundle-Bestätigungs-Modal -->
+<div class="modal fade" id="siteBundleModal" tabindex="-1" aria-labelledby="siteBundleModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow">
+            <div class="modal-header border-bottom">
+                <div>
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0" id="siteBundleModalTitle">
+                        <i class="bi bi-gift-fill text-primary"></i>
+                        <span id="siteBundleTitleText">Set</span>
+                    </h5>
+                    <div class="small text-muted">Dieses Produkt ist nur als Set erhältlich.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+            </div>
+            <div class="modal-body d-flex flex-column gap-3">
+                <div class="border border-primary-subtle rounded-3 p-3 d-flex justify-content-between align-items-center bg-body-tertiary">
+                    <span class="fw-bold d-flex align-items-center gap-2">
+                        <span id="siteBundleMainDot" class="rounded-circle d-inline-block d-none" style="width:10px;height:10px;"></span>
+                        <span id="siteBundleMainTitle"></span>
+                    </span>
+                    <span id="siteBundleMainPrice" class="fw-bold text-primary"></span>
+                </div>
+                <div>
+                    <div class="small text-uppercase fw-semibold text-muted mb-2">Enthaltene Begleitprodukte</div>
+                    <div id="siteBundleItems" class="d-flex flex-column gap-2"></div>
+                </div>
+                <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">Set-Gesamtpreis</span>
+                    <span id="siteBundleTotal" class="fs-5 fw-bold text-primary"></span>
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Abbrechen</button>
+                <button type="button" id="siteBundleConfirmBtn" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-gift me-1"></i>Set in den Korb
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -259,6 +308,47 @@
             freeNote.classList.toggle("d-none", !(rem > 0));
             freeVal.textContent = cart.free_shipping_remaining + " " + cart.currency;
         }
+        const errBox = document.getElementById("siteCartBundleErrors");
+        const checkoutBtn = document.getElementById("siteCartCheckoutBtn");
+        const bErrs = Array.isArray(cart.bundle_errors) ? cart.bundle_errors : [];
+        if (errBox) {
+            errBox.classList.toggle("d-none", !bErrs.length);
+            errBox.innerHTML = bErrs.map((e) => `<div><i class="bi bi-exclamation-triangle me-1"></i>${escapeHtml(e)}</div>`).join("");
+        }
+        if (checkoutBtn) {
+            checkoutBtn.classList.toggle("disabled", bErrs.length > 0);
+        }
+    }
+
+    let pendingBundleUrl = "";
+
+    function openBundleModal(data) {
+        const modalEl = document.getElementById("siteBundleModal");
+        if (!modalEl) return;
+        pendingBundleUrl = data.add_bundle_url || "";
+        const cur = data.currency || "€";
+        document.getElementById("siteBundleTitleText").textContent = (data.set_product_title || "Produkt") + " – Set";
+        document.getElementById("siteBundleMainTitle").textContent = data.set_product_title || "";
+        document.getElementById("siteBundleMainPrice").textContent = (data.set_product_price || "0.00") + " " + cur;
+        const dot = document.getElementById("siteBundleMainDot");
+        if (dot) {
+            dot.classList.toggle("d-none", !data.set_product_color);
+            if (data.set_product_color) dot.style.background = data.set_product_color;
+        }
+        const listEl = document.getElementById("siteBundleItems");
+        listEl.innerHTML = (data.bundle_items || []).map((item) => `
+            <div class="border rounded-3 px-3 py-2 d-flex justify-content-between align-items-center">
+                <span class="fw-semibold small d-flex align-items-center gap-2">
+                    ${item.color_hex ? `<span class="rounded-circle d-inline-block flex-shrink-0" style="width:10px;height:10px;background:${escapeHtml(item.color_hex)};"></span>` : ""}
+                    <span>${escapeHtml(item.title)}</span>
+                </span>
+                <span class="small fw-semibold text-primary">${escapeHtml(item.price)} ${escapeHtml(cur)}</span>
+            </div>
+        `).join("");
+        document.getElementById("siteBundleTotal").textContent = (data.bundle_total || "0.00") + " " + cur;
+        if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
     }
 
     async function postCart(url, bodyObj) {
@@ -280,11 +370,35 @@
     }
 
     document.addEventListener("click", async (ev) => {
+        const confirmBundleBtn = ev.target.closest("#siteBundleConfirmBtn");
+        if (confirmBundleBtn && pendingBundleUrl) {
+            ev.preventDefault();
+            confirmBundleBtn.disabled = true;
+            try {
+                await postCart(pendingBundleUrl, { quantity: "1" });
+                const modalEl = document.getElementById("siteBundleModal");
+                if (modalEl && window.bootstrap && bootstrap.Modal) {
+                    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                }
+                const offEl = document.getElementById("siteCartOffcanvas");
+                if (offEl && window.bootstrap && bootstrap.Offcanvas) {
+                    bootstrap.Offcanvas.getOrCreateInstance(offEl).show();
+                }
+            } finally {
+                confirmBundleBtn.disabled = false;
+                pendingBundleUrl = "";
+            }
+            return;
+        }
         const addBtn = ev.target.closest(".site-add-to-cart-btn");
         if (addBtn) {
             ev.preventDefault();
             const url = addBtn.getAttribute("data-add-url");
-            await postCart(url, { quantity: "1" });
+            const data = await postCart(url, { quantity: "1" });
+            if (data && data.is_bundle) {
+                openBundleModal(data);
+                return;
+            }
             const offEl = document.getElementById("siteCartOffcanvas");
             if (offEl && window.bootstrap && bootstrap.Offcanvas) {
                 bootstrap.Offcanvas.getOrCreateInstance(offEl).show();
