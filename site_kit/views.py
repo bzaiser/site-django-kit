@@ -519,10 +519,35 @@ def _resolve_context_intern_target(request, cfg: SiteConfig, page: PublicPage | 
     return default_url, default_label
 
 
+def _site_feature_enabled(key: str, default: bool = True) -> bool:
+    try:
+        from design_studio.features import feature_enabled
+        return bool(feature_enabled(key, default=default))
+    except Exception:
+        return bool(default)
+
+
+def _page_disabled_feature_label(slug: str) -> str:
+    s = (slug or "").strip().lower()
+    if (s == "programm" or s.startswith("programm-")) and not _site_feature_enabled("programs"):
+        return "Feature deaktiviert (Programme)"
+    if s == "termine" and not _site_feature_enabled("public_events"):
+        return "Feature deaktiviert (Termine)"
+    if s == "news" and not _site_feature_enabled("public_news"):
+        return "Feature deaktiviert (News)"
+    return ""
+
+
 def _public_base_context(request, page: PublicPage | None = None) -> dict:
     request._ds_is_public_website = True
     cfg = SiteConfig.get_solo()
-    nav_pages = list(PublicPage.objects.filter(is_published=True, show_in_nav=True))
+    feat_programs = _site_feature_enabled("programs")
+    feat_events = _site_feature_enabled("public_events")
+    feat_news = _site_feature_enabled("public_news")
+    nav_pages = [
+        p for p in PublicPage.objects.filter(is_published=True, show_in_nav=True)
+        if not _page_disabled_feature_label(p.slug)
+    ]
     nav_keys = {p.slug.lower() for p in nav_pages if not p.is_home} | {
         p.title.strip().lower() for p in nav_pages if not p.is_home
     }
@@ -537,12 +562,14 @@ def _public_base_context(request, page: PublicPage | None = None) -> dict:
             except Exception:
                 can_access_internal = False
 
-    show_default_program_nav, program_nav_label = _get_program_nav_state(nav_keys)
+    show_default_program_nav, program_nav_label = (
+        _get_program_nav_state(nav_keys) if feat_programs else (False, "Programm")
+    )
     web_items_flat, web_style = _build_web_menu_items(
         cfg,
         nav_pages,
-        show_news="news" not in nav_keys,
-        show_events="termine" not in nav_keys,
+        show_news=feat_news and ("news" not in nav_keys),
+        show_events=feat_events and ("termine" not in nav_keys),
         show_program=show_default_program_nav,
         program_label=program_nav_label,
     )
@@ -571,8 +598,8 @@ def _public_base_context(request, page: PublicPage | None = None) -> dict:
         "context_intern_url": context_intern_url,
         "context_intern_label": context_intern_label,
         "public_nav_pages": nav_pages,
-        "show_default_news_nav": "news" not in nav_keys,
-        "show_default_events_nav": "termine" not in nav_keys,
+        "show_default_news_nav": feat_news and ("news" not in nav_keys),
+        "show_default_events_nav": feat_events and ("termine" not in nav_keys),
         "show_default_program_nav": show_default_program_nav,
         "program_nav_label": program_nav_label,
         "public_web_menu_items": web_items,
@@ -3961,6 +3988,8 @@ def program_standard_view(request):
 
 
 def annual_program_view(request, program_slug=None, force_standard=False):
+    if not _site_feature_enabled("programs"):
+        raise Http404("Programme sind deaktiviert.")
     can_preview_draft = bool(request.user.is_authenticated and _has_site_editor_access(request.user))
     if not force_standard:
         if program_slug:
@@ -5464,14 +5493,27 @@ def manage_view(request):
         messages.success(request, "Webseiten-Einstellungen gespeichert.")
         return redirect(f"{reverse('site_kit:manage')}?tab=settings")
 
+    feat_programs = _site_feature_enabled("programs")
+    feat_events = _site_feature_enabled("public_events")
+    feat_news = _site_feature_enabled("public_news")
+    feat_people = _site_feature_enabled("public_people")
+    feat_newsletter = _site_feature_enabled("newsletter")
+    feat_artworks = _site_feature_enabled("artworks")
+
     sys_slugs = []
     if apps.is_installed("list_kit"):
-        sys_slugs.extend(["news", "sys-bilder"])
-    if apps.is_installed("cal_kit"):
-        sys_slugs.extend(["termine", "programm"])
+        sys_slugs.append("sys-bilder")
+    if feat_news:
+        sys_slugs.append("news")
+    if feat_events:
+        sys_slugs.append("termine")
+    if feat_programs:
+        sys_slugs.append("programm")
     for sys_slug in sys_slugs:
         _ensure_system_page(sys_slug)
-    pages = PublicPage.objects.all()
+    pages = list(PublicPage.objects.all())
+    for p in pages:
+        p.disabled_feature_label = _page_disabled_feature_label(p.slug)
     active_tab = (request.GET.get("tab") or "pages").strip()
     if active_tab not in ("pages", "programs", "feeds", "settings"):
         active_tab = "pages"
@@ -5480,7 +5522,7 @@ def manage_view(request):
     archived_programs = []
     program_card_mode_choices = []
     program_status_choices = []
-    if apps.is_installed("cal_kit"):
+    if feat_programs and apps.is_installed("cal_kit"):
         try:
             from cal_kit.models import OfferingTemplate, Program
             programs = list(Program.objects.all())
@@ -5522,6 +5564,11 @@ def manage_view(request):
             "archived_programs": archived_programs,
             "program_card_mode_choices": program_card_mode_choices,
             "program_status_choices": program_status_choices,
+            "show_feeds_events": feat_events,
+            "show_feeds_news": feat_news,
+            "show_feeds_people": feat_people,
+            "show_newsletter_btn": feat_newsletter,
+            "show_artworks_opts": feat_artworks,
             "can_edit_site_config": can_edit_config,
             "container_width_choices": SiteConfig.CONTAINER_WIDTH_CHOICES,
             "page_margin_choices": SiteConfig.PAGE_MARGIN_CHOICES,
@@ -6278,9 +6325,36 @@ def page_edit_view(request, pk):
             _warn_if_reserved_nav_page(request, page)
         return redirect("site_kit:page_edit", pk=page.id)
 
+    def _block_type_allowed(btype: str) -> bool:
+        if btype == "rich_html" and not is_admin:
+            return False
+        if btype in ("program_hub", "annual_program"):
+            return _site_feature_enabled("programs")
+        if btype == "upcoming_events":
+            return _site_feature_enabled("public_events")
+        if btype == "news_feed":
+            return _site_feature_enabled("public_news")
+        if btype == "people_grid":
+            return _site_feature_enabled("public_people")
+        if btype == "artwork_gallery":
+            return _site_feature_enabled("artworks")
+        if btype == "newsletter_signup":
+            return _site_feature_enabled("newsletter")
+        if btype == "shop_catalog":
+            return _site_feature_enabled("shop")
+        if btype == "community_feed":
+            return _site_feature_enabled("community")
+        if btype in ("collection_list", "faq_list", "public_form", "photo_gallery"):
+            return apps.is_installed("list_kit")
+        if btype == "downloads":
+            return apps.is_installed("domain_kit")
+        if btype == "mood_finder":
+            return apps.is_installed("apps.moodsticks") or apps.is_installed("moodsticks")
+        return True
+
     visible_choices = [
         (k, lbl) for k, lbl in PageBlock.BLOCK_TYPE_CHOICES
-        if is_admin or k != "rich_html"
+        if _block_type_allowed(k)
     ]
     domain_roles = []
     domain_person_categories = []

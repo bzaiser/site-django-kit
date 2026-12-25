@@ -7,15 +7,17 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
         <h1 class="h3 fw-bold mb-1"><i class="bi bi-globe me-2 text-primary"></i>{% trans "Öffentliche Webseite" %}</h1>
-        <p class="text-muted small mb-0">{% trans "Seiten-Bausteine, Programme, Termine, Impressum, Datenschutz und Navigation zentral pflegen." %}</p>
+        <p class="text-muted small mb-0">{% if program_card_mode_choices %}{% trans "Seiten-Bausteine, Programme, Termine, Impressum, Datenschutz und Navigation zentral pflegen." %}{% else %}{% trans "Seiten-Bausteine, Medien, Impressum, Datenschutz und Navigation zentral pflegen." %}{% endif %}</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a href="{% url 'site_kit:cockpit' %}" class="btn btn-primary btn-sm rounded-pill px-3">
             <i class="bi bi-pencil-square me-1"></i>{% trans "Redaktions-Cockpit" %}
         </a>
+        {% if show_newsletter_btn %}
         <a href="{% url 'site_kit:newsletter_manage' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
             <i class="bi bi-envelope-paper me-1"></i>{% trans "Newsletter" %}
         </a>
+        {% endif %}
         <a href="{% url 'design_studio:studio' %}#dsCardWeb" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
             <i class="bi bi-globe2 me-1"></i>{% trans "Web-Studio" %}
         </a>
@@ -42,7 +44,7 @@
     {% endif %}
     <li class="nav-item" role="presentation">
         <button class="nav-link{% if active_tab == 'feeds' %} active{% endif %}" id="tab-feeds-btn" data-bs-toggle="tab" data-bs-target="#pane-feeds" type="button" role="tab" aria-controls="pane-feeds" aria-selected="{% if active_tab == 'feeds' %}true{% else %}false{% endif %}">
-            <i class="bi bi-calendar-event me-1"></i>{% trans "Termine, News, Bilder & Personen" %}
+            <i class="bi bi-images me-1"></i>{% if show_feeds_events or show_feeds_news or show_feeds_people %}{% trans "Termine, News, Bilder & Personen" %}{% else %}{% trans "Bilder & Medien" %}{% endif %}
         </button>
     </li>
     <li class="nav-item" role="presentation">
@@ -83,7 +85,7 @@
                 {% for p in pages %}
                 <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2">
                     <div>
-                        <div class="fw-semibold">{{ p.title }} {% if p.is_home %}<span class="badge text-bg-primary ms-1">Start</span>{% endif %} {% if not p.is_published %}<span class="badge text-bg-secondary ms-1">Entwurf</span>{% endif %}</div>
+                        <div class="fw-semibold">{{ p.title }} {% if p.is_home %}<span class="badge text-bg-primary ms-1">Start</span>{% endif %} {% if not p.is_published %}<span class="badge text-bg-secondary ms-1">Entwurf</span>{% endif %}{% if p.disabled_feature_label %} <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1" title="In Einstellungen → Updates → Funktions-Schalter wieder aktivierbar">{{ p.disabled_feature_label }}</span>{% endif %}</div>
                         <div class="small text-muted font-monospace">{% if p.slug == 'news' %}/news/{% elif p.slug == 'termine' %}/termine/{% elif p.slug == 'programm' %}/programm/{% elif p.slug|slice:":9" == 'programm-' %}/programm/{{ p.slug|slice:"9:" }}/{% else %}/seite/{{ p.slug }}/{% endif %}</div>
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-1 flex-shrink-0">
@@ -419,9 +421,10 @@
     </div>
     {% endif %}
 
-    {# TAB 3: TERMINE & NEWS #}
+    {# TAB 3: TERMINE, NEWS, BILDER & PERSONEN #}
     <div class="tab-pane fade{% if active_tab == 'feeds' %} show active{% endif %}" id="pane-feeds" role="tabpanel" aria-labelledby="tab-feeds-btn">
         <div class="row g-4">
+            {% if show_feeds_events %}
             <div class="col-lg-6">
                 <div class="card shadow-sm h-100">
                     <div class="card-header fw-bold d-flex justify-content-between align-items-center">
@@ -480,6 +483,8 @@
                     </div>
                 </div>
             </div>
+            {% endif %}
+            {% if show_feeds_news %}
             <div class="col-lg-6">
                 <div class="card shadow-sm h-100">
                     <div class="card-header fw-bold d-flex justify-content-between align-items-center">
@@ -550,6 +555,7 @@
                     </div>
                 </div>
             </div>
+            {% endif %}
             <div class="col-12">
                 <div class="card shadow-sm">
                     <div class="card-header fw-bold d-flex justify-content-between align-items-center">
@@ -615,6 +621,7 @@
                     </div>
                 </div>
             </div>
+            {% if show_feeds_people %}
             <div class="col-12" id="personDetailSettingsCard">
                 <div class="card shadow-sm">
                     <div class="card-header fw-bold d-flex justify-content-between align-items-center">
@@ -688,6 +695,7 @@
                     </div>
                 </div>
             </div>
+            {% endif %}
         </div>
     </div>
 
