@@ -1512,20 +1512,24 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
                 cat_slug = url_cat
             else:
                 cat_slug = ""
-            qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
+            base_qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
             if apps.is_installed("apps.moodsticks"):
-                qs = qs.select_related("mood_profile").prefetch_related("mood_relations__mood")
+                base_qs = base_qs.select_related("mood_profile").prefetch_related("mood_relations__mood")
             if exclude_cat:
-                qs = qs.exclude(category__slug=exclude_cat)
-            if cat_slug:
-                qs = qs.filter(category__slug=cat_slug)
+                base_qs = base_qs.exclude(category__slug=exclude_cat)
+            if fixed_cat:
+                base_qs = base_qs.filter(category__slug=fixed_cat)
             try:
                 lim = int(cfg.get("limit") or 0)
             except (TypeError, ValueError):
                 lim = 0
+            client_filter = (lim == 0 and not fixed_cat)
+            qs = base_qs
+            if cat_slug and not client_filter:
+                qs = qs.filter(category__slug=cat_slug)
             if lim > 0:
                 qs = qs[:lim]
-            cat_qs = ProductCategory.objects.all()
+            cat_qs = ProductCategory.objects.filter(products__in=base_qs).distinct()
             if fixed_cat:
                 cat_qs = cat_qs.filter(slug=fixed_cat)
             elif exclude_cat:
@@ -1545,7 +1549,8 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             data["shop_show_mood_finder_btn"] = bool(cfg.get("show_mood_finder_btn", False))
             data["shop_all_label"] = (cfg.get("all_label") or "Alle").strip()[:40]
             data["shop_show_cart_drawer"] = show_drawer
-            data["shop_section_anchor"] = (cfg.get("anchor") or "").strip()
+            data["shop_section_anchor"] = (cfg.get("anchor") or block.resolved_anchor or "").strip()
+            data["shop_client_filter"] = client_filter
         except Exception as exc:
             _record_block_error(data, request, f"shop_catalog #{block.id}", exc)
             data["shop_products"] = []
@@ -3406,18 +3411,19 @@ def public_shop_page_view(request):
     if not scfg.enable_shop:
         raise Http404()
     cat_slug = (request.GET.get("shop_kat") or "").strip()
-    qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
+    base_qs = Product.objects.filter(is_public=True, is_active=True).select_related("category")
     if apps.is_installed("apps.moodsticks"):
-        qs = qs.select_related("mood_profile").prefetch_related("mood_relations__mood")
-    if cat_slug:
-        qs = qs.filter(category__slug=cat_slug)
+        base_qs = base_qs.select_related("mood_profile").prefetch_related("mood_relations__mood")
+    cat_qs = ProductCategory.objects.filter(products__in=base_qs).distinct()
     ctx = _public_base_context(request)
     ctx.update({
         "shop_cfg": scfg,
-        "shop_products": list(qs),
-        "shop_categories": list(ProductCategory.objects.all()),
+        "shop_products": list(base_qs),
+        "shop_categories": list(cat_qs),
         "shop_active_cat": cat_slug,
         "shop_cart": get_cart_summary(request),
+        "shop_client_filter": True,
+        "shop_section_anchor": "shop-katalog",
     })
     return render(request, "site_kit/shop.html", ctx)
 
