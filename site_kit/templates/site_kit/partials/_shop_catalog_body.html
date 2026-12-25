@@ -29,11 +29,11 @@
 </div>
 {% endif %}
 
-<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 ds-product-grid">
     {% for p in shop_products %}
     {% url 'moodsticks:product_detail' p.id as product_detail_url %}
     <div class="col">
-        <div class="card h-100 border shadow-sm">
+        <div class="card h-100 border shadow-sm ds-product-card" style="--ds-product-accent: {{ p.mood_profile.color_hex|default:'var(--app-primary)' }};">
             {% if p.image %}
             {% if product_detail_url %}<a href="{{ product_detail_url }}">{% endif %}
             <img src="{{ p.image.url }}" class="card-img-top object-fit-cover" style="height:210px;" alt="{{ p.title }}">
@@ -52,14 +52,14 @@
                         {% endif %}
                     </h5>
                     {% if p.category %}
-                    <span class="badge bg-body-secondary text-body border rounded-pill fw-normal flex-shrink-0 text-nowrap">{{ p.category.name }}</span>
+                    <span class="badge bg-body-secondary text-body border rounded-pill fw-normal flex-shrink-0 text-nowrap ds-product-cat-pill">{{ p.category.name }}</span>
                     {% endif %}
                 </div>
                 {% if p.description %}
                 <p class="card-text text-muted small mb-2">{{ p.description|truncatewords:24 }}</p>
                 {% endif %}
                 {% if p.mood_relations.all %}
-                <div class="d-flex flex-wrap gap-1 mb-3">
+                <div class="d-flex flex-wrap gap-1 mb-3 ds-product-mood-badges">
                     {% for rel in p.mood_relations.all %}
                     <span class="badge bg-body-secondary text-body border rounded-pill fw-normal small">
                         {{ rel.mood.icon }} {{ rel.mood.name }}: {{ rel.impact_percentage }}%
@@ -70,7 +70,7 @@
                 <div class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between gap-2">
                     <div class="min-w-0">
                         <div class="small text-muted text-uppercase fw-semibold lh-1 mb-1">Preis</div>
-                        <div class="fs-5 fw-bold text-nowrap">{{ p.price_gross }} {{ shop_cfg.currency_symbol|default:"€" }}</div>
+                        <div class="fs-5 fw-bold text-nowrap ds-product-price">{{ p.price_gross }} {{ shop_cfg.currency_symbol|default:"€" }}</div>
                         <div class="small text-muted text-nowrap">
                             inkl. MwSt.{% if shop_cfg.enable_shipping %}, zzgl. {% if shipping_info_url %}<a href="{{ shipping_info_url }}" class="text-reset text-decoration-underline">Versandkosten</a>{% else %}Versandkosten{% endif %}{% endif %}
                         </div>
