@@ -511,6 +511,9 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
         <div class="d-flex flex-wrap justify-content-center gap-3">
             <a href="{% url 'site_kit:imprint' %}">{% trans "Impressum" %}</a>
             <a href="{% url 'site_kit:privacy' %}">{% trans "Datenschutz" %}</a>
+            <a href="{% url 'site_kit:page_detail' slug='agb' %}">{% trans "AGB" %}</a>
+            <a href="{% url 'site_kit:page_detail' slug='widerruf' %}">{% trans "Widerruf" %}</a>
+            <a href="{% url 'site_kit:page_detail' slug='versand' %}">{% trans "Versand" %}</a>
             <a href="{% url 'site_kit:news_rss' %}">RSS</a>
         </div>
     </div>
