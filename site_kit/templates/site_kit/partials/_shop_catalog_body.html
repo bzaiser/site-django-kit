@@ -26,10 +26,13 @@
 
 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
     {% for p in shop_products %}
+    {% url 'moodsticks:product_detail' p.id as product_detail_url %}
     <div class="col">
         <div class="card h-100 border shadow-sm">
             {% if p.image %}
+            {% if product_detail_url %}<a href="{{ product_detail_url }}">{% endif %}
             <img src="{{ p.image.url }}" class="card-img-top object-fit-cover" style="height:210px;" alt="{{ p.title }}">
+            {% if product_detail_url %}</a>{% endif %}
             {% endif %}
             <div class="card-body d-flex flex-column">
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
@@ -37,7 +40,11 @@
                         {% if p.mood_profile and p.mood_profile.color_hex %}
                         <span class="rounded-circle d-inline-block flex-shrink-0" style="width:12px;height:12px;background:{{ p.mood_profile.color_hex }};"></span>
                         {% endif %}
+                        {% if product_detail_url %}
+                        <a href="{{ product_detail_url }}" class="text-decoration-none text-reset">{{ p.title }}</a>
+                        {% else %}
                         <span>{{ p.title }}</span>
+                        {% endif %}
                     </h5>
                     {% if p.category %}
                     <span class="badge bg-body-secondary text-body border rounded-pill fw-normal">{{ p.category.name }}</span>
@@ -62,12 +69,19 @@
                             inkl. MwSt.{% if shop_cfg.enable_shipping %}, zzgl. Versand{% endif %}
                         </div>
                     </div>
-                    <button type="button"
-                            class="btn btn-primary btn-sm rounded-pill px-3 site-add-to-cart-btn"
-                            data-add-url="{% url 'commerce_kit:cart_add' p.id %}"
-                            data-product-id="{{ p.id }}">
-                        <i class="bi bi-cart-plus me-1"></i>In den Korb
-                    </button>
+                    <div class="d-flex align-items-center gap-1">
+                        {% if product_detail_url %}
+                        <a href="{{ product_detail_url }}" class="btn btn-outline-secondary btn-sm rounded-pill px-2" title="Details">
+                            Details
+                        </a>
+                        {% endif %}
+                        <button type="button"
+                                class="btn btn-primary btn-sm rounded-pill px-3 site-add-to-cart-btn"
+                                data-add-url="{% url 'commerce_kit:cart_add' p.id %}"
+                                data-product-id="{{ p.id }}">
+                            <i class="bi bi-cart-plus me-1"></i>In den Korb
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
