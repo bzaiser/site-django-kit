@@ -159,6 +159,7 @@
                 </div>
                 {% if shop_staff_mode %}
                 {% url 'moodsticks:aura_studio_product' p.id as card_studio_url %}
+                {% url 'moodsticks:product_edit' p.id as card_edit_url %}
                 {% url 'commerce_kit:products' as card_products_url %}
                 {% url 'commerce_kit:product_toggle_public' p.id as card_toggle_url %}
                 {% url 'commerce_kit:product_quick_stock' p.id as card_stock_url %}
@@ -166,7 +167,9 @@
                     {% if card_studio_url %}
                     <a href="{{ card_studio_url }}" class="btn btn-outline-primary btn-sm rounded-pill py-0 px-2" title="Im Aura Studio bearbeiten"><i class="bi bi-stars me-1"></i>Studio</a>
                     {% endif %}
-                    {% if card_products_url %}
+                    {% if card_edit_url %}
+                    <a href="{{ card_edit_url }}" class="btn btn-outline-secondary btn-sm rounded-pill py-0 px-2" title="Produkt bearbeiten"><i class="bi bi-pencil me-1"></i>Bearbeiten</a>
+                    {% elif card_products_url %}
                     <a href="{{ card_products_url }}?q={{ p.sku|default:p.title|urlencode }}" class="btn btn-outline-secondary btn-sm rounded-pill py-0 px-2" title="Produkt bearbeiten"><i class="bi bi-pencil me-1"></i>Bearbeiten</a>
                     {% endif %}
                     {% if card_toggle_url %}
