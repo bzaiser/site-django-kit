@@ -48,6 +48,7 @@ class SiteConfig(models.Model):
     home_nav_label = models.CharField(max_length=40, default="Start")
     nav_config_json = models.JSONField(default=dict, blank=True)
     footer_text = models.CharField(max_length=220, blank=True, default="")
+    footer_config_json = models.JSONField(default=dict, blank=True)
     imprint_text = models.TextField(blank=True, default="")
     privacy_text = models.TextField(blank=True, default="")
     contact_email = models.EmailField(blank=True, default="")

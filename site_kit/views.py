@@ -18,6 +18,22 @@ from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
+from .footer import (
+    FOOTER_GROUP_CHOICES,
+    FOOTER_LAYOUT_CHOICES,
+    FOOTER_SEPARATOR_CHOICES,
+    FOOTER_SPACING_CHOICES,
+    FOOTER_SURFACE_CHOICES,
+    FOOTER_TEXT_POSITION_CHOICES,
+    SOCIAL_PLATFORM_CHOICES,
+    SOCIAL_POSITION_CHOICES,
+    SOCIAL_SIZE_CHOICES,
+    SOCIAL_STYLE_CHOICES,
+    get_footer_config,
+    parse_footer_config_post,
+    resolve_footer_context,
+    resolve_footer_items_with_status,
+)
 from .models import PageBlock, PublicPage, SiteConfig
 
 
@@ -594,6 +610,7 @@ def _public_base_context(request, page: PublicPage | None = None) -> dict:
     context_intern_url, context_intern_label = _resolve_context_intern_target(request, cfg, page=page)
     ctx = {
         "site_cfg": cfg,
+        "footer_ctx": resolve_footer_context(cfg, request=request),
         "feeds_cfg": _get_feeds_config(cfg),
         "context_intern_url": context_intern_url,
         "context_intern_label": context_intern_label,
@@ -5558,6 +5575,15 @@ def manage_view(request):
             return redirect(f"{reverse('site_kit:manage')}?tab=feeds#personDetailSettingsCard")
         if not can_edit_config:
             return HttpResponseForbidden("Nur Leitung oder Administrator darf globale Webseiten-Einstellungen ändern.")
+        if request.POST.get("action") == "save_footer_config":
+            if not can_edit_config:
+                return HttpResponseForbidden("Nur Leitung oder Administrator darf Footer-Einstellungen ändern.")
+            if "footer_text" in request.POST:
+                cfg.footer_text = (request.POST.get("footer_text") or "").strip()[:220]
+            cfg.footer_config_json = parse_footer_config_post(request.POST)
+            cfg.save(update_fields=["footer_text", "footer_config_json"])
+            messages.success(request, "Footer-Einstellungen gespeichert.")
+            return redirect(f"{reverse('site_kit:manage')}?tab=footer")
         if request.POST.get("action") == "reset_legal_defaults":
             from .legal import DEFAULT_IMPRINT_TEMPLATE, DEFAULT_PRIVACY_TEMPLATE
             cfg.imprint_text = DEFAULT_IMPRINT_TEMPLATE
@@ -5631,7 +5657,7 @@ def manage_view(request):
     for p in pages:
         p.disabled_feature_label = _page_disabled_feature_label(p.slug)
     active_tab = (request.GET.get("tab") or "pages").strip()
-    if active_tab not in ("pages", "programs", "feeds", "settings"):
+    if active_tab not in ("pages", "programs", "feeds", "footer", "settings"):
         active_tab = "pages"
     programs = []
     active_programs = []
@@ -5686,6 +5712,18 @@ def manage_view(request):
             "show_newsletter_btn": feat_newsletter,
             "show_artworks_opts": feat_artworks,
             "can_edit_site_config": can_edit_config,
+            "footer_cfg": get_footer_config(cfg),
+            "footer_items_status": resolve_footer_items_with_status(cfg),
+            "footer_layout_choices": FOOTER_LAYOUT_CHOICES,
+            "footer_separator_choices": FOOTER_SEPARATOR_CHOICES,
+            "footer_surface_choices": FOOTER_SURFACE_CHOICES,
+            "footer_spacing_choices": FOOTER_SPACING_CHOICES,
+            "footer_text_position_choices": FOOTER_TEXT_POSITION_CHOICES,
+            "footer_group_choices": FOOTER_GROUP_CHOICES,
+            "social_platform_choices": SOCIAL_PLATFORM_CHOICES,
+            "social_position_choices": SOCIAL_POSITION_CHOICES,
+            "social_style_choices": SOCIAL_STYLE_CHOICES,
+            "social_size_choices": SOCIAL_SIZE_CHOICES,
             "container_width_choices": SiteConfig.CONTAINER_WIDTH_CHOICES,
             "page_margin_choices": SiteConfig.PAGE_MARGIN_CHOICES,
             "block_header_style_choices": SiteConfig.BLOCK_HEADER_STYLE_CHOICES,

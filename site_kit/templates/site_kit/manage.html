@@ -29,7 +29,7 @@
 
 <ul class="nav folder-tabs-bar mb-0" id="siteManageTabs" role="tablist">
     <li class="nav-item" role="presentation">
-        <button class="nav-link{% if active_tab != 'programs' and active_tab != 'feeds' and active_tab != 'settings' %} active{% endif %}" id="tab-pages-btn" data-bs-toggle="tab" data-bs-target="#pane-pages" type="button" role="tab" aria-controls="pane-pages" aria-selected="{% if active_tab != 'programs' and active_tab != 'feeds' and active_tab != 'settings' %}true{% else %}false{% endif %}">
+        <button class="nav-link{% if active_tab != 'programs' and active_tab != 'feeds' and active_tab != 'footer' and active_tab != 'settings' %} active{% endif %}" id="tab-pages-btn" data-bs-toggle="tab" data-bs-target="#pane-pages" type="button" role="tab" aria-controls="pane-pages" aria-selected="{% if active_tab != 'programs' and active_tab != 'feeds' and active_tab != 'footer' and active_tab != 'settings' %}true{% else %}false{% endif %}">
             <i class="bi bi-file-earmark-richtext me-1"></i>{% trans "Seiten" %}
             <span class="badge bg-body-secondary text-body border ms-1">{{ pages|length }}</span>
         </button>
@@ -48,6 +48,11 @@
         </button>
     </li>
     <li class="nav-item" role="presentation">
+        <button class="nav-link{% if active_tab == 'footer' %} active{% endif %}" id="tab-footer-btn" data-bs-toggle="tab" data-bs-target="#pane-footer" type="button" role="tab" aria-controls="pane-footer" aria-selected="{% if active_tab == 'footer' %}true{% else %}false{% endif %}">
+            <i class="bi bi-layout-text-window-reverse me-1"></i>{% trans "Footer" %}
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
         <button class="nav-link{% if active_tab == 'settings' %} active{% endif %}" id="tab-settings-btn" data-bs-toggle="tab" data-bs-target="#pane-settings" type="button" role="tab" aria-controls="pane-settings" aria-selected="{% if active_tab == 'settings' %}true{% else %}false{% endif %}">
             <i class="bi bi-sliders me-1"></i>{% trans "Einstellungen & Rechtliches" %}
         </button>
@@ -57,7 +62,7 @@
 <div class="tab-content ds-tab-panel p-3 p-md-4" id="siteManageTabContent">
 
     {# TAB 1: SEITEN #}
-    <div class="tab-pane fade{% if active_tab != 'programs' and active_tab != 'feeds' and active_tab != 'settings' %} show active{% endif %}" id="pane-pages" role="tabpanel" aria-labelledby="tab-pages-btn">
+    <div class="tab-pane fade{% if active_tab != 'programs' and active_tab != 'feeds' and active_tab != 'footer' and active_tab != 'settings' %} show active{% endif %}" id="pane-pages" role="tabpanel" aria-labelledby="tab-pages-btn">
         <div class="card shadow-sm">
             <div class="card-header fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span><i class="bi bi-file-earmark-richtext me-1"></i> {% trans "Alle Seiten" %}</span>
@@ -870,6 +875,11 @@
             Globale Seiteneinstellungen (Seitenname, Impressum, Datenschutz) können nur von der Leitung oder Administratoren geändert werden. Seiten, Blöcke, News und Termine können Sie frei bearbeiten.
         </div>
         {% endif %}
+    </div>
+
+    {# TAB: FOOTER #}
+    <div class="tab-pane fade{% if active_tab == 'footer' %} show active{% endif %}" id="pane-footer" role="tabpanel" aria-labelledby="tab-footer-btn">
+        {% include "site_kit/partials/_manage_footer_tab.html" %}
     </div>
 
 </div>

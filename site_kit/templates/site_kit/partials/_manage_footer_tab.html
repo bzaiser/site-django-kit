@@ -1,0 +1,503 @@
+{% load i18n %}
+{% if can_edit_site_config %}
+<form method="post" id="skFooterForm">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_footer_config">
+    <input type="hidden" name="custom_links_json" id="skFooterCustomJson" value="">
+    <input type="hidden" name="social_links_json" id="skFooterSocialJson" value="">
+
+    <!-- Sofortige Live-Vorschau -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center py-2">
+            <span class="fw-bold small"><i class="bi bi-eye me-1 text-primary"></i>Live-Vorschau</span>
+            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">
+                <i class="bi bi-save me-1"></i>Footer speichern
+            </button>
+        </div>
+        <div class="card-body p-3 bg-body">
+            <div id="skFooterLivePreview" class="rounded-3 border overflow-hidden"></div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <!-- Spalte 1: Layout, Darstellung & Inhalte -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-bold"><i class="bi bi-layout-text-window-reverse me-1"></i>Layout &amp; Darstellung</div>
+                <div class="card-body p-3 d-flex flex-column gap-2">
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold mb-1">Layout</label>
+                            <select name="footer_layout" id="skFLayout" class="form-select form-select-sm">
+                                {% for k, l in footer_layout_choices %}
+                                <option value="{{ k }}" {% if footer_cfg.layout == k %}selected{% endif %}>{{ l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold mb-1">Link-Stil / Trenner</label>
+                            <select name="footer_separator" id="skFSep" class="form-select form-select-sm">
+                                {% for k, l in footer_separator_choices %}
+                                <option value="{{ k }}" {% if footer_cfg.separator == k %}selected{% endif %}>{{ l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold mb-1">Hintergrund / Oberfläche</label>
+                            <select name="footer_surface" id="skFSurface" class="form-select form-select-sm">
+                                {% for k, l in footer_surface_choices %}
+                                <option value="{{ k }}" {% if footer_cfg.surface == k %}selected{% endif %}>{{ l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold mb-1">Abstand</label>
+                            <select name="footer_spacing" id="skFSpacing" class="form-select form-select-sm">
+                                {% for k, l in footer_spacing_choices %}
+                                <option value="{{ k }}" {% if footer_cfg.spacing == k %}selected{% endif %}>{{ l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold mb-1">Position von Text / Logo</label>
+                            <select name="footer_text_position" id="skFTextPos" class="form-select form-select-sm">
+                                {% for k, l in footer_text_position_choices %}
+                                <option value="{{ k }}" {% if footer_cfg.text_position == k %}selected{% endif %}>{{ l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <hr class="my-1">
+
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Footer-Text</label>
+                        <input type="text" name="footer_text" id="skFText" class="form-control form-control-sm" value="{{ site_cfg.footer_text }}" maxlength="220" placeholder="z. B. © Mein Projekt">
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">2. Zeile / Hinweistext (optional)</label>
+                        <input type="text" name="footer_secondary_text" id="skFSecText" class="form-control form-control-sm" value="{{ footer_cfg.secondary_text }}" maxlength="240" placeholder="z. B. Kostenlos · Werbefrei · DSGVO-konform">
+                    </div>
+
+                    <div class="row g-1 pt-1">
+                        <div class="col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="skFShowLogo" name="footer_show_logo" {% if footer_cfg.show_logo %}checked{% endif %}>
+                                <label class="form-check-label small" for="skFShowLogo">Logo anzeigen</label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="skFShowTagline" name="footer_show_tagline" {% if footer_cfg.show_tagline %}checked{% endif %}>
+                                <label class="form-check-label small" for="skFShowTagline">Untertitel / Tagline</label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="skFShowEmail" name="footer_show_email" {% if footer_cfg.show_email %}checked{% endif %}>
+                                <label class="form-check-label small" for="skFShowEmail">Kontakt-E-Mail</label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="skFAutoYear" name="footer_auto_year" {% if footer_cfg.auto_year %}checked{% endif %}>
+                                <label class="form-check-label small" for="skFAutoYear">Auto-Jahr (©)</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="skFBackTop" name="footer_show_back_to_top" {% if footer_cfg.show_back_to_top %}checked{% endif %}>
+                                <label class="form-check-label small" for="skFBackTop">„Nach oben“-Button anzeigen</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Spalte 2: Rechts- & System-Links -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-bold"><i class="bi bi-link-45deg me-1"></i>Rechts- &amp; System-Links</div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light small">
+                                <tr>
+                                    <th class="ps-3" style="width: 44px;">An</th>
+                                    <th>Beschriftung</th>
+                                    <th style="width: 150px;">Bereich</th>
+                                    <th style="width: 78px;">Reihe</th>
+                                    <th class="pe-3" style="width: 118px;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in footer_items_status %}
+                                <tr data-footer-item="{{ item.key }}">
+                                    <td class="ps-3">
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" name="item_{{ item.key }}_enabled" {% if item.enabled %}checked{% endif %} aria-label="{{ item.label }} anzeigen">
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input type="text" name="item_{{ item.key }}_label" class="form-control form-control-sm" value="{{ item.label }}" maxlength="60">
+                                        <div class="text-muted" style="font-size: 0.68rem;">{{ item.hint }}</div>
+                                    </td>
+                                    <td>
+                                        <select name="item_{{ item.key }}_group" class="form-select form-select-sm">
+                                            {% for gk, gl in footer_group_choices %}
+                                            <option value="{{ gk }}" {% if item.group == gk %}selected{% endif %}>{{ gl }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" name="item_{{ item.key }}_order" class="form-control form-control-sm" value="{{ item.order }}" step="10">
+                                    </td>
+                                    <td class="pe-3 small">
+                                        {% if item.page_exists %}
+                                        <span class="badge bg-success-subtle text-success-emphasis border">Vorhanden</span>
+                                        {% else %}
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border">Seite fehlt</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <!-- Social-Media-Links -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-bold"><i class="bi bi-share me-1"></i>Social-Media-Links (mit Logo)</div>
+                <div class="card-body p-3 d-flex flex-column gap-2">
+                    <div class="row g-2">
+                        <div class="col-sm-4">
+                            <label class="form-label small fw-semibold mb-1">Position</label>
+                            <select name="footer_social_position" id="skFSocialPos" class="form-select form-select-sm">
+                                {% for k, l in social_position_choices %}
+                                <option value="{{ k }}" {% if footer_cfg.social_position == k %}selected{% endif %}>{{ l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label small fw-semibold mb-1">Stil</label>
+                            <select name="footer_social_style" id="skFSocialStyle" class="form-select form-select-sm">
+                                {% for k, l in social_style_choices %}
+                                <option value="{{ k }}" {% if footer_cfg.social_style == k %}selected{% endif %}>{{ l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <label class="form-label small fw-semibold mb-1">Größe</label>
+                            <select name="footer_social_size" id="skFSocialSize" class="form-select form-select-sm">
+                                {% for k, l in social_size_choices %}
+                                <option value="{{ k }}" {% if footer_cfg.social_size == k %}selected{% endif %}>{{ l }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="skSocialList" class="d-flex flex-column gap-2 mt-1"></div>
+
+                    <div class="border-top pt-2 mt-auto">
+                        <div class="row g-1 align-items-end">
+                            <div class="col-sm-4">
+                                <label class="form-label small mb-1">Plattform</label>
+                                <select id="skNewSocialPlat" class="form-select form-select-sm">
+                                    {% for pk, pl, pi in social_platform_choices %}
+                                    <option value="{{ pk }}" data-icon="{{ pi }}" data-label="{{ pl }}">{{ pl }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-sm-5">
+                                <label class="form-label small mb-1">Profil-URL</label>
+                                <input type="url" id="skNewSocialUrl" class="form-control form-control-sm" placeholder="https://instagram.com/...">
+                            </div>
+                            <div class="col-sm-3">
+                                <button type="button" id="skAddSocialBtn" class="btn btn-outline-primary btn-sm w-100 rounded-pill">
+                                    <i class="bi bi-plus-lg me-1"></i>Hinzufügen
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Eigene Footer-Links -->
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-bold"><i class="bi bi-plus-square me-1"></i>Eigene Footer-Links</div>
+                <div class="card-body p-3 d-flex flex-column gap-2">
+                    <div id="skCustomList" class="d-flex flex-column gap-2"></div>
+
+                    <div class="border-top pt-2 mt-auto">
+                        <div class="row g-1 align-items-end">
+                            <div class="col-sm-4">
+                                <label class="form-label small mb-1">Beschriftung</label>
+                                <input type="text" id="skNewCustomLabel" class="form-control form-control-sm" placeholder="z. B. Hilfe">
+                            </div>
+                            <div class="col-sm-5">
+                                <label class="form-label small mb-1">URL / Pfad</label>
+                                <input type="text" id="skNewCustomUrl" class="form-control form-control-sm" placeholder="/hilfe/ oder https://...">
+                            </div>
+                            <div class="col-sm-3">
+                                <button type="button" id="skAddCustomBtn" class="btn btn-outline-primary btn-sm w-100 rounded-pill">
+                                    <i class="bi bi-plus-lg me-1"></i>Hinzufügen
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+            <i class="bi bi-save me-1"></i>Footer-Einstellungen speichern
+        </button>
+    </div>
+</form>
+
+{{ footer_cfg.social_links|json_script:"sk-footer-social-data" }}
+{{ footer_cfg.custom_links|json_script:"sk-footer-custom-data" }}
+<script>
+(function () {
+    var form = document.getElementById('skFooterForm');
+    if (!form || form.dataset.bound === '1') return;
+    form.dataset.bound = '1';
+
+    var platMeta = {
+        {% for pk, pl, pi in social_platform_choices %}
+        "{{ pk }}": { label: "{{ pl|escapejs }}", icon: "{{ pi }}" }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    };
+    var siteName = "{{ site_cfg.site_name|escapejs }}";
+    var siteTagline = "{{ site_cfg.tagline|escapejs }}";
+    var siteEmail = "{{ site_cfg.contact_email|escapejs }}";
+    var siteLogo = "{{ site_cfg.resolved_logo_url|escapejs }}";
+
+    var socialItems = JSON.parse((document.getElementById('sk-footer-social-data') || {}).textContent || '[]');
+    var customItems = JSON.parse((document.getElementById('sk-footer-custom-data') || {}).textContent || '[]');
+
+    function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    function iconHtml(icon, px) {
+        if (icon === 'svg-bluesky') {
+            return '<svg width="' + px + '" height="' + px + '" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-0.125em;"><path d="M5.2 4.3C7.9 6.3 10.8 10.5 12 12.9c1.2-2.4 4.1-6.6 6.8-8.6 1.9-1.4 5-2.5 5 1 0 .7-.4 5.9-.6 6.7-.8 2.9-3.7 3.7-6.3 3.2 4.5.8 5.7 3.3 3.2 5.9-4.7 4.8-6.8-1.2-7.3-2.7-.1-.3-.1-.4-.1-.3 0-.1 0 0-.1.3-.5 1.5-2.6 7.5-7.3 2.7-2.5-2.6-1.3-5.1 3.2-5.9-2.6.5-5.5-.3-6.3-3.2-.2-.8-.6-6-.6-6.7 0-3.5 3.1-2.4 5-1z"/></svg>';
+        }
+        return '<i class="bi ' + esc(icon) + '" style="font-size:' + px + 'px;line-height:1;"></i>';
+    }
+
+    function syncHidden() {
+        document.getElementById('skFooterSocialJson').value = JSON.stringify(socialItems);
+        document.getElementById('skFooterCustomJson').value = JSON.stringify(customItems);
+    }
+
+    function renderSocialEditor() {
+        var box = document.getElementById('skSocialList');
+        if (!socialItems.length) {
+            box.innerHTML = '<div class="small text-muted fst-italic">Noch keine Social-Media-Links angelegt.</div>';
+            return;
+        }
+        box.innerHTML = socialItems.map(function (sl, i) {
+            var meta = platMeta[sl.platform] || { label: sl.platform, icon: 'bi-globe' };
+            return '<div class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-body-tertiary">'
+                + '<span class="text-primary">' + iconHtml(meta.icon, 16) + '</span>'
+                + '<span class="small fw-semibold flex-shrink-0">' + esc(sl.label || meta.label) + '</span>'
+                + '<span class="small text-muted text-truncate flex-grow-1">' + esc(sl.url) + '</span>'
+                + '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-rm-social="' + i + '" title="Entfernen"><i class="bi bi-trash"></i></button>'
+                + '</div>';
+        }).join('');
+    }
+
+    function renderCustomEditor() {
+        var box = document.getElementById('skCustomList');
+        if (!customItems.length) {
+            box.innerHTML = '<div class="small text-muted fst-italic">Noch keine eigenen Footer-Links angelegt.</div>';
+            return;
+        }
+        box.innerHTML = customItems.map(function (cl, i) {
+            return '<div class="d-flex flex-wrap align-items-center gap-2 p-2 rounded-3 border bg-body-tertiary">'
+                + '<span class="small fw-semibold">' + esc(cl.label) + '</span>'
+                + '<span class="small text-muted text-truncate flex-grow-1">' + esc(cl.url) + '</span>'
+                + '<select class="form-select form-select-sm w-auto py-0" data-cg-custom="' + i + '">'
+                + '<option value="main"' + (cl.group === 'main' ? ' selected' : '') + '>Links</option>'
+                + '<option value="legal"' + (cl.group === 'legal' ? ' selected' : '') + '>Rechtliches</option>'
+                + '</select>'
+                + '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-rm-custom="' + i + '" title="Entfernen"><i class="bi bi-trash"></i></button>'
+                + '</div>';
+        }).join('');
+    }
+
+    function collectLinks() {
+        var links = [];
+        form.querySelectorAll('tr[data-footer-item]').forEach(function (tr) {
+            var key = tr.getAttribute('data-footer-item');
+            var en = tr.querySelector('input[name="item_' + key + '_enabled"]');
+            if (!en || !en.checked) return;
+            links.push({
+                label: tr.querySelector('input[name="item_' + key + '_label"]').value || key,
+                group: tr.querySelector('select[name="item_' + key + '_group"]').value || 'legal',
+                order: parseInt(tr.querySelector('input[name="item_' + key + '_order"]').value || '50', 10) || 50
+            });
+        });
+        customItems.forEach(function (cl, idx) {
+            links.push({ label: cl.label, group: cl.group || 'main', order: cl.order || (100 + idx * 10) });
+        });
+        links.sort(function (a, b) { return a.order - b.order; });
+        return links;
+    }
+
+    function renderPreview() {
+        syncHidden();
+        var layout = document.getElementById('skFLayout').value;
+        var sep = document.getElementById('skFSep').value;
+        var surface = document.getElementById('skFSurface').value;
+        var spacing = document.getElementById('skFSpacing').value;
+        var textPos = document.getElementById('skFTextPos').value;
+        var rawText = (document.getElementById('skFText').value || siteName || '').trim();
+        var secText = (document.getElementById('skFSecText').value || '').trim();
+        var showLogo = document.getElementById('skFShowLogo').checked;
+        var showTag = document.getElementById('skFShowTagline').checked;
+        var showMail = document.getElementById('skFShowEmail').checked;
+        var autoYear = document.getElementById('skFAutoYear').checked;
+        var backTop = document.getElementById('skFBackTop').checked;
+        var sPos = document.getElementById('skFSocialPos').value;
+        var sStyle = document.getElementById('skFSocialStyle').value;
+        var sSize = document.getElementById('skFSocialSize').value;
+
+        var yr = String(new Date().getFullYear());
+        var dispText = (autoYear && rawText.indexOf(yr) === -1)
+            ? (rawText.indexOf('©') === 0 ? rawText + ' ' + yr : '© ' + yr + ' ' + rawText)
+            : rawText;
+
+        var isContrast = surface === 'contrast';
+        var surfCls = surface === 'subtle' ? 'bg-body-tertiary text-body-secondary' : (isContrast ? 'bg-dark text-light' : 'text-muted');
+        var padCls = spacing === 'compact' ? 'py-3 px-3 small' : (spacing === 'spacious' ? 'py-5 px-3' : 'py-4 px-3 small');
+        var lnkCls = isContrast ? 'link-light link-opacity-75 text-decoration-none' : 'text-reset text-decoration-none';
+        var pillCls = isContrast ? 'btn btn-sm btn-outline-light rounded-pill py-0 px-2' : 'btn btn-sm btn-outline-secondary rounded-pill py-0 px-2';
+        var links = collectLinks();
+        var sepHtml = sep === 'dot' ? '<span class="opacity-50">·</span>' : (sep === 'pipe' ? '<span class="opacity-50">|</span>' : '');
+
+        var linksHtml = links.map(function (l, i) {
+            return (i > 0 ? sepHtml : '') + '<a href="#" onclick="return false;" class="' + (sep === 'pills' ? pillCls : lnkCls) + '">' + esc(l.label) + '</a>';
+        }).join('');
+
+        var sPx = sSize === 'sm' ? 15 : (sSize === 'lg' ? 22 : 18);
+        var sDim = sSize === 'sm' ? '1.9rem' : (sSize === 'lg' ? '2.6rem' : '2.25rem');
+        var socialHtml = '';
+        if (socialItems.length) {
+            socialHtml = '<div class="d-flex flex-wrap align-items-center justify-content-center gap-2">' + socialItems.map(function (sl) {
+                var meta = platMeta[sl.platform] || { label: sl.platform, icon: 'bi-globe' };
+                if (sStyle === 'icons_circle') {
+                    return '<span class="d-inline-flex align-items-center justify-content-center rounded-circle border ' + (isContrast ? 'border-light border-opacity-50' : 'border-secondary-subtle') + '" style="width:' + sDim + ';height:' + sDim + ';">' + iconHtml(meta.icon, sPx) + '</span>';
+                }
+                if (sStyle === 'icons_label') {
+                    return '<span class="d-inline-flex align-items-center gap-1 small">' + iconHtml(meta.icon, sPx) + '<span>' + esc(sl.label || meta.label) + '</span></span>';
+                }
+                return '<span class="d-inline-flex align-items-center px-1">' + iconHtml(meta.icon, sPx) + '</span>';
+            }).join('') + '</div>';
+        }
+
+        var logoHtml = (showLogo && siteLogo) ? '<img src="' + esc(siteLogo) + '" style="max-height:32px;width:auto;" class="rounded-2">' : '';
+        var brandBits = (logoHtml ? '<div>' + logoHtml + '</div>' : '')
+            + '<div>' + esc(dispText) + '</div>'
+            + (showTag && siteTagline ? '<div class="opacity-75 small">' + esc(siteTagline) + '</div>' : '')
+            + (secText ? '<div class="opacity-75 small">' + esc(secText) + '</div>' : '')
+            + (showMail && siteEmail ? '<div class="small"><i class="bi bi-envelope me-1"></i>' + esc(siteEmail) + '</div>' : '');
+
+        var inner = '';
+        if (layout === 'columns') {
+            var mainL = links.filter(function (l) { return l.group === 'main'; });
+            var legL = links.filter(function (l) { return l.group !== 'main'; });
+            inner = '<div class="row g-3">'
+                + '<div class="col-md-5 d-flex flex-column gap-1">' + brandBits + (socialHtml ? '<div class="pt-1 text-start">' + socialHtml.replace('justify-content-center', 'justify-content-start') + '</div>' : '') + '</div>'
+                + '<div class="col-6 col-md-4">' + (mainL.length ? '<div class="fw-semibold small text-uppercase opacity-75 mb-1">Links</div><div class="d-flex flex-column gap-1">' + mainL.map(function (l) { return '<span>' + esc(l.label) + '</span>'; }).join('') + '</div>' : '') + '</div>'
+                + '<div class="col-6 col-md-3">' + (legL.length ? '<div class="fw-semibold small text-uppercase opacity-75 mb-1">Rechtliches</div><div class="d-flex flex-column gap-1">' + legL.map(function (l) { return '<span>' + esc(l.label) + '</span>'; }).join('') + '</div>' : '') + '</div>'
+                + '</div>';
+        } else if (layout === 'split') {
+            inner = '<div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">'
+                + '<div class="' + (textPos === 'below' ? 'order-md-2 text-md-end' : '') + '">' + esc(dispText) + (secText ? ' <span class="opacity-75">· ' + esc(secText) + '</span>' : '') + (sPos === 'below_text' && socialHtml ? '<div class="pt-1">' + socialHtml + '</div>' : '') + '</div>'
+                + '<div class="d-flex flex-wrap align-items-center gap-2 ' + (textPos === 'below' ? 'order-md-1' : '') + '">' + (sPos === 'above_links' ? socialHtml : '') + linksHtml + (sPos !== 'below_text' && sPos !== 'above_links' ? socialHtml : '') + (backTop ? ' <i class="bi bi-arrow-up-circle"></i>' : '') + '</div>'
+                + '</div>';
+        } else if (layout === 'inline') {
+            inner = '<div class="d-flex flex-wrap align-items-center justify-content-center gap-2">'
+                + (textPos !== 'below' ? '<span>' + esc(dispText) + '</span><span class="opacity-50">·</span>' : '')
+                + (sPos === 'above_links' ? socialHtml : '') + linksHtml + (sPos !== 'above_links' ? socialHtml : '')
+                + (textPos === 'below' ? '<span class="opacity-50">·</span><span>' + esc(dispText) + '</span>' : '')
+                + (backTop ? ' <i class="bi bi-arrow-up-circle"></i>' : '')
+                + '</div>';
+        } else {
+            inner = '<div class="d-flex flex-column align-items-center text-center gap-2">'
+                + (textPos !== 'below' ? brandBits + (sPos === 'below_text' ? socialHtml : '') : '')
+                + (sPos === 'above_links' ? socialHtml : '')
+                + '<div class="d-flex flex-wrap justify-content-center align-items-center gap-2">' + linksHtml + (sPos === 'right' ? socialHtml : '') + '</div>'
+                + (sPos === 'below_links' ? socialHtml : '')
+                + (textPos === 'below' ? brandBits + (sPos === 'below_text' ? socialHtml : '') : '')
+                + (backTop ? '<div class="small"><i class="bi bi-arrow-up me-1"></i>Nach oben</div>' : '')
+                + '</div>';
+        }
+
+        document.getElementById('skFooterLivePreview').innerHTML = '<div class="' + surfCls + ' ' + padCls + '">' + inner + '</div>';
+    }
+
+    document.getElementById('skAddSocialBtn').addEventListener('click', function () {
+        var sel = document.getElementById('skNewSocialPlat');
+        var urlEl = document.getElementById('skNewSocialUrl');
+        var url = (urlEl.value || '').trim();
+        if (!url) { urlEl.focus(); return; }
+        var opt = sel.options[sel.selectedIndex];
+        socialItems.push({ platform: sel.value, label: opt.getAttribute('data-label') || sel.value, url: url, order: (socialItems.length + 1) * 10 });
+        urlEl.value = '';
+        renderSocialEditor();
+        renderPreview();
+    });
+
+    document.getElementById('skAddCustomBtn').addEventListener('click', function () {
+        var lEl = document.getElementById('skNewCustomLabel');
+        var uEl = document.getElementById('skNewCustomUrl');
+        var label = (lEl.value || '').trim();
+        var url = (uEl.value || '').trim();
+        if (!label || !url) { (!label ? lEl : uEl).focus(); return; }
+        customItems.push({ label: label, url: url, group: 'main', new_tab: url.indexOf('http') === 0, order: 100 + customItems.length * 10 });
+        lEl.value = '';
+        uEl.value = '';
+        renderCustomEditor();
+        renderPreview();
+    });
+
+    form.addEventListener('click', function (e) {
+        var rmS = e.target.closest('[data-rm-social]');
+        if (rmS) { socialItems.splice(parseInt(rmS.getAttribute('data-rm-social'), 10), 1); renderSocialEditor(); renderPreview(); return; }
+        var rmC = e.target.closest('[data-rm-custom]');
+        if (rmC) { customItems.splice(parseInt(rmC.getAttribute('data-rm-custom'), 10), 1); renderCustomEditor(); renderPreview(); }
+    });
+    form.addEventListener('change', function (e) {
+        var cg = e.target.closest('[data-cg-custom]');
+        if (cg) customItems[parseInt(cg.getAttribute('data-cg-custom'), 10)].group = cg.value;
+        renderPreview();
+    });
+    form.addEventListener('input', renderPreview);
+
+    renderSocialEditor();
+    renderCustomEditor();
+    renderPreview();
+})();
+</script>
+{% else %}
+<div class="alert alert-light border small mb-0">
+    Footer-Einstellungen können nur von der Leitung oder Administratoren geändert werden.
+</div>
+{% endif %}

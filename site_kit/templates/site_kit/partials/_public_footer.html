@@ -1,0 +1,211 @@
+{% load i18n %}
+{% with f=footer_ctx %}
+<footer class="mt-5 {{ f.surface_cls }} {{ f.spacing_cls }}">
+    <div class="{{ site_cfg.container_class|default:'container-fluid px-3 px-md-4' }}">
+        {% if f.cfg.layout == "columns" %}
+        <div class="row g-4 align-items-start">
+            <div class="col-12 col-md-5">
+                <div class="d-flex flex-column gap-2">
+                    {% if f.cfg.show_logo and site_cfg.resolved_logo_url %}
+                    <div>
+                        <img src="{{ site_cfg.resolved_logo_url }}" alt="{{ site_cfg.site_name }}" class="img-fluid rounded-2" style="max-height: 44px; width: auto;">
+                    </div>
+                    {% endif %}
+                    <div class="fw-semibold">{{ f.display_text }}</div>
+                    {% if f.cfg.show_tagline and site_cfg.tagline %}
+                    <div class="opacity-75 small">{{ site_cfg.tagline }}</div>
+                    {% endif %}
+                    {% if f.cfg.secondary_text %}
+                    <div class="opacity-75 small">{{ f.cfg.secondary_text }}</div>
+                    {% endif %}
+                    {% if f.cfg.show_email and site_cfg.contact_email %}
+                    <div class="small">
+                        <a href="mailto:{{ site_cfg.contact_email }}" class="{{ f.link_cls }}">
+                            <i class="bi bi-envelope me-1"></i>{{ site_cfg.contact_email }}
+                        </a>
+                    </div>
+                    {% endif %}
+                    {% if f.social_links %}
+                    <div class="pt-1">
+                        {% include "site_kit/partials/_footer_social_bar.html" with f=f align="start" %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                {% if f.main_links %}
+                <div class="fw-semibold small text-uppercase opacity-75 mb-2">{% trans "Links" %}</div>
+                <ul class="list-unstyled d-flex flex-column gap-1 mb-0">
+                    {% for lnk in f.main_links %}
+                    <li>
+                        <a href="{{ lnk.url }}" class="{% if f.cfg.separator == 'pills' %}{{ f.pill_cls }}{% else %}{{ f.link_cls }}{% endif %}"{% if lnk.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ lnk.label }}</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+            <div class="col-6 col-md-3">
+                {% if f.legal_links %}
+                <div class="fw-semibold small text-uppercase opacity-75 mb-2">{% trans "Rechtliches" %}</div>
+                <ul class="list-unstyled d-flex flex-column gap-1 mb-0">
+                    {% for lnk in f.legal_links %}
+                    <li>
+                        <a href="{{ lnk.url }}" class="{% if f.cfg.separator == 'pills' %}{{ f.pill_cls }}{% else %}{{ f.link_cls }}{% endif %}"{% if lnk.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ lnk.label }}</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+        </div>
+        {% if f.cfg.show_back_to_top %}
+        <div class="d-flex justify-content-end mt-3 pt-2 border-top {% if f.is_contrast %}border-secondary border-opacity-25{% endif %}">
+            <a href="#" class="{{ f.link_cls }} small" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+                <i class="bi bi-arrow-up me-1"></i>{% trans "Nach oben" %}
+            </a>
+        </div>
+        {% endif %}
+
+        {% elif f.cfg.layout == "split" %}
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-column align-items-center align-items-md-start gap-2 {% if f.cfg.text_position == 'below' %}order-md-2 align-items-md-end{% endif %}">
+                <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2">
+                    {% if f.cfg.show_logo and site_cfg.resolved_logo_url %}
+                    <img src="{{ site_cfg.resolved_logo_url }}" alt="{{ site_cfg.site_name }}" class="img-fluid rounded-2 me-1" style="max-height: 30px; width: auto;">
+                    {% endif %}
+                    <span>{{ f.display_text }}</span>
+                    {% if f.cfg.show_tagline and site_cfg.tagline %}
+                    <span class="opacity-75">· {{ site_cfg.tagline }}</span>
+                    {% endif %}
+                    {% if f.cfg.secondary_text %}
+                    <span class="opacity-75">· {{ f.cfg.secondary_text }}</span>
+                    {% endif %}
+                    {% if f.cfg.show_email and site_cfg.contact_email %}
+                    <a href="mailto:{{ site_cfg.contact_email }}" class="{{ f.link_cls }}"><i class="bi bi-envelope me-1"></i>{{ site_cfg.contact_email }}</a>
+                    {% endif %}
+                </div>
+                {% if f.social_links and f.cfg.social_position == "below_text" %}
+                {% include "site_kit/partials/_footer_social_bar.html" with f=f align="start" %}
+                {% endif %}
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-end {% if f.cfg.separator == 'pills' %}gap-2{% elif f.cfg.separator == 'plain' %}gap-3{% else %}gap-2{% endif %} {% if f.cfg.text_position == 'below' %}order-md-1{% endif %}">
+                {% if f.social_links and f.cfg.social_position == "above_links" %}
+                {% include "site_kit/partials/_footer_social_bar.html" with f=f align="end" %}
+                {% endif %}
+                {% for lnk in f.links %}
+                {% if not forloop.first and f.cfg.separator == "dot" %}<span class="opacity-50" aria-hidden="true">·</span>{% elif not forloop.first and f.cfg.separator == "pipe" %}<span class="opacity-50" aria-hidden="true">|</span>{% endif %}
+                <a href="{{ lnk.url }}" class="{% if f.cfg.separator == 'pills' %}{{ f.pill_cls }}{% else %}{{ f.link_cls }}{% endif %}"{% if lnk.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ lnk.label }}</a>
+                {% endfor %}
+                {% if f.social_links and f.cfg.social_position != "below_text" and f.cfg.social_position != "above_links" %}
+                {% include "site_kit/partials/_footer_social_bar.html" with f=f align="end" %}
+                {% endif %}
+                {% if f.cfg.show_back_to_top %}
+                <a href="#" class="{{ f.link_cls }} ms-1" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="{% trans 'Nach oben' %}">
+                    <i class="bi bi-arrow-up-circle"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% elif f.cfg.layout == "inline" %}
+        <div class="d-flex flex-wrap align-items-center justify-content-center {% if f.cfg.separator == 'pills' %}gap-2{% elif f.cfg.separator == 'plain' %}gap-3{% else %}gap-2{% endif %}">
+            {% if f.cfg.show_logo and site_cfg.resolved_logo_url %}
+            <img src="{{ site_cfg.resolved_logo_url }}" alt="{{ site_cfg.site_name }}" class="img-fluid rounded-2" style="max-height: 26px; width: auto;">
+            {% endif %}
+            {% if f.cfg.text_position != "below" %}
+            <span>{{ f.display_text }}</span>
+            {% if f.cfg.show_email and site_cfg.contact_email %}
+            <a href="mailto:{{ site_cfg.contact_email }}" class="{{ f.link_cls }}"><i class="bi bi-envelope me-1"></i>{{ site_cfg.contact_email }}</a>
+            {% endif %}
+            {% if f.links %}<span class="opacity-50" aria-hidden="true">·</span>{% endif %}
+            {% endif %}
+            {% if f.social_links and f.cfg.social_position == "above_links" %}
+            {% include "site_kit/partials/_footer_social_bar.html" with f=f align="center" %}
+            {% endif %}
+            {% for lnk in f.links %}
+            {% if not forloop.first and f.cfg.separator == "dot" %}<span class="opacity-50" aria-hidden="true">·</span>{% elif not forloop.first and f.cfg.separator == "pipe" %}<span class="opacity-50" aria-hidden="true">|</span>{% endif %}
+            <a href="{{ lnk.url }}" class="{% if f.cfg.separator == 'pills' %}{{ f.pill_cls }}{% else %}{{ f.link_cls }}{% endif %}"{% if lnk.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ lnk.label }}</a>
+            {% endfor %}
+            {% if f.social_links and f.cfg.social_position != "above_links" %}
+            {% include "site_kit/partials/_footer_social_bar.html" with f=f align="center" %}
+            {% endif %}
+            {% if f.cfg.text_position == "below" %}
+            {% if f.links %}<span class="opacity-50" aria-hidden="true">·</span>{% endif %}
+            <span>{{ f.display_text }}</span>
+            {% endif %}
+            {% if f.cfg.show_back_to_top %}
+            <a href="#" class="{{ f.link_cls }} ms-1" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="{% trans 'Nach oben' %}">
+                <i class="bi bi-arrow-up-circle"></i>
+            </a>
+            {% endif %}
+        </div>
+
+        {% else %}
+        {# centered (Standard) #}
+        <div class="d-flex flex-column align-items-center text-center gap-2">
+            {% if f.cfg.show_logo and site_cfg.resolved_logo_url %}
+            <img src="{{ site_cfg.resolved_logo_url }}" alt="{{ site_cfg.site_name }}" class="img-fluid rounded-2 mb-1" style="max-height: 40px; width: auto;">
+            {% endif %}
+            {% if f.cfg.text_position != "below" %}
+            <div>{{ f.display_text }}</div>
+            {% if f.cfg.show_tagline and site_cfg.tagline %}
+            <div class="opacity-75 small">{{ site_cfg.tagline }}</div>
+            {% endif %}
+            {% if f.cfg.secondary_text %}
+            <div class="opacity-75 small">{{ f.cfg.secondary_text }}</div>
+            {% endif %}
+            {% if f.cfg.show_email and site_cfg.contact_email %}
+            <div><a href="mailto:{{ site_cfg.contact_email }}" class="{{ f.link_cls }}"><i class="bi bi-envelope me-1"></i>{{ site_cfg.contact_email }}</a></div>
+            {% endif %}
+            {% if f.social_links and f.cfg.social_position == "below_text" %}
+            <div class="pt-1">{% include "site_kit/partials/_footer_social_bar.html" with f=f align="center" %}</div>
+            {% endif %}
+            {% endif %}
+
+            {% if f.social_links and f.cfg.social_position == "above_links" %}
+            <div class="py-1">{% include "site_kit/partials/_footer_social_bar.html" with f=f align="center" %}</div>
+            {% endif %}
+
+            {% if f.links %}
+            <div class="d-flex flex-wrap justify-content-center align-items-center {% if f.cfg.separator == 'pills' %}gap-2{% elif f.cfg.separator == 'plain' %}gap-3{% else %}gap-2{% endif %}">
+                {% for lnk in f.links %}
+                {% if not forloop.first and f.cfg.separator == "dot" %}<span class="opacity-50" aria-hidden="true">·</span>{% elif not forloop.first and f.cfg.separator == "pipe" %}<span class="opacity-50" aria-hidden="true">|</span>{% endif %}
+                <a href="{{ lnk.url }}" class="{% if f.cfg.separator == 'pills' %}{{ f.pill_cls }}{% else %}{{ f.link_cls }}{% endif %}"{% if lnk.new_tab %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ lnk.label }}</a>
+                {% endfor %}
+                {% if f.social_links and f.cfg.social_position == "right" %}
+                {% include "site_kit/partials/_footer_social_bar.html" with f=f align="center" %}
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if f.social_links and f.cfg.social_position == "below_links" %}
+            <div class="pt-1">{% include "site_kit/partials/_footer_social_bar.html" with f=f align="center" %}</div>
+            {% endif %}
+
+            {% if f.cfg.text_position == "below" %}
+            <div>{{ f.display_text }}</div>
+            {% if f.cfg.show_tagline and site_cfg.tagline %}
+            <div class="opacity-75 small">{{ site_cfg.tagline }}</div>
+            {% endif %}
+            {% if f.cfg.secondary_text %}
+            <div class="opacity-75 small">{{ f.cfg.secondary_text }}</div>
+            {% endif %}
+            {% if f.cfg.show_email and site_cfg.contact_email %}
+            <div><a href="mailto:{{ site_cfg.contact_email }}" class="{{ f.link_cls }}"><i class="bi bi-envelope me-1"></i>{{ site_cfg.contact_email }}</a></div>
+            {% endif %}
+            {% if f.social_links and f.cfg.social_position == "below_text" %}
+            <div class="pt-1">{% include "site_kit/partials/_footer_social_bar.html" with f=f align="center" %}</div>
+            {% endif %}
+            {% endif %}
+
+            {% if f.cfg.show_back_to_top %}
+            <div class="mt-1">
+                <a href="#" class="{{ f.link_cls }} small" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+                    <i class="bi bi-arrow-up me-1"></i>{% trans "Nach oben" %}
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</footer>
+{% endwith %}

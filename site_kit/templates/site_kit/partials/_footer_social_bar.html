@@ -1,0 +1,33 @@
+{# Social-Media-Iconleiste für den Footer (lokale Icons, currentColor) #}
+<div class="d-flex flex-wrap align-items-center justify-content-{% if align == 'start' %}start{% elif align == 'end' %}end{% else %}center{% endif %} gap-2">
+    {% for sl in f.social_links %}
+        {% if f.cfg.social_style == "icons_circle" %}
+        <a href="{{ sl.url }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           aria-label="{{ sl.label }}"
+           title="{{ sl.label }}"
+           class="d-inline-flex align-items-center justify-content-center rounded-circle border {% if f.is_contrast %}border-light border-opacity-50 link-light{% else %}border-secondary-subtle text-reset{% endif %} text-decoration-none"
+           style="width: {{ f.social_btn_dim }}; height: {{ f.social_btn_dim }};">
+            {% include "site_kit/partials/_social_icon.html" with icon=sl.icon size=f.social_icon_size %}
+        </a>
+        {% elif f.cfg.social_style == "icons_label" %}
+        <a href="{{ sl.url }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="{{ f.link_cls }} d-inline-flex align-items-center gap-1 small">
+            {% include "site_kit/partials/_social_icon.html" with icon=sl.icon size=f.social_icon_size %}
+            <span>{{ sl.label }}</span>
+        </a>
+        {% else %}
+        <a href="{{ sl.url }}"
+           target="_blank"
+           rel="noopener noreferrer"
+           aria-label="{{ sl.label }}"
+           title="{{ sl.label }}"
+           class="{{ f.link_cls }} d-inline-flex align-items-center justify-content-center px-1">
+            {% include "site_kit/partials/_social_icon.html" with icon=sl.icon size=f.social_icon_size %}
+        </a>
+        {% endif %}
+    {% endfor %}
+</div>
