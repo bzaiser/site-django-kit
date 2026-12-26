@@ -86,7 +86,7 @@
     {% for p in shop_products %}
     {% url 'moodsticks:product_detail' p.id as product_detail_url %}
     <div class="col site-shop-product-item{% if shop_client_filter and shop_active_cat and p.category.slug != shop_active_cat %} d-none{% endif %}" data-cat-slug="{{ p.category.slug|default:'' }}">
-        <div class="card h-100 border shadow-sm ds-product-card" style="--ds-product-accent: {{ p.mood_profile.color_hex|default:'var(--app-primary)' }};">
+        <div class="card h-100 border shadow-sm ds-product-card" style="--ds-product-accent: {{ p.mood_profile.color_hex|default:'var(--app-primary)' }};"{% if product_detail_url %} data-card-href="{{ product_detail_url }}" tabindex="0"{% endif %}>
             {% if p.image %}
             {% if product_detail_url %}<a href="{{ product_detail_url }}">{% endif %}
             <img src="{{ p.image.url }}" class="card-img-top object-fit-cover" style="height:210px;" alt="{{ p.title }}">

@@ -9,7 +9,7 @@
     <div class="row g-4">
         {% for p in lecturers %}
         <div class="col-12 col-md-6">
-            <div class="card shadow-sm h-100 rounded-4">
+            <div class="card shadow-sm h-100 rounded-4" data-card-href="{% url 'site_kit:person_detail' p.id %}" tabindex="0">
                 <div class="card-body p-4 d-flex flex-column gap-3">
                     <div class="d-flex align-items-center gap-3">
                         {% if p.photo %}
