@@ -488,3 +488,45 @@ def parse_footer_config_post(post_data) -> dict:
         "items": items,
         "custom_links": custom_links,
     }
+
+
+def resolve_footer_preview_theme(site_cfg) -> dict:
+    """Compute scoped CSS color tokens for the footer live preview matching the public website theme."""
+    wt_locked = bool(getattr(site_cfg, "website_theme_locked", False))
+    wt_json = getattr(site_cfg, "website_theme_json", None)
+    if wt_locked and isinstance(wt_json, dict) and wt_json:
+        try:
+            from design_studio.engine import compute_theme_palette, normalize_settings
+
+            ts = normalize_settings(wt_json)
+            p = compute_theme_palette(
+                c1=ts["c1"],
+                c2=ts["c2"],
+                mood_key=ts["mood"],
+                bg_mode=ts["bg_mode"],
+                bg_custom=ts["bg_custom"],
+                state_overrides=ts.get("state_overrides"),
+                table_header_color=ts.get("table_header_color", ""),
+                ui_tokens=ts.get("ui_tokens"),
+                contrast_mode=ts.get("contrast_mode", "balanced"),
+            )
+            return {
+                "has_custom_theme": True,
+                "label": f"{ts.get('mood', 'modern')} · {ts.get('c1', '')}".strip(" ·"),
+                "bg": p.get("background_color", "#ffffff"),
+                "subtle_bg": p.get("sidebar_bg_color") or p.get("table_body_bg_color") or "#f8f9fa",
+                "text": p.get("text_color", "#212529"),
+                "primary": p.get("primary_color", "#0d6efd"),
+                "border": p.get("table_border_color", "#dee2e6"),
+            }
+        except Exception:
+            pass
+    return {
+        "has_custom_theme": False,
+        "label": "Design-Kit-Theme",
+        "bg": "",
+        "subtle_bg": "",
+        "text": "",
+        "primary": "",
+        "border": "",
+    }

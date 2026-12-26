@@ -33,6 +33,7 @@ from .footer import (
     parse_footer_config_post,
     resolve_footer_context,
     resolve_footer_items_with_status,
+    resolve_footer_preview_theme,
 )
 from .models import PageBlock, PublicPage, SiteConfig
 
@@ -5714,6 +5715,7 @@ def manage_view(request):
             "can_edit_site_config": can_edit_config,
             "footer_cfg": get_footer_config(cfg),
             "footer_items_status": resolve_footer_items_with_status(cfg),
+            "footer_preview_theme": resolve_footer_preview_theme(cfg),
             "footer_layout_choices": FOOTER_LAYOUT_CHOICES,
             "footer_separator_choices": FOOTER_SEPARATOR_CHOICES,
             "footer_surface_choices": FOOTER_SURFACE_CHOICES,
