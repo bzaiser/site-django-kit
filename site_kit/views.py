@@ -1547,8 +1547,10 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
             else:
                 show_drawer = True
                 show_staff_bar = False
+            products_list = list(qs)
             data["shop_cfg"] = scfg
-            data["shop_products"] = list(qs)
+            data["shop_products"] = products_list
+            _enrich_moodsticks_shop_data(data, products_list)
             data["shop_categories"] = list(cat_qs)
             data["shop_active_cat"] = "" if fixed_cat else cat_slug
             data["shop_cart"] = get_cart_summary(request) if request else None
@@ -3451,10 +3453,11 @@ def public_shop_page_view(request):
     if apps.is_installed("apps.moodsticks"):
         base_qs = base_qs.select_related("mood_profile").prefetch_related("mood_relations__mood")
     cat_qs = ProductCategory.objects.filter(products__in=base_qs).distinct()
+    products_list = list(base_qs)
     ctx = _public_base_context(request)
     ctx.update({
         "shop_cfg": scfg,
-        "shop_products": list(base_qs),
+        "shop_products": products_list,
         "shop_categories": list(cat_qs),
         "shop_active_cat": cat_slug,
         "shop_cart": get_cart_summary(request),
@@ -3464,7 +3467,48 @@ def public_shop_page_view(request):
         "shop_staff_mode": staff_shop_mode,
         "shop_show_staff_bar": is_staff_user,
     })
+    _enrich_moodsticks_shop_data(ctx, products_list)
     return render(request, "site_kit/shop.html", ctx)
+
+
+def _enrich_moodsticks_shop_data(target_ctx: dict, products_list: list) -> None:
+    if not apps.is_installed("apps.moodsticks"):
+        return
+    try:
+        from django.db.models import Avg, Count
+        from apps.moodsticks.models import DiscountCampaign, ProductReview, ShippingRule
+
+        campaign = DiscountCampaign.get_active_campaign()
+        promo_shipping = ShippingRule.get_promo_rule()
+        p_ids = [p.id for p in products_list]
+        ratings_map = {}
+        if p_ids:
+            for row in (
+                ProductReview.objects.filter(product_id__in=p_ids)
+                .values("product_id")
+                .annotate(avg=Avg("rating"), cnt=Count("id"))
+            ):
+                ratings_map[row["product_id"]] = (round(float(row["avg"]), 1), row["cnt"])
+
+        has_accessories = False
+        for p in products_list:
+            prof = getattr(p, "mood_profile", None)
+            p.ms_is_promo = bool(getattr(prof, "is_promo", False))
+            p.ms_is_accessory = bool(getattr(prof, "is_accessory", False))
+            if p.ms_is_accessory:
+                has_accessories = True
+            avg_cnt = ratings_map.get(p.id)
+            p.ms_avg_rating = avg_cnt[0] if avg_cnt else None
+            p.ms_rating_count = avg_cnt[1] if avg_cnt else 0
+            p.ms_discounted_price = campaign.apply_to_price(p.price_gross) if campaign else None
+            p.ms_discount_pct = int(campaign.discount_percentage) if campaign else None
+
+        products_list.sort(key=lambda p: (not p.ms_is_promo, p.ms_is_accessory))
+        target_ctx["shop_active_campaign"] = campaign
+        target_ctx["shop_promo_shipping"] = promo_shipping
+        target_ctx["shop_has_accessories"] = has_accessories
+    except Exception:
+        pass
 
 
 @require_POST

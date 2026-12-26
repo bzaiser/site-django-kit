@@ -35,6 +35,18 @@
 </div>
 {% endif %}
 <div class="site-shop-catalog" data-client-filter="{% if shop_client_filter %}1{% else %}0{% endif %}">
+{% if shop_active_campaign or shop_promo_shipping %}
+<div class="alert alert-primary border d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3 mb-3 rounded-4 shadow-sm small">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+        {% if shop_active_campaign %}
+        <span><i class="bi bi-tag-fill me-1"></i><strong>{{ shop_active_campaign.name }}:</strong> -{{ shop_active_campaign.discount_percentage|floatformat:0 }}% auf alle Produkte</span>
+        {% endif %}
+        {% if shop_promo_shipping %}
+        <span><i class="bi bi-truck me-1"></i><strong>{{ shop_promo_shipping.name }}:</strong> {{ shop_promo_shipping.cost|floatformat:2 }} {{ shop_cfg.currency_symbol|default:"€" }}</span>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
 {% if shop_show_filters is not False or shop_show_cart_btn is not False or shop_show_mood_finder_btn %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div class="d-flex flex-wrap gap-2" role="group" aria-label="Produktkategorien">
@@ -96,8 +108,20 @@
                     <span class="badge bg-body-secondary text-body border rounded-pill fw-normal flex-shrink-0 text-nowrap ds-product-cat-pill">{{ p.category.name }}</span>
                     {% endif %}
                 </div>
-                {% if p.is_set_product or shop_staff_mode %}
+                {% if p.ms_is_promo or p.ms_avg_rating or p.ms_discount_pct or p.ms_is_accessory or p.is_set_product or shop_staff_mode %}
                 <div class="d-flex flex-wrap gap-1 mb-2">
+                    {% if p.ms_is_promo %}
+                    <span class="badge text-bg-primary rounded-pill fw-normal"><i class="bi bi-stars me-1"></i>Aktion</span>
+                    {% endif %}
+                    {% if p.ms_discount_pct %}
+                    <span class="badge text-bg-danger rounded-pill fw-normal">-{{ p.ms_discount_pct }}%</span>
+                    {% endif %}
+                    {% if p.ms_avg_rating %}
+                    <span class="badge text-bg-warning rounded-pill fw-normal"><i class="bi bi-star-fill me-1"></i>{{ p.ms_avg_rating }} ({{ p.ms_rating_count }})</span>
+                    {% endif %}
+                    {% if p.ms_is_accessory %}
+                    <span class="badge bg-body-secondary text-body border rounded-pill fw-normal">Ergänzung</span>
+                    {% endif %}
                     {% if p.is_set_product %}
                     <span class="badge text-bg-primary rounded-pill fw-normal"><i class="bi bi-gift me-1"></i>Nur als Set</span>
                     {% endif %}
@@ -139,7 +163,12 @@
                 <div class="mt-auto pt-3 border-top d-flex align-items-center justify-content-between gap-2">
                     <div class="min-w-0">
                         <div class="small text-muted text-uppercase fw-semibold lh-1 mb-1">Preis</div>
+                        {% if p.ms_discounted_price is not None %}
+                        <div class="small text-muted text-decoration-line-through lh-1">{{ p.price_gross }} {{ shop_cfg.currency_symbol|default:"€" }}</div>
+                        <div class="fs-5 fw-bold text-danger text-nowrap ds-product-price">{{ p.ms_discounted_price }} {{ shop_cfg.currency_symbol|default:"€" }}</div>
+                        {% else %}
                         <div class="fs-5 fw-bold text-nowrap ds-product-price">{{ p.price_gross }} {{ shop_cfg.currency_symbol|default:"€" }}</div>
+                        {% endif %}
                         <div class="small text-muted text-nowrap">
                             inkl. MwSt.{% if shop_cfg.enable_shipping %}, zzgl. {% if shipping_info_url %}<a href="{{ shipping_info_url }}" class="text-reset text-decoration-underline">Versandkosten</a>{% else %}Versandkosten{% endif %}{% endif %}
                         </div>
