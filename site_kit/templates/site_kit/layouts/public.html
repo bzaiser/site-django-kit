@@ -502,6 +502,27 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
     </div>
 </div>
 {% endif %}
+{% if active_discount_campaign or active_promo_shipping_rule %}
+<div class="bg-primary bg-gradient text-white py-2 px-3 text-center small fw-semibold shadow-sm" role="region" aria-label="Aktuelle Aktionen">
+    <div class="container-fluid d-flex flex-wrap justify-content-center align-items-center gap-2">
+        <i class="bi bi-fire"></i>
+        {% if active_discount_campaign %}
+        <span><strong>{{ active_discount_campaign.name }}</strong>: -{{ active_discount_campaign.discount_percentage|floatformat:0 }}% auf das gesamte Sortiment (automatisch abgezogen)!</span>
+        {% endif %}
+        {% if active_discount_campaign and active_promo_shipping_rule %}
+        <span class="opacity-75">|</span>
+        {% endif %}
+        {% if active_promo_shipping_rule %}
+        <span>
+            <i class="bi bi-truck me-1"></i><strong>{{ active_promo_shipping_rule.name }}</strong>:
+            {% if active_promo_shipping_rule.cost == 0 %}Kostenloser Versand{% else %}{{ active_promo_shipping_rule.cost|floatformat:2 }} {{ shop_cfg.currency_symbol|default:"€" }}{% endif %}
+            {% if active_promo_shipping_rule.min_order_value > 0 %}ab {{ active_promo_shipping_rule.min_order_value|floatformat:2 }} {{ shop_cfg.currency_symbol|default:"€" }}{% endif %}
+        </span>
+        {% endif %}
+        <a href="{% url 'site_kit:shop' %}" class="btn btn-sm btn-light rounded-pill py-0 px-2 ms-1 fw-semibold">Zum Shop &rarr;</a>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block footer %}
@@ -517,6 +538,37 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
         </div>
     </div>
 </footer>
+{% endif %}
+{% if app_info_announcements %}
+<div class="text-center pb-3">
+    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#dsAppInfoDemoModal">
+        <i class="bi bi-info-circle me-1"></i>App-Info &amp; Demo-Hinweise
+    </button>
+</div>
+<div class="modal fade" id="dsAppInfoDemoModal" tabindex="-1" aria-labelledby="dsAppInfoDemoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5 fw-bold" id="dsAppInfoDemoLabel"><i class="bi bi-info-circle text-primary me-2"></i>App-Info &amp; Demo-Hinweise</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+            </div>
+            <div class="modal-body d-flex flex-column gap-3">
+                {% for ann in app_info_announcements %}
+                <div class="border rounded-3 p-3 bg-body-tertiary">
+                    <div class="fw-bold text-{{ ann.level }} mb-1">
+                        {% if ann.icon and 'bi-' in ann.icon %}<i class="bi {{ ann.icon }} me-1"></i>{% elif ann.icon %}<span class="me-1">{{ ann.icon }}</span>{% endif %}
+                        {{ ann.title }}
+                    </div>
+                    {% if ann.body %}<div class="small" style="white-space: pre-line;">{{ ann.body }}</div>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-primary rounded-pill px-4" data-bs-dismiss="modal">Verstanden</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% endif %}
 {% include "design_studio/components/lightbox_modal.html" %}
 <div class="modal fade" id="siteGalleryLightbox" tabindex="-1" aria-hidden="true">

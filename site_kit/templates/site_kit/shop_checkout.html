@@ -72,11 +72,11 @@
                         {% endfor %}
                     </div>
                     <div class="d-flex justify-content-between small mb-1">
-                        <span class="text-muted">Zwischensumme</span>
+                        <span class="text-muted">Zwischensumme{% if shop_cart.campaign_name %} <span class="badge text-bg-danger rounded-pill ms-1">{{ shop_cart.campaign_name }} -{{ shop_cart.campaign_pct }}%</span>{% endif %}</span>
                         <span>{{ shop_cart.subtotal }} {{ shop_cart.currency }}</span>
                     </div>
                     <div class="d-flex justify-content-between small mb-2">
-                        <span class="text-muted">Versandkosten</span>
+                        <span class="text-muted">Versandkosten{% if shop_cart.shipping_rule_name %} ({{ shop_cart.shipping_rule_name }}){% endif %}</span>
                         <span>{{ shop_cart.shipping_cost }} {{ shop_cart.currency }}</span>
                     </div>
                     {% if shop_cart.discount_code %}
