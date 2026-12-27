@@ -11,7 +11,7 @@
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
                 <div class="mb-2">
                     <label class="form-label small fw-semibold mb-1" for="skDemoPresetSel">1-Klick-Design</label>
-                    <select id="skDemoPresetSel" name="demo_preset" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <select id="skDemoPresetSel" name="demo_preset" class="form-select form-select-sm" data-site-auto-submit="1">
                         <option value="__default__" {% if not ds_demo_active_preset %}selected{% endif %}>— Standard der Seite —</option>
                         {% if design_studio_presets_grouped.custom %}
                         <optgroup label="Eigene Vorlagen">
@@ -58,7 +58,7 @@
         </button>
     </div>
 </div>
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
     var btn = document.getElementById('skDemoSwitcherToggleBtn');
     var panel = document.getElementById('skDemoSwitcherPanel');

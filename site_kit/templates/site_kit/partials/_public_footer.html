@@ -59,7 +59,7 @@
         </div>
         {% if f.cfg.show_back_to_top %}
         <div class="d-flex justify-content-end mt-3 pt-2 border-top {% if f.is_contrast %}border-secondary border-opacity-25{% endif %}">
-            <a href="#" class="{{ f.link_cls }} small" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+            <a href="#" class="{{ f.link_cls }} small" data-site-scroll-top="1">
                 <i class="bi bi-arrow-up me-1"></i>{% trans "Nach oben" %}
             </a>
         </div>
@@ -99,7 +99,7 @@
                 {% include "site_kit/partials/_footer_social_bar.html" with f=f align="end" %}
                 {% endif %}
                 {% if f.cfg.show_back_to_top %}
-                <a href="#" class="{{ f.link_cls }} ms-1" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="{% trans 'Nach oben' %}">
+                <a href="#" class="{{ f.link_cls }} ms-1" data-site-scroll-top="1" aria-label="{% trans 'Nach oben' %}">
                     <i class="bi bi-arrow-up-circle"></i>
                 </a>
                 {% endif %}
@@ -133,7 +133,7 @@
             <span>{{ f.display_text }}</span>
             {% endif %}
             {% if f.cfg.show_back_to_top %}
-            <a href="#" class="{{ f.link_cls }} ms-1" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;" aria-label="{% trans 'Nach oben' %}">
+            <a href="#" class="{{ f.link_cls }} ms-1" data-site-scroll-top="1" aria-label="{% trans 'Nach oben' %}">
                 <i class="bi bi-arrow-up-circle"></i>
             </a>
             {% endif %}
@@ -199,7 +199,7 @@
 
             {% if f.cfg.show_back_to_top %}
             <div class="mt-1">
-                <a href="#" class="{{ f.link_cls }} small" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+                <a href="#" class="{{ f.link_cls }} small" data-site-scroll-top="1">
                     <i class="bi bi-arrow-up me-1"></i>{% trans "Nach oben" %}
                 </a>
             </div>

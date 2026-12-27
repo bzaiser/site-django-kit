@@ -1896,6 +1896,7 @@ def _resolve_block_data(block: PageBlock, request=None) -> dict:
 
 
 def home_view(request):
+    request._ops_strict_csp = True
     system_slugs = ("news", "termine", "programm", "sys-bilder")
     page = PublicPage.objects.filter(is_home=True, is_published=True).first()
     if page is None:
@@ -1916,6 +1917,7 @@ def home_view(request):
 
 
 def page_detail_view(request, slug):
+    request._ops_strict_csp = True
     if slug == "termine":
         return redirect("site_kit:events_list")
     if slug == "news":
@@ -1936,6 +1938,7 @@ def page_detail_view(request, slug):
 
 
 def news_list_view(request):
+    request._ops_strict_csp = True
     from django.core.paginator import Paginator
     sys_page = PublicPage.objects.filter(slug="news").first()
     ctx = _public_base_context(request, page=sys_page)
@@ -1963,6 +1966,7 @@ def news_list_view(request):
 
 
 def news_archive_view(request):
+    request._ops_strict_csp = True
     from django.core.paginator import Paginator
     ctx = _public_base_context(request)
     raw_year = (request.GET.get("jahr") or "").strip()
@@ -2030,6 +2034,7 @@ def news_photo_download_view(request, slug):
 
 
 def news_detail_view(request, slug):
+    request._ops_strict_csp = True
     if not apps.is_installed("list_kit"):
         raise Http404()
     from list_kit.models import Entry
@@ -2078,6 +2083,7 @@ def news_detail_view(request, slug):
 
 
 def collection_entry_detail_view(request, pk):
+    request._ops_strict_csp = True
     if not apps.is_installed("list_kit"):
         raise Http404()
     from list_kit.models import Entry
@@ -2443,6 +2449,7 @@ def _resolve_program_recap(program_obj, items: list) -> dict | None:
 
 
 def images_hub_view(request):
+    request._ops_strict_csp = True
     """Öffentliche Bilderseite (/bilder/): Standardmäßig Alben-Übersicht, Einzelbilder bei Suche/Tag oder Umschaltung."""
     from collections import OrderedDict
     import random
@@ -3426,6 +3433,7 @@ def _ensure_system_page(slug: str) -> PublicPage:
 
 
 def events_list_view(request):
+    request._ops_strict_csp = True
     sys_page = _ensure_system_page("termine")
     ctx = _public_base_context(request, page=sys_page)
     ctx["blocks"] = [_resolve_block_data(b, request=request) for b in sys_page.blocks.filter(is_visible=True)]
@@ -3449,6 +3457,7 @@ def resolve_site_shop_url(site_cfg: SiteConfig | None = None) -> str:
 
 
 def public_shop_page_view(request):
+    request._ops_strict_csp = True
     if not apps.is_installed("commerce_kit"):
         raise Http404()
     from commerce_kit.cart import get_cart_summary
@@ -3552,6 +3561,7 @@ def shop_staff_mode_view(request):
 
 
 def public_shop_checkout_view(request):
+    request._ops_strict_csp = True
     if not apps.is_installed("commerce_kit"):
         raise Http404()
     from commerce_kit.cart import get_cart_summary
@@ -3572,6 +3582,7 @@ def public_shop_checkout_view(request):
 
 
 def event_detail_view(request, pk):
+    request._ops_strict_csp = True
     if not apps.is_installed("cal_kit"):
         raise Http404()
     from datetime import timedelta
@@ -3647,6 +3658,7 @@ def event_detail_view(request, pk):
 
 
 def lecturers_list_view(request):
+    request._ops_strict_csp = True
     ctx = _public_base_context(request)
     lecturers = []
     if apps.is_installed("domain_kit"):
@@ -3673,6 +3685,7 @@ def lecturers_list_view(request):
 
 
 def person_detail_view(request, pk):
+    request._ops_strict_csp = True
     ctx = _public_base_context(request)
     if not apps.is_installed("domain_kit"):
         raise Http404("Personenmodul nicht aktiviert.")
@@ -4117,6 +4130,7 @@ def program_standard_view(request):
 
 
 def annual_program_view(request, program_slug=None, force_standard=False):
+    request._ops_strict_csp = True
     if not _site_feature_enabled("programs"):
         raise Http404("Programme sind deaktiviert.")
     can_preview_draft = bool(request.user.is_authenticated and _has_site_editor_access(request.user))
@@ -4617,6 +4631,7 @@ def _build_program_print_context(request, program_slug=None, *, studio_mode: boo
 
 
 def program_terms_view(request, program_slug=None):
+    request._ops_strict_csp = True
     ctx = _build_program_print_context(request, program_slug=program_slug, studio_mode=False)
     return render(request, "site_kit/program_terms.html", ctx)
 
@@ -4705,6 +4720,7 @@ def annual_program_pdf_view(request, program_slug=None):
 
 
 def event_registration_view(request):
+    request._ops_strict_csp = True
     ctx = _public_base_context(request)
     event_obj = None
     reg_count = 0
@@ -4858,6 +4874,7 @@ def _resolve_form_header_text(raw_text: str) -> str:
 
 
 def public_form_view(request, slug):
+    request._ops_strict_csp = True
     if not apps.is_installed("list_kit"):
         raise Http404()
     from list_kit.models import Collection
@@ -4874,6 +4891,7 @@ def public_form_view(request, slug):
 
 
 def imprint_view(request):
+    request._ops_strict_csp = True
     from .legal import get_default_imprint_template, render_legal_markdown, render_legal_text
 
     ctx = _public_base_context(request)
@@ -4885,6 +4903,7 @@ def imprint_view(request):
 
 
 def privacy_view(request):
+    request._ops_strict_csp = True
     from .legal import DEFAULT_PRIVACY_TEMPLATE, render_legal_markdown, render_legal_text
 
     ctx = _public_base_context(request)

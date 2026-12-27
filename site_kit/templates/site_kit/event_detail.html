@@ -103,7 +103,7 @@
                     {% for p in recap_album.photos|slice:":8" %}
                     <div class="col-6 col-sm-4 col-md-3">
                         <div class="rounded-3 overflow-hidden bg-body-tertiary shadow-sm" style="aspect-ratio: 4/3; cursor: pointer;"
-                             onclick="openSiteGalleryLightbox(this)"
+                             data-site-lightbox="1"
                              data-gal-group="ev-recap-{{ ev.id }}"
                              data-gal-idx="{{ forloop.counter0 }}"
                              data-gal-src="{{ p.full_src }}"

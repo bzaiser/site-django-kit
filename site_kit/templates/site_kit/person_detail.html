@@ -131,7 +131,7 @@
                 {% if entry.cover_media_asset or entry.cover_image or entry.images.all %}
                 {% with aw_url=entry.cover_media_asset.url|default:entry.cover_image.url|default:entry.images.all.0.resolved_url %}
                 <div class="ratio overflow-hidden bg-body-tertiary" style="--bs-aspect-ratio: 66.6667%; cursor: pointer;"
-                     onclick="openSiteGalleryLightbox(this)"
+                     data-site-lightbox="1"
                      data-ds-idx="0"
                      data-gal-group="person-art-{{ person.id }}"
                      data-gal-idx="{{ forloop.counter0 }}"
@@ -157,13 +157,13 @@
                         {% for img in entry.images.all|slice:":4" %}
                         {% if img.resolved_url %}
                         <img src="{{ img.resolved_url }}" class="rounded-2 object-fit-cover" style="width:40px;height:40px;cursor:pointer;" alt="{{ img.caption|default:entry.title }}"
-                             onclick="openSiteGalleryLightbox(this)"
+                             data-site-lightbox="1"
                              data-ds-idx="{% if entry.cover_media_asset or entry.cover_image %}{{ forloop.counter }}{% else %}{{ forloop.counter0 }}{% endif %}">
                         {% endif %}
                         {% endfor %}
                         {% if entry.images.count > 4 %}
                         <button type="button" class="badge bg-body-secondary text-body border align-self-center small" style="cursor:pointer;"
-                                onclick="openSiteGalleryLightbox(this)"
+                                data-site-lightbox="1"
                                 data-ds-idx="{% if entry.cover_media_asset or entry.cover_image %}5{% else %}4{% endif %}">+{{ entry.images.count|add:"-4" }}</button>
                         {% endif %}
                     </div>

@@ -108,7 +108,7 @@
         {% for st in item.stats %}
         <div class="col-6 col-md-3">
             <div class="card metric-card {% if st.url %}kpi-clickable {% endif %}shadow-sm h-100 position-relative overflow-hidden"
-                 {% if st.url %}data-target-url="{{ st.url }}" onclick="navigateDesignStudioKpiCard(event, '{{ st.url|escapejs }}');"{% endif %}>
+                 {% if st.url %}data-target-url="{{ st.url }}" data-site-kpi-nav="{{ st.url }}"{% endif %}>
                 <div class="kpi-spotlight"></div>
                 <div class="card-body p-3 d-flex flex-column justify-content-between position-relative" style="z-index: 2;">
                     <div class="d-flex justify-content-between align-items-start gap-2">
@@ -947,7 +947,7 @@
                 <div class="carousel-inner">
                     {% for ph in item.gallery_photos %}
                     <div class="carousel-item {% if forloop.first %}active{% endif %}">
-                        <img src="{{ ph.url }}" alt="{{ ph.caption }}" class="d-block w-100 object-fit-cover" style="height: {{ item.gallery_height|default:440 }}px; cursor: pointer;" onclick="openSiteGalleryLightbox(this)" data-gal-group="gal-{{ item.block.id }}" data-gal-idx="{{ forloop.counter0 }}" data-gal-caption="{{ ph.caption }}" data-gal-notes="{{ ph.notes|default:'' }}">
+                        <img src="{{ ph.url }}" alt="{{ ph.caption }}" class="d-block w-100 object-fit-cover" style="height: {{ item.gallery_height|default:440 }}px; cursor: pointer;" data-site-lightbox="1" data-gal-group="gal-{{ item.block.id }}" data-gal-idx="{{ forloop.counter0 }}" data-gal-caption="{{ ph.caption }}" data-gal-notes="{{ ph.notes|default:'' }}">
                         {% if item.gallery_caption_mode == 'overlay' %}
                             {% if ph.caption or ph.notes %}
                             <div class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-75 text-white px-3 py-2" style="z-index: 4;">
@@ -995,7 +995,7 @@
             <div class="row g-2">
                 {% for ph in item.gallery_photos %}
                 <div class="{% if item.gallery_cols == 2 %}col-12 col-md-6{% elif item.gallery_cols == 4 %}col-6 col-md-3{% else %}col-6 col-md-4{% endif %}">
-                    <div class="ratio ratio-4x3 rounded-3 overflow-hidden shadow-sm" style="cursor: pointer;" onclick="openSiteGalleryLightbox(this)" data-gal-group="gal-{{ item.block.id }}" data-gal-idx="{{ forloop.counter0 }}" data-gal-src="{{ ph.url }}" data-gal-caption="{{ ph.caption }}" data-gal-notes="{{ ph.notes|default:'' }}">
+                    <div class="ratio ratio-4x3 rounded-3 overflow-hidden shadow-sm" style="cursor: pointer;" data-site-lightbox="1" data-gal-group="gal-{{ item.block.id }}" data-gal-idx="{{ forloop.counter0 }}" data-gal-src="{{ ph.url }}" data-gal-caption="{{ ph.caption }}" data-gal-notes="{{ ph.notes|default:'' }}">
                         <img src="{{ ph.url }}" alt="{{ ph.caption }}" class="w-100 h-100 object-fit-cover">
                     </div>
                     {% if item.gallery_caption_mode != 'none' and ph.caption %}
@@ -1039,7 +1039,7 @@
                 <div class="card shadow-sm h-100 mw-artwork-card" data-card-href="{% url 'site_kit:collection_entry_detail' e.id %}" tabindex="0"{% if e.images.count > 0 %} data-ds-photos='[{% if aw.img_url %}{"src":"{{ aw.full_img_url|default:aw.img_url|escapejs }}","thumb":"{{ aw.img_url|escapejs }}","title":"{{ e.title|escapejs }}","caption":"{{ e.title|escapejs }}{% if aw.artist_name %} – {{ aw.artist_name|escapejs }}{% endif %}","notes":"{{ e.resolved_subtitle|default:''|escapejs }}"},{% endif %}{% for img in e.images.all %}{% if img.resolved_url %}{"src":"{{ img.resolved_url|escapejs }}","title":"{{ e.title|escapejs }}","caption":"{{ e.title|escapejs }}{% if img.caption %} – {{ img.caption|escapejs }}{% endif %}","notes":"{{ e.resolved_subtitle|default:''|escapejs }}"}{% if not forloop.last %},{% endif %}{% endif %}{% endfor %}]'{% endif %}>
                     {% if aw.img_url %}
                     <div class="ratio overflow-hidden bg-body-tertiary" style="--bs-aspect-ratio: 66.6667%; cursor: pointer;"
-                         onclick="openSiteGalleryLightbox(this)"
+                         data-site-lightbox="1"
                          data-ds-idx="0"
                          data-gal-group="art-{{ item.block.id }}"
                          data-gal-idx="{{ forloop.counter0 }}"
@@ -1077,7 +1077,7 @@
                             {% for img in e.images.all|slice:":4" %}
                             {% if img.resolved_url %}
                             <img src="{{ img.resolved_url }}" class="rounded-2 object-fit-cover" style="width:40px;height:40px;cursor:pointer;" alt="{{ img.caption|default:e.title }}"
-                                 onclick="openSiteGalleryLightbox(this)"
+                                 data-site-lightbox="1"
                                  data-ds-idx="{% if aw.img_url %}{{ forloop.counter }}{% else %}{{ forloop.counter0 }}{% endif %}"
                                  data-gal-group="art-{{ item.block.id }}-{{ e.id }}"
                                  data-gal-idx="{{ forloop.counter0 }}"
@@ -1087,7 +1087,7 @@
                             {% endfor %}
                             {% if e.images.count > 4 %}
                             <button type="button" class="badge bg-body-secondary text-body border align-self-center small" style="cursor:pointer;"
-                                    onclick="openSiteGalleryLightbox(this)"
+                                    data-site-lightbox="1"
                                     data-ds-idx="{% if aw.img_url %}5{% else %}4{% endif %}">+{{ e.images.count|add:"-4" }}</button>
                             {% endif %}
                         </div>
@@ -1104,7 +1104,7 @@
             {% endfor %}
         </div>
         {% if item.artwork_artists|length > 1 %}
-        <script>
+        <script nonce="{{ request.csp_nonce }}">
         (function () {
             var bar = document.querySelector('[data-artwork-filter-bar="art-{{ item.block.id }}"]');
             var grid = document.getElementById('siteArtGrid-{{ item.block.id }}');
@@ -1147,7 +1147,7 @@
                 <i class="bi bi-play-circle fs-1 text-primary"></i>
                 <div class="fw-semibold">{{ item.video_provider }}-Video laden</div>
                 <div class="small text-muted">Erst nach Klick wird eine Verbindung zu {{ item.video_provider }} hergestellt (Datenschutz).</div>
-                <button type="button" class="btn btn-primary btn-sm rounded-pill px-4 mt-1" onclick="loadPrivacyVideo(this)"><i class="bi bi-play-fill me-1"></i>Video abspielen</button>
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-4 mt-1" data-site-privacy-video="1"><i class="bi bi-play-fill me-1"></i>Video abspielen</button>
             </div>
         </div>
         {% else %}

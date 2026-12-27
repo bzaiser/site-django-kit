@@ -97,7 +97,7 @@
                 </div>
             </form>
             {% if has_any_fee %}
-            <script>
+            <script nonce="{{ request.csp_nonce }}">
             (function () {
                 var out = document.getElementById('skBookingAmount');
                 if (!out) return;

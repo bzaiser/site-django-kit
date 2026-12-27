@@ -60,7 +60,7 @@
 
             {% if feeds_cfg.images_show_filters and available_albums %}
             <div class="col-6 col-md-3">
-                <select name="album" class="form-select form-select-sm" onchange="this.form.submit()">
+                <select name="album" class="form-select form-select-sm" data-site-auto-submit="1">
                     <option value="">Alle Bereiche / Sammlungen</option>
                     {% for slug, title in available_albums %}
                     <option value="{{ slug }}" {% if active_album == slug %}selected{% endif %}>{{ title }}</option>
@@ -71,7 +71,7 @@
 
             {% if available_years %}
             <div class="col-6 col-md-2">
-                <select name="jahr" class="form-select form-select-sm" onchange="this.form.submit()">
+                <select name="jahr" class="form-select form-select-sm" data-site-auto-submit="1">
                     <option value="">Alle Jahre</option>
                     {% for yr in available_years %}
                     <option value="{{ yr }}" {% if active_year == yr %}selected{% endif %}>{{ yr }}</option>
@@ -82,7 +82,7 @@
 
             {% if feeds_cfg.images_show_artists and available_artists %}
             <div class="col-6 col-md-2">
-                <select name="kuenstler" class="form-select form-select-sm" onchange="this.form.submit()">
+                <select name="kuenstler" class="form-select form-select-sm" data-site-auto-submit="1">
                     <option value="">Alle Künstler</option>
                     {% for artist in available_artists %}
                     <option value="{{ artist }}" {% if active_artist == artist %}selected{% endif %}>{{ artist }}</option>
@@ -92,7 +92,7 @@
             {% endif %}
 
             <div class="col-6 col-md-2">
-                <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                <select name="sort" class="form-select form-select-sm" data-site-auto-submit="1">
                     <option value="pinned" {% if active_sort == 'pinned' %}selected{% endif %}>Angepinnt &amp; Neu</option>
                     <option value="newest" {% if active_sort == 'newest' %}selected{% endif %}>Neueste zuerst</option>
                     <option value="title" {% if active_sort == 'title' %}selected{% endif %}>Titel A–Z</option>
@@ -208,7 +208,7 @@
         <div class="col-12 col-sm-6 col-lg-4">
             <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
                 <div class="position-relative bg-body-tertiary" style="cursor:pointer;"
-                     onclick="openSiteGalleryLightbox(this)"
+                     data-site-lightbox="1"
                      data-gal-group="hub-all"
                      data-gal-idx="{{ forloop.counter0 }}"
                      data-gal-src="{{ p.full_src }}"

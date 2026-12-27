@@ -35,7 +35,7 @@
 {% if can_edit %}
 {{ raw_content|json_script:"siteDocReaderRaw" }}
 {{ backups|json_script:"siteDocReaderBackups" }}
-<script>
+<script nonce="{{ request.csp_nonce }}">
 document.addEventListener('DOMContentLoaded', function () {
     var btn = document.getElementById('siteDocReaderEditBtn');
     var body = document.getElementById('siteDocReaderBody');

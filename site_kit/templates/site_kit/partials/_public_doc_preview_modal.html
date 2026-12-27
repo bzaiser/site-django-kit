@@ -39,7 +39,7 @@
     </div>
 </div>
 <script src="{% static 'design_studio/js/doc-viewer.js' %}?v={{ ds_asset_v }}"></script>
-<script>
+<script nonce="{{ request.csp_nonce }}">
 if (!window._siteDocPreviewBound) {
     window._siteDocPreviewBound = true;
     var previewTplUrl = '{% url "site_kit:public_doc_preview" 0 %}';

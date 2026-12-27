@@ -234,7 +234,7 @@
 </div>
 </div>
 
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
     if (window.__siteShopFilterBound) return;
     window.__siteShopFilterBound = true;
@@ -373,7 +373,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
     if (window.__siteCartBound) return;
     window.__siteCartBound = true;

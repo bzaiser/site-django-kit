@@ -59,7 +59,7 @@
                                     {% for p in item.recap.photos|slice:":6" %}
                                     <div class="rounded-2 overflow-hidden bg-body shadow-sm flex-shrink-0"
                                          style="width: 72px; height: 72px; cursor: pointer;"
-                                         onclick="openSiteGalleryLightbox(this)"
+                                         data-site-lightbox="1"
                                          data-gal-group="prog-recap-{{ o.id }}"
                                          data-gal-idx="{{ forloop.counter0 }}"
                                          data-gal-src="{{ p.full_src }}"
@@ -157,7 +157,7 @@
     overflow: hidden;
 }
 </style>
-<script>
+<script nonce="{{ request.csp_nonce }}">
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.site-program-grid').forEach(function (grid) {
         var mode = grid.getAttribute('data-card-mode') || 'equal_max';

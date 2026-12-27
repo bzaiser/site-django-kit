@@ -538,7 +538,7 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
         </div>
     </div>
 </div>
-<script>
+<script nonce="{{ request.csp_nonce }}">
 window.loadPrivacyVideo = function (btn) {
     var box = btn.closest('[data-video-embed]');
     if (!box) return;
@@ -604,6 +604,26 @@ window.loadPrivacyVideo = function (btn) {
         if (window.bootstrap) bootstrap.Modal.getOrCreateInstance(document.getElementById('siteGalleryLightbox')).show();
     };
     document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('click', function (e) {
+            var lb = e.target.closest('[data-site-lightbox]');
+            if (lb) { window.openSiteGalleryLightbox(lb); return; }
+            var pv = e.target.closest('[data-site-privacy-video]');
+            if (pv) { window.loadPrivacyVideo(pv); return; }
+            var st = e.target.closest('[data-site-scroll-top]');
+            if (st) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+            var pr = e.target.closest('[data-site-print]');
+            if (pr) { window.print(); return; }
+            var cl = e.target.closest('[data-site-close]');
+            if (cl) { window.close(); return; }
+            var kn = e.target.closest('[data-site-kpi-nav]');
+            if (kn && typeof window.navigateDesignStudioKpiCard === 'function') {
+                window.navigateDesignStudioKpiCard(e, kn.getAttribute('data-site-kpi-nav'));
+            }
+        });
+        document.addEventListener('change', function (e) {
+            var el = e.target.closest('[data-site-auto-submit]');
+            if (el && el.form) el.form.submit();
+        });
         var p = document.getElementById('siteGalPrev'), n = document.getElementById('siteGalNext');
         if (p) p.addEventListener('click', function () { showGal(idx - 1); });
         if (n) n.addEventListener('click', function () { showGal(idx + 1); });
