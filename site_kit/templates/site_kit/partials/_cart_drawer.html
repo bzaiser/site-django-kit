@@ -1,0 +1,427 @@
+<!-- Globaler Warenkorb: Desktop-Dock (rechts unterhalb Navbar) + Mobiles Offcanvas + Set-Modal -->
+<style>
+.site-cart-dock {
+    position: fixed;
+    top: 84px;
+    right: 16px;
+    width: 310px;
+    max-height: calc(100vh - 104px);
+    z-index: 1025;
+    display: flex;
+    flex-direction: column;
+    border-radius: 1rem;
+    overflow: hidden;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    background: color-mix(in srgb, var(--bs-body-bg, #1f1630) 88%, transparent);
+    border: 1px solid color-mix(in srgb, var(--app-primary, #8b5cf6) 35%, var(--bs-border-color, rgba(255,255,255,0.16)));
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.35);
+}
+.site-cart-dock-header {
+    background: var(--app-gradient, linear-gradient(135deg, #6366f1, #ec4899));
+    color: #fff;
+}
+.site-cart-dock-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.site-cart-dock-pill {
+    position: fixed;
+    top: 84px;
+    right: 16px;
+    z-index: 1025;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+</style>
+
+<!-- Desktop: Eingeklappter Pill-Button -->
+<button type="button"
+        id="siteCartDockPill"
+        class="btn btn-primary rounded-pill px-3 py-2 d-none d-lg-inline-flex align-items-center gap-2 fw-semibold site-cart-dock-pill"
+        data-cart-dock-toggle="open"
+        aria-controls="siteCartDock"
+        aria-expanded="false"
+        title="Warenkorb einblenden">
+    <i class="bi bi-cart3"></i>
+    <span>Warenkorb</span>
+    <span class="badge rounded-pill text-bg-light text-dark site-cart-count">{{ shop_cart.total_items|default:0 }}</span>
+    <span class="small opacity-75 site-cart-pill-total {% if not shop_cart.items %}d-none{% endif %}">{{ shop_cart.total_gross|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
+</button>
+
+<!-- Desktop: Ausgeklapptes schwebendes Panel -->
+<aside id="siteCartDock" class="site-cart-dock d-none" aria-label="Warenkorb">
+    <div class="site-cart-dock-header px-3 py-2 d-flex justify-content-between align-items-center">
+        <div class="fw-bold d-flex align-items-center gap-2">
+            <i class="bi bi-cart3"></i>
+            <span>Dein Warenkorb</span>
+            <span class="badge rounded-pill text-bg-light text-dark site-cart-count">{{ shop_cart.total_items|default:0 }}</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-link text-white p-0 fs-5 lh-1 text-decoration-none" data-cart-dock-toggle="close" aria-label="Warenkorb einklappen" title="Einklappen">&times;</button>
+    </div>
+    <div class="site-cart-dock-body p-3 d-flex flex-column gap-2">
+        <div id="siteCartDockBundleErrors" class="alert alert-warning small py-2 px-3 mb-1 {% if not shop_cart.bundle_errors %}d-none{% endif %}">
+            {% for err in shop_cart.bundle_errors %}<div><i class="bi bi-exclamation-triangle me-1"></i>{{ err }}</div>{% endfor %}
+        </div>
+        <div id="siteCartDockItems" class="d-flex flex-column gap-2">
+            {% for it in shop_cart.items %}
+            <div class="card border shadow-none">
+                <div class="card-body p-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="fw-semibold small text-truncate d-flex align-items-center gap-1">
+                            {% if it.color_hex %}<span class="rounded-circle d-inline-block flex-shrink-0" style="width:10px;height:10px;background:{{ it.color_hex }};"></span>{% endif %}
+                            <span class="text-truncate">{{ it.title }}</span>
+                        </div>
+                        <div class="small text-muted">{{ it.unit_price }} {{ shop_cart.currency }} / Stk.</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle px-2 py-0 site-cart-qty-btn" data-pid="{{ it.product_id }}" data-qty="{{ it.qty|add:'-1' }}">&minus;</button>
+                        <span class="px-1 fw-semibold small">{{ it.qty }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle px-2 py-0 site-cart-qty-btn" data-pid="{{ it.product_id }}" data-qty="{{ it.qty|add:'1' }}">+</button>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center text-muted py-4 small">Dein Warenkorb ist noch leer.</div>
+            {% endfor %}
+        </div>
+        <div id="siteCartDockSummary" class="border-top pt-2 mt-1 {% if not shop_cart.items %}d-none{% endif %}">
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Zwischensumme</span>
+                <span class="site-cart-subtotal-val">{{ shop_cart.subtotal|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
+            </div>
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Versandkosten</span>
+                <span class="site-cart-shipping-val">{{ shop_cart.shipping_cost|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
+            </div>
+            <div class="small text-info mb-2 site-cart-free-note {% if not shop_cart.free_shipping_remaining or shop_cart.free_shipping_remaining == 0 %}d-none{% endif %}">
+                Noch <strong class="site-cart-free-val">{{ shop_cart.free_shipping_remaining }} {{ shop_cart.currency|default:"€" }}</strong> bis versandkostenfrei!
+            </div>
+            <div class="d-flex justify-content-between fw-bold fs-6 border-top pt-2 mb-2">
+                <span>Gesamtsumme</span>
+                <span class="text-primary site-cart-total-val">{{ shop_cart.total_gross|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
+            </div>
+            <a href="{% url 'site_kit:shop_checkout' %}" class="btn btn-primary btn-sm w-100 rounded-pill py-2 fw-semibold site-cart-checkout-btn {% if shop_cart.bundle_errors %}disabled{% endif %}">
+                <i class="bi bi-credit-card me-1"></i>Zur Kasse gehen
+            </a>
+        </div>
+    </div>
+</aside>
+
+<!-- Offcanvas Warenkorb-Drawer (Mobile & Fallback) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="siteCartOffcanvas" aria-labelledby="siteCartOffcanvasLabel">
+    <div class="offcanvas-header border-bottom">
+        <h5 class="offcanvas-title fw-bold" id="siteCartOffcanvasLabel">
+            <i class="bi bi-cart3 me-2 text-primary"></i>Dein Warenkorb
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Schließen"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column">
+        <div id="siteCartBundleErrors" class="alert alert-warning small py-2 px-3 mb-2 {% if not shop_cart.bundle_errors %}d-none{% endif %}">
+            {% for err in shop_cart.bundle_errors %}<div><i class="bi bi-exclamation-triangle me-1"></i>{{ err }}</div>{% endfor %}
+        </div>
+        <div id="siteCartItems" class="d-flex flex-column gap-2 flex-grow-1">
+            {% for it in shop_cart.items %}
+            <div class="card border shadow-none">
+                <div class="card-body p-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="fw-semibold small text-truncate">{{ it.title }}</div>
+                        <div class="small text-muted">{{ it.unit_price }} {{ shop_cart.currency }} / Stk.</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle px-2 py-0 site-cart-qty-btn" data-pid="{{ it.product_id }}" data-qty="{{ it.qty|add:'-1' }}">&minus;</button>
+                        <span class="px-2 fw-semibold small">{{ it.qty }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle px-2 py-0 site-cart-qty-btn" data-pid="{{ it.product_id }}" data-qty="{{ it.qty|add:'1' }}">+</button>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="text-center text-muted py-5 small">Dein Warenkorb ist noch leer.</div>
+            {% endfor %}
+        </div>
+
+        <div id="siteCartSummary" class="border-top pt-3 mt-3 {% if not shop_cart.items %}d-none{% endif %}">
+            <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Zwischensumme</span>
+                <span id="siteCartSubtotal" class="site-cart-subtotal-val">{{ shop_cart.subtotal|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
+            </div>
+            <div class="d-flex justify-content-between small mb-2">
+                <span class="text-muted">Versandkosten</span>
+                <span id="siteCartShipping" class="site-cart-shipping-val">{{ shop_cart.shipping_cost|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
+            </div>
+            <div id="siteCartFreeNote" class="small text-info mb-2 site-cart-free-note {% if not shop_cart.free_shipping_remaining or shop_cart.free_shipping_remaining == 0 %}d-none{% endif %}">
+                Noch <strong id="siteCartFreeVal" class="site-cart-free-val">{{ shop_cart.free_shipping_remaining }} {{ shop_cart.currency|default:"€" }}</strong> bis versandkostenfrei!
+            </div>
+            <div class="d-flex justify-content-between fw-bold fs-5 border-top pt-2 mb-3">
+                <span>Gesamtsumme</span>
+                <span id="siteCartTotal" class="site-cart-total-val">{{ shop_cart.total_gross|default:"0.00" }} {{ shop_cart.currency|default:"€" }}</span>
+            </div>
+            <a href="{% url 'site_kit:shop_checkout' %}" id="siteCartCheckoutBtn" class="btn btn-primary w-100 rounded-pill py-2 fw-semibold site-cart-checkout-btn {% if shop_cart.bundle_errors %}disabled{% endif %}">
+                <i class="bi bi-credit-card me-1"></i>Zur Kasse gehen
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Set-/Bundle-Bestätigungs-Modal -->
+<div class="modal fade" id="siteBundleModal" tabindex="-1" aria-labelledby="siteBundleModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow">
+            <div class="modal-header border-bottom">
+                <div>
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0" id="siteBundleModalTitle">
+                        <i class="bi bi-gift-fill text-primary"></i>
+                        <span id="siteBundleTitleText">Set</span>
+                    </h5>
+                    <div class="small text-muted">Dieses Produkt ist nur als Set erhältlich.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Schließen"></button>
+            </div>
+            <div class="modal-body d-flex flex-column gap-3">
+                <div class="border border-primary-subtle rounded-3 p-3 d-flex justify-content-between align-items-center bg-body-tertiary">
+                    <span class="fw-bold d-flex align-items-center gap-2">
+                        <span id="siteBundleMainDot" class="rounded-circle d-inline-block d-none" style="width:10px;height:10px;"></span>
+                        <span id="siteBundleMainTitle"></span>
+                    </span>
+                    <span id="siteBundleMainPrice" class="fw-bold text-primary"></span>
+                </div>
+                <div>
+                    <div class="small text-uppercase fw-semibold text-muted mb-2">Enthaltene Begleitprodukte</div>
+                    <div id="siteBundleItems" class="d-flex flex-column gap-2"></div>
+                </div>
+                <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">Set-Gesamtpreis</span>
+                    <span id="siteBundleTotal" class="fs-5 fw-bold text-primary"></span>
+                </div>
+            </div>
+            <div class="modal-footer border-top">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Abbrechen</button>
+                <button type="button" id="siteBundleConfirmBtn" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                    <i class="bi bi-gift me-1"></i>Set in den Korb
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script nonce="{{ request.csp_nonce }}">
+(function () {
+    if (window.__siteCartBound) return;
+    window.__siteCartBound = true;
+
+    const DOCK_KEY = "ds_cart_dock_open";
+    const isDesktop = () => window.matchMedia("(min-width: 992px)").matches;
+    const initialHasItems = {{ shop_cart.total_items|default:0 }} > 0;
+
+    function getCookie(name) {
+        const m = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+        return m ? decodeURIComponent(m[2]) : "";
+    }
+
+    function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+
+    function setDockOpen(open, persist) {
+        const dock = document.getElementById("siteCartDock");
+        const pill = document.getElementById("siteCartDockPill");
+        if (!dock || !pill) return;
+        const showDock = !!open && isDesktop();
+        dock.classList.toggle("d-none", !showDock);
+        pill.classList.toggle("d-lg-inline-flex", !showDock);
+        pill.classList.toggle("d-lg-none", showDock);
+        pill.setAttribute("aria-expanded", showDock ? "true" : "false");
+        if (persist) {
+            try { localStorage.setItem(DOCK_KEY, open ? "1" : "0"); } catch (e) {}
+        }
+    }
+
+    function applyInitialDockState() {
+        let saved = null;
+        try { saved = localStorage.getItem(DOCK_KEY); } catch (e) {}
+        if (saved === "1") {
+            setDockOpen(true, false);
+        } else if (saved === "0") {
+            setDockOpen(false, false);
+        } else {
+            setDockOpen(initialHasItems, false);
+        }
+    }
+
+    function buildItemsHtml(cart) {
+        if (!cart.items || !cart.items.length) {
+            return '<div class="text-center text-muted py-4 small">Dein Warenkorb ist noch leer.</div>';
+        }
+        return cart.items.map((it) => `
+            <div class="card border shadow-none">
+                <div class="card-body p-2 px-3 d-flex justify-content-between align-items-center gap-2">
+                    <div class="min-w-0">
+                        <div class="fw-semibold small text-truncate d-flex align-items-center gap-1">
+                            ${it.color_hex ? `<span class="rounded-circle d-inline-block flex-shrink-0" style="width:10px;height:10px;background:${escapeHtml(it.color_hex)};"></span>` : ""}
+                            <span class="text-truncate">${escapeHtml(it.title)}</span>
+                        </div>
+                        <div class="small text-muted">${escapeHtml(it.unit_price)} ${escapeHtml(cart.currency)} / Stk.</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle px-2 py-0 site-cart-qty-btn" data-pid="${it.product_id}" data-qty="${it.qty - 1}">&minus;</button>
+                        <span class="px-1 fw-semibold small">${it.qty}</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle px-2 py-0 site-cart-qty-btn" data-pid="${it.product_id}" data-qty="${it.qty + 1}">+</button>
+                    </div>
+                </div>
+            </div>
+        `).join("");
+    }
+
+    function renderCart(cart) {
+        document.querySelectorAll(".site-cart-count").forEach((el) => { el.textContent = cart.total_items; });
+        const hasItems = !!(cart.items && cart.items.length);
+        const itemsHtml = buildItemsHtml(cart);
+
+        ["siteCartItems", "siteCartDockItems"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = itemsHtml;
+        });
+        ["siteCartSummary", "siteCartDockSummary"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle("d-none", !hasItems);
+        });
+        document.querySelectorAll(".site-cart-pill-total").forEach((el) => {
+            el.classList.toggle("d-none", !hasItems);
+            el.textContent = cart.total_gross + " " + cart.currency;
+        });
+        document.querySelectorAll(".site-cart-subtotal-val").forEach((el) => { el.textContent = cart.subtotal + " " + cart.currency; });
+        document.querySelectorAll(".site-cart-shipping-val").forEach((el) => { el.textContent = cart.shipping_cost + " " + cart.currency; });
+        document.querySelectorAll(".site-cart-total-val").forEach((el) => { el.textContent = cart.total_gross + " " + cart.currency; });
+
+        const rem = parseFloat(cart.free_shipping_remaining || "0");
+        document.querySelectorAll(".site-cart-free-note").forEach((el) => { el.classList.toggle("d-none", !(rem > 0)); });
+        document.querySelectorAll(".site-cart-free-val").forEach((el) => { el.textContent = cart.free_shipping_remaining + " " + cart.currency; });
+
+        const bErrs = Array.isArray(cart.bundle_errors) ? cart.bundle_errors : [];
+        ["siteCartBundleErrors", "siteCartDockBundleErrors"].forEach((id) => {
+            const box = document.getElementById(id);
+            if (!box) return;
+            box.classList.toggle("d-none", !bErrs.length);
+            box.innerHTML = bErrs.map((e) => `<div><i class="bi bi-exclamation-triangle me-1"></i>${escapeHtml(e)}</div>`).join("");
+        });
+        document.querySelectorAll(".site-cart-checkout-btn").forEach((btn) => {
+            btn.classList.toggle("disabled", bErrs.length > 0);
+        });
+    }
+
+    function revealCartUI() {
+        if (isDesktop()) {
+            setDockOpen(true, true);
+        } else {
+            const offEl = document.getElementById("siteCartOffcanvas");
+            if (offEl && window.bootstrap && bootstrap.Offcanvas) {
+                bootstrap.Offcanvas.getOrCreateInstance(offEl).show();
+            }
+        }
+    }
+
+    let pendingBundleUrl = "";
+
+    function openBundleModal(data) {
+        const modalEl = document.getElementById("siteBundleModal");
+        if (!modalEl) return;
+        pendingBundleUrl = data.add_bundle_url || "";
+        const cur = data.currency || "€";
+        document.getElementById("siteBundleTitleText").textContent = (data.set_product_title || "Produkt") + " – Set";
+        document.getElementById("siteBundleMainTitle").textContent = data.set_product_title || "";
+        document.getElementById("siteBundleMainPrice").textContent = (data.set_product_price || "0.00") + " " + cur;
+        const dot = document.getElementById("siteBundleMainDot");
+        if (dot) {
+            dot.classList.toggle("d-none", !data.set_product_color);
+            if (data.set_product_color) dot.style.background = data.set_product_color;
+        }
+        const listEl = document.getElementById("siteBundleItems");
+        listEl.innerHTML = (data.bundle_items || []).map((item) => `
+            <div class="border rounded-3 px-3 py-2 d-flex justify-content-between align-items-center">
+                <span class="fw-semibold small d-flex align-items-center gap-2">
+                    ${item.color_hex ? `<span class="rounded-circle d-inline-block flex-shrink-0" style="width:10px;height:10px;background:${escapeHtml(item.color_hex)};"></span>` : ""}
+                    <span>${escapeHtml(item.title)}</span>
+                </span>
+                <span class="small fw-semibold text-primary">${escapeHtml(item.price)} ${escapeHtml(cur)}</span>
+            </div>
+        `).join("");
+        document.getElementById("siteBundleTotal").textContent = (data.bundle_total || "0.00") + " " + cur;
+        if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    }
+
+    async function postCart(url, bodyObj) {
+        const fd = new URLSearchParams(bodyObj || {});
+        const resp = await fetch(url, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": getCookie("csrftoken"),
+                "X-Requested-With": "XMLHttpRequest",
+                "Accept": "application/json",
+            },
+            body: fd,
+        });
+        const data = await resp.json();
+        if (data && data.ok && data.cart) {
+            renderCart(data.cart);
+        }
+        return data;
+    }
+
+    document.addEventListener("click", async (ev) => {
+        const dockToggle = ev.target.closest("[data-cart-dock-toggle]");
+        if (dockToggle) {
+            ev.preventDefault();
+            setDockOpen(dockToggle.getAttribute("data-cart-dock-toggle") === "open", true);
+            return;
+        }
+        const headerBtn = ev.target.closest(".site-cart-header-btn");
+        if (headerBtn && isDesktop()) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const dock = document.getElementById("siteCartDock");
+            setDockOpen(dock ? dock.classList.contains("d-none") : true, true);
+            return;
+        }
+        const confirmBundleBtn = ev.target.closest("#siteBundleConfirmBtn");
+        if (confirmBundleBtn && pendingBundleUrl) {
+            ev.preventDefault();
+            confirmBundleBtn.disabled = true;
+            try {
+                await postCart(pendingBundleUrl, { quantity: "1" });
+                const modalEl = document.getElementById("siteBundleModal");
+                if (modalEl && window.bootstrap && bootstrap.Modal) {
+                    bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                }
+                revealCartUI();
+            } finally {
+                confirmBundleBtn.disabled = false;
+                pendingBundleUrl = "";
+            }
+            return;
+        }
+        const addBtn = ev.target.closest(".site-add-to-cart-btn");
+        if (addBtn) {
+            ev.preventDefault();
+            const url = addBtn.getAttribute("data-add-url");
+            const data = await postCart(url, { quantity: "1" });
+            if (data && data.is_bundle) {
+                openBundleModal(data);
+                return;
+            }
+            revealCartUI();
+            return;
+        }
+        const qtyBtn = ev.target.closest(".site-cart-qty-btn");
+        if (qtyBtn) {
+            ev.preventDefault();
+            const pid = qtyBtn.getAttribute("data-pid");
+            const qty = qtyBtn.getAttribute("data-qty");
+            await postCart(`/commerce/cart/update/${pid}/`, { quantity: qty });
+        }
+    });
+
+    window.addEventListener("resize", () => applyInitialDockState());
+    applyInitialDockState();
+})();
+</script>

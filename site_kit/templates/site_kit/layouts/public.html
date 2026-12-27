@@ -392,6 +392,16 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
                 {% endfor %}
             </ul>
             <div class="d-flex flex-wrap align-items-center gap-2">
+                {% if shop_enabled %}
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center gap-1 site-cart-header-btn"
+                        data-bs-toggle="offcanvas" data-bs-target="#siteCartOffcanvas"
+                        aria-controls="siteCartOffcanvas" aria-label="{% trans 'Warenkorb öffnen' %}">
+                    <i class="bi bi-cart3"></i>
+                    <span class="d-none d-sm-inline">{% trans "Warenkorb" %}</span>
+                    <span class="badge rounded-pill text-bg-primary site-cart-count">{{ shop_cart.total_items|default:0 }}</span>
+                </button>
+                {% endif %}
                 {% if public_web_menu_style.cta_label and public_web_menu_style.cta_url %}
                 <a href="{{ public_web_menu_style.cta_url }}"
                    class="btn btn-sm rounded-pill px-3 fw-semibold shadow-sm {% if public_web_menu_style.cta_style == 'outline' %}btn-outline-primary{% else %}btn-primary{% endif %}"
@@ -569,6 +579,9 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
         </div>
     </div>
 </div>
+{% endif %}
+{% if shop_enabled and request.resolver_match.url_name != 'shop_checkout' %}
+{% include "site_kit/partials/_cart_drawer.html" %}
 {% endif %}
 {% include "design_studio/components/lightbox_modal.html" %}
 <div class="modal fade" id="siteGalleryLightbox" tabindex="-1" aria-hidden="true">
