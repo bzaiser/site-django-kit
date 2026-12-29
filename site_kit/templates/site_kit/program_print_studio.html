@@ -1130,7 +1130,7 @@ body {
 <script src="{% static 'design_studio/vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'design_studio/js/media-picker.js' %}"></script>{% endif %}
 <script src="{% static 'design_studio/js/qr-svg.js' %}"></script>
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
     var root = document.getElementById('pbRoot');
     var pageRule = document.getElementById('dynamicPageRule');

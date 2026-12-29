@@ -604,6 +604,12 @@ body[data-menu-style="gradient"] .app-navbar .site-nav-logout {
     </div>
 </div>
 <script nonce="{{ request.csp_nonce }}">
+document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-site-print="1"]')) {
+        e.preventDefault();
+        window.print();
+    }
+});
 window.loadPrivacyVideo = function (btn) {
     var box = btn.closest('[data-video-embed]');
     if (!box) return;

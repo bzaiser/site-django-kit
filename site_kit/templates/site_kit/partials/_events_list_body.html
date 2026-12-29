@@ -103,7 +103,7 @@
     <div class="card-body text-muted p-4 text-center">{% trans "Aktuell keine öffentlichen Termine." %}</div>
 </div>
 {% endfor %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
 document.addEventListener('DOMContentLoaded', function () {
     var containers = document.querySelectorAll('.site-ev-group-container');
     if (!containers.length) return;

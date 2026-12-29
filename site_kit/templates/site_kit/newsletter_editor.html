@@ -185,7 +185,7 @@
     </div>
 </form>
 
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
     var hidden = document.getElementById('nlSectionsJson');
     var listEl = document.getElementById('nlSectionsList');

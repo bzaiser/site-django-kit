@@ -277,7 +277,7 @@
 
 {{ footer_cfg.social_links|json_script:"sk-footer-social-data" }}
 {{ footer_cfg.custom_links|json_script:"sk-footer-custom-data" }}
-<script>
+<script nonce="{{ request.csp_nonce }}">
 (function () {
     var form = document.getElementById('skFooterForm');
     if (!form || form.dataset.bound === '1') return;

@@ -165,7 +165,7 @@
                 {% endfor %}
             </div>
         </div>
-        <script>
+        <script nonce="{{ request.csp_nonce }}">
         document.querySelectorAll('[data-sk-use-template]').forEach(function (btn) {
             if (btn.dataset.bound === '1') return;
             btn.dataset.bound = '1';
@@ -836,7 +836,7 @@
                                 <textarea id="skPrivacyText" name="privacy_text" rows="5" class="form-control form-control-sm">{{ site_cfg.privacy_text }}</textarea>
                                 <div class="form-text" style="font-size:0.72rem;">Markdown: <code># Überschrift</code>, <code>## Untertitel</code>, <code>**fett**</code>, <code>*kursiv*</code>, <code>- Liste</code>, <code>---</code> · Platzhalter: <code>{% templatetag openvariable %} {% if ds_is_npo_profile %}vereinsname{% else %}organisationsname{% endif %} {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_name {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} vorsitz_liste {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} adresse {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} telefon {% templatetag closevariable %}</code>, <code>{% templatetag openvariable %} email {% templatetag closevariable %}</code></div>
                             </div>
-                            <script>
+                            <script nonce="{{ request.csp_nonce }}">
                             document.querySelectorAll('[data-sk-md-toolbar]').forEach(function (bar) {
                                 if (bar.dataset.bound === '1') return;
                                 bar.dataset.bound = '1';
@@ -884,7 +884,7 @@
 
 </div>
 
-<script>
+<script nonce="{{ request.csp_nonce }}">
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('#siteManageTabs button[data-bs-toggle="tab"]').forEach(function (btn) {
         btn.addEventListener('shown.bs.tab', function (ev) {

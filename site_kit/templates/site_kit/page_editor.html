@@ -345,7 +345,7 @@
     <option value="25">
     <option value="50">
 </datalist>
-<script>
+<script nonce="{{ request.csp_nonce }}">
 document.addEventListener("DOMContentLoaded", function () {
     // Track dirty inline block forms and save them together with page settings
     var shell = document.getElementById("sitePageCteShell");
