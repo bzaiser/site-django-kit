@@ -71,13 +71,6 @@
             <i class="bi bi-compass me-1"></i>Stimmungs-Finder
         </a>
         {% endif %}
-        {% if shop_show_cart_btn is not False %}
-        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 d-inline-flex align-items-center gap-2" data-bs-toggle="offcanvas" data-bs-target="#siteCartOffcanvas" aria-controls="siteCartOffcanvas">
-            <i class="bi bi-cart3"></i>
-            <span>Warenkorb</span>
-            <span class="badge rounded-pill text-bg-light text-dark site-cart-count">{{ shop_cart.total_items|default:0 }}</span>
-        </button>
-        {% endif %}
     </div>
 </div>
 {% endif %}
